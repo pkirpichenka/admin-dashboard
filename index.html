@@ -4050,6 +4050,18 @@ input[type="time"]::-webkit-calendar-picker-indicator{position:absolute;right:8p
 .fb-em-muted,.fb-em-small{color:var(--ink-faint);font-size:11.5px;line-height:1.55}
 .fb-em-small{margin-top:4px}
 .fb-em-hint{font-size:11.5px;color:var(--ink-soft);margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+/* FT: compact, collapsible Balance action list. */
+.fad-balance .fb-attention-toggle{display:block;min-width:0}
+.fb-attention-toggle>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;cursor:pointer;border-radius:8px;color:var(--ink);font:inherit}
+.fb-attention-toggle>summary::-webkit-details-marker{display:none}
+.fb-attention-toggle>summary:focus-visible{outline:2px solid var(--green,#206c48);outline-offset:3px}
+.fb-attention-heading{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:800;min-width:0}
+.fb-attention-chevron{width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);flex:none;margin:0 3px;color:var(--green,#206c48)}
+.fb-attention-toggle[open] .fb-attention-chevron{transform:rotate(45deg)}
+.fb-attention-meta{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px 12px;text-align:right;min-width:0}
+.fb-attention-meta strong{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.fb-attention-body{margin-top:8px;border-top:1px solid var(--line);min-width:0}
+@media(max-width:730px){.fb-attention-toggle>summary{flex-wrap:wrap;gap:7px}.fb-attention-meta{justify-content:flex-start;text-align:left;width:100%;padding-left:24px}.fb-attention-meta strong{font-size:14px}}
 .fb-em-attn{display:grid;grid-template-columns:154px minmax(0,1fr) auto auto;gap:8px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .fb-em-attn:first-of-type{border-top:0}
 .fb-em-attn-name{min-width:0;overflow-wrap:anywhere}
@@ -5019,7 +5031,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '30.11.2026-fs'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
+const APP_VERSION = '30.11.2026-ft'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
 const APP_UPDATE_INTERVAL_MS = 5*60*1000;
@@ -6696,9 +6708,16 @@ async function renderBalance(body){
     return `<div class="fb-em-status"><span class="fb-em-status-dot ${data().stale?'warn':'ok'}"></span>Impulse · ${esc(when)} · ${esc(coverage)}
       ${isOwner?'<button type="button" class="fb-em-link" id="fb-audit">Сверить выручку</button>':''}
       ${state.error?`<span class="fb-em-inline-error">Ошибка: ${esc(state.error)}</span>`:''}</div>`;}
+  const attentionStorageKey='fad.balance.attention.open';
+  let attentionOpen=false;
+  try{attentionOpen=localStorage.getItem(attentionStorageKey)==='1';}catch(e){}
   function attention(){const list=Array.isArray(state.bill?.actions)?state.bill.actions:[],missing=rows().filter(x=>x.due_day==null&&x.fr_kind!=='oneoff').length;
+    const known=list.filter(x=>x.amount!=null&&x.amount!==''&&Number.isFinite(Number(x.amount)));
+    const total=known.reduce((sum,x)=>sum+Math.round(Number(x.amount)*100),0)/100;
+    const unknown=list.length-known.length;
+    const summary=!state.bill?(state.busy?'Загрузка…':'Нет данных'):list.length?`${list.length} платежей / уточнений`:'Нет ближайших платежей';
     const notice=missing?`<div class="fb-em-hint">Для ${missing} ранее внесённых ${missing===1?'статьи':'статей'} не задан срок оплаты. Укажите его в «Изменить», чтобы включить напоминания.</div>`:'';
-    return `<section class="fb-panel"><div class="fb-em-head"><h2>Требует действий</h2><span class="fb-em-muted">${list.length?list.length+' платежей или уточнений':'На сегодня всё проверено'}</span></div>
+    return `<details class="fb-panel fb-attention-toggle" id="fb-attention"${attentionOpen?' open':''}><summary><span class="fb-attention-heading"><span class="fb-attention-chevron" aria-hidden="true"></span>Требует действий</span><span class="fb-attention-meta"><span class="fb-em-muted">${esc(summary)}</span>${state.bill?`<strong>${known.length||!unknown?money(total):'—'}</strong>${unknown?`<span class="fb-em-muted">Без суммы: ${unknown}</span>`:''}${missing?`<span class="fb-em-muted">Без срока: ${missing}</span>`:''}`:''}</span></summary><div class="fb-attention-body">
       ${list.length?list.map(x=>{
         const dt=String(x.due_date),diff=Math.round((Date.parse(dt+'T12:00:00Z')-Date.parse(curDate()+'T12:00:00Z'))/86400000);
         const label=x.action==='enter'?'Внесите сумму':diff<0?'Просрочено на '+(-diff)+' дн.':diff===0?'Оплата сегодня':'Через '+diff+' дн.';
@@ -6706,7 +6725,7 @@ async function renderBalance(body){
           <div class="fb-em-attn-name"><strong>${esc(x.name)}</strong><small>Срок ${esc(dt.slice(8)+'.'+dt.slice(5,7))} · ${esc(monthTitle(x.period))} · ${esc(E[x.legal_entity]||'Юрлицо не указано')}${x.unit?' · '+esc(U[x.unit]||x.unit):''}</small></div>
           <strong class="fb-em-attn-amount">${money(x.amount)}</strong>
           ${isOwner?`<button class="fb-action${action==='pay'?' primary':''}" type="button" data-em="${action}" data-id="${esc(x.id)}" data-month="${esc(x.period)}">${action==='pay'?'Подтвердить оплату':'Внести сумму'}</button>`:''}</div>`;
-      }).join(''):'<div class="fb-em-allgood">✓ Всё оплачено. Ближайших платежей нет.</div>'}${notice}</section>`;}
+      }).join(''):state.bill?'<div class="fb-em-allgood">✓ Ближайших платежей нет.</div>':'<div class="fb-em-muted">'+(state.busy?'Загрузка…':'Нет данных')+'</div>'}${notice}</div></details>`;}
   function kpis(c){
     const costSub=`Оплачено ${money(c.paid)} · осталось ${money(c.remaining)}${c.unknown?' · сумм ожидается: '+c.unknown:''}`;
     const records=[
@@ -7002,7 +7021,7 @@ async function renderBalance(body){
     const note=overdue.length?`<article class="fb-m-alert"><b>Просрочено платежей: ${overdue.length}</b><span>${esc(first.name)} · срок ${esc(first.due_date.slice(8)+'.'+first.due_date.slice(5,7))}</span>${actionButton}</article>`:'';
     const chartMarkup=c.hasIncome?chart(c):'<p class="fb-em-muted">Нет фактических данных для прогноза.</p>';
     return `<article class="fb-m-hero"><small>${!c.hasIncome?'ПРИБЫЛЬ · НЕТ ДАННЫХ':c.forecastProfit!=null?'ПРИБЫЛЬ · ПРОГНОЗ НА МЕСЯЦ':'ПРИБЫЛЬ · НА СЕГОДНЯ'}</small><strong>${projected==null?'—':money(projected)}</strong><div class="fb-m-rent">Рентабельность ${perc(revenue>0&&projected!=null?projected/revenue:null)}</div><div class="fb-m-split"><span>Выручка<b>${c.hasIncome?money(revenue):'—'}</b></span><span>Расходы<b>${money(costs)}</b></span></div></article>
-     ${note}<article class="fb-panel fb-m-chart"><h2>Безубыточность и прогноз</h2><p>Нарастающая выручка · BYN</p>${chartMarkup}<div class="fb-em-legend"><span>● Факт</span><span>┄ Прогноз</span><span>┄ Безубыточность</span></div></article>
+     ${note}${attention()}<article class="fb-panel fb-m-chart"><h2>Безубыточность и прогноз</h2><p>Нарастающая выручка · BYN</p>${chartMarkup}<div class="fb-em-legend"><span>● Факт</span><span>┄ Прогноз</span><span>┄ Безубыточность</span></div></article>
      <div class="fb-m-metrics"><div><small>Безубыточность в месяц</small><b>${money(c.be)}</b></div><div><small>Безубыточность в день</small><b>${c.be==null?'—':money(c.be/30)}</b></div><div><small>Маржинальность</small><b>${perc(c.margin)}</b></div><div><small>Запас прочности</small><b>${perc(c.safety)}</b></div></div>
      <button type="button" class="fb-m-link-card" data-fb-mobile-section="branches">По филиалам <span>›</span></button>`;
   }
@@ -7031,6 +7050,7 @@ async function renderBalance(body){
   function render(){if(!live())return;const c=calc();
     shell.classList.toggle('fb-mobile-view',mobileBalance());
     shell.innerHTML=mobileBalance()?renderMobileBalance(c):toolbar()+status()+dateRevenue()+`<div class="fb-em-stack">${attention()}${kpis(c)}${revenues(c)}${table(c)}${prediction(c)}${branchTable(c)}</div>`;
+    const attentionPanel=el('fb-attention');if(attentionPanel)attentionPanel.addEventListener('toggle',()=>{if(!attentionPanel.isConnected)return;attentionOpen=attentionPanel.open;try{localStorage.setItem(attentionStorageKey,attentionOpen?'1':'0');}catch(e){}});
     const period=el('fb-period');if(period)period.onchange=()=>{state.period=period.value;state.dateStart=state.dateEnd=null;state.dateAwaitEnd=state.dateOpen=false;expView.selected.clear();expView.day=null;expView.expanded={};load();};
     const update=el('fb-reload');if(update)update.onclick=refreshExternal;
     const fiButton=el('fi-open');if(fiButton)fiButton.onclick=openFiReview;
