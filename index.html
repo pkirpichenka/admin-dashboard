@@ -1744,6 +1744,13 @@ label.trainer-replacement-setting{display:flex;align-items:center;gap:8px;min-he
 .payroll-branch select{min-height:36px;padding:5px 6px;font-size:13px}
 .payroll-table :is(th,td).payroll-telegram-cell{text-align:center}
 .payroll-telegram-cell{width:64px}
+/* FZ: copy the existing trainer message without opening the drawer. */
+.fad-main #tabbody.page .payroll-table :is(th,td).payroll-copy-cell,.payroll-table :is(th,td).payroll-copy-cell{text-align:center;width:52px;padding-left:4px;padding-right:4px}
+.payroll-copy-cell .payroll-copy-btn{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:#2d7155;cursor:pointer}
+.payroll-copy-cell .payroll-copy-btn:not(:disabled):hover{background:var(--surface-2);border-color:#2d7155}
+.payroll-message-format{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.payroll-message-format>span{font-size:12px;color:var(--ink-soft);font-weight:600}
+.payroll-message-format .payroll-view{white-space:nowrap}
 .payroll-drawer{position:fixed;inset:0 0 0 auto;margin:0 0 0 auto;width:min(690px,100%);max-width:none;height:100dvh;max-height:none;padding:0;border:0;border-left:1px solid var(--line);color:var(--ink);background:var(--surface);box-shadow:var(--shadow)}
 .payroll-drawer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 .payroll-drawer::backdrop{background:rgba(17,36,25,.47)}
@@ -5049,7 +5056,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '30.11.2026-fy'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
+const APP_VERSION = '30.11.2026-fz'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
 const APP_UPDATE_INTERVAL_MS = 5*60*1000;
@@ -9497,6 +9504,7 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
       <div class="payroll-chips" role="group" aria-label="Филиал выдачи"></div>
       <button type="button" class="btn btn-sm" data-payroll-action="summary-open">Сводка администратору</button>
       ${session?.role==='owner' ? '<button type="button" class="btn btn-sm" data-payroll-action="owner-summary-open">Сводка руководителю</button>' : ''}
+      <div class="payroll-message-format"><span>Формат сообщения:</span><div class="payroll-view payroll-list-view" role="group" aria-label="Формат сообщения тренеру"></div></div>
       <div class="payroll-visibility" role="group" aria-label="Отображение тренеров">
         <span class="payroll-visibility-note" aria-live="polite"></span>
         <button type="button" class="btn btn-sm" data-payroll-action="inactive" aria-pressed="false">Показать всех</button>
@@ -9508,6 +9516,7 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
           <th scope="col">Преподаватель</th><th scope="col">Занятий</th><th scope="col">Начислено</th>
           <th scope="col">Замены <span id="paytechTrainerReplacement" class="paytech-header-marker"></span></th><th scope="col">Пропуски</th><th scope="col">Больничные</th><th scope="col">Авансы</th>
           <th scope="col">Остаток</th><th scope="col">К выдаче</th><th scope="col" class="payroll-left">Филиал выдачи</th>
+          <th scope="col" class="payroll-copy-cell" aria-label="Скопировать расчёт" title="Скопировать расчёт">${payrollEnvelopeIcon()}</th>
           <th scope="col" class="payroll-telegram-cell">Telegram</th>
         </tr></thead>
         <tbody></tbody><tfoot></tfoot>
@@ -9884,6 +9893,22 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
   const changeClass = (value, color) => payrollFinite(value) && value ? color : "payroll-zero";
   const totalFor = (rows,key) => rows.every(row=>payrollFinite(row[key]))
     ? payrollAddCents(rows.map(row=>row[key]))/100 : null;
+  function payrollEnvelopeIcon(){return '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>';}
+  function canCopyTrainerMessage(row){return !!(row && state.ready && state.updated && !row.fvSickOnly && (!state.cutoff || !row._asOfUnknown?.length));}
+  function currentTrainerMessage(row){
+    return canCopyTrainerMessage(row) ? payrollMessage(row, state.period, state.view, row.branch ? studioName(row.branch) : "филиал не выбран", state.cutoff, state.fromDate, state.rangeStart, state.rangeEnd) : null;
+  }
+  function copyButton(row){
+    const enabled=canCopyTrainerMessage(row)&&!state.busy;
+    const hint=enabled?"Скопировать расчёт · "+(state.view==="dates"?"По датам":"По группам"):"Расчёт пока недоступен";
+    return `<button type="button" class="payroll-copy-btn" data-payroll-action="copy-row" data-id="${esc(row.id)}" aria-label="${esc(hint+' · '+row.name)}" title="${esc(hint)}" ${enabled?'':'disabled'}>${payrollEnvelopeIcon()}</button>`;
+  }
+  function renderMessageFormat(){
+    const markup=[["groups","По группам"],["dates","По датам"]].map(([id,label])=>
+      `<button type="button" class="btn payroll-toggle" data-payroll-action="view" data-id="${id}" aria-pressed="${id===state.view}" ${state.busy?'disabled':''}>${label}</button>`).join("");
+    get(".payroll-list-view").innerHTML=markup;
+    dialog.querySelector(".payroll-view").innerHTML=markup;
+  }
   function telegramLink(row){
     const employee = trainers.get(row.id);
     return trainerTelegramChatLink(row.username || employee?.telegram_username,
@@ -9945,8 +9970,9 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
         <td class="payroll-left"><div class="payroll-branch">${sdot(row.branch)}<select data-payroll-branch="${esc(row.id)}" aria-label="Филиал выдачи · ${esc(row.name)}" ${state.busy ? "disabled" : ""}>
           ${row.branch ? "" : '<option value="" selected disabled>Выберите</option>'}${branchOptions(row)}
         </select></div></td>
+        <td class="payroll-copy-cell">${copyButton(row)}</td>
         <td class="payroll-telegram-cell">${telegramLink(row)}</td>
-      </tr>`).join("") : '<tr><td colspan="11">' + (state.showInactive
+      </tr>`).join("") : '<tr><td colspan="12">' + (state.showInactive
       ? "Нет тренеров в выбранном филиале."
       : "Нет тренеров с занятиями или заменами за выбранный месяц. Можно показать всех.") + '</td></tr>';
     // Финансовые итоги включают всех сотрудников, даже если их нулевые по занятиям
@@ -9957,7 +9983,7 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
     table.tFoot.innerHTML = `<tr><td>Итого${state.branch === "all" ? "" : " · " + studioName(state.branch)}${hiddenCount ? " (включая скрытых)" : ""}${partialDue ? " · проверенные" : ""}</td>
       <td>${amount(total("lesson_count"))}<span class="payroll-sub">${state.updated ? payrollMoney(total("people")) + " чел." + (rows.some(row=>row.missing_replacement_dates) ? " по детализации" : "") : ""}</span></td>
       <td>${amount(total("own"))}</td><td>${amount(total("replacements"))}</td><td>${amount(total("skips"))}</td><td>${fvSickCell(total("fvSickGross"),total("fvSickNet"))}</td>
-      <td>${state.cutoff ? amount(total("advance")) : payrollMoney(total("advance"))}</td><td>${amount(total("balance"))}</td><td class="payroll-total">${amount(partialDue ? dues.confirmed : total("due"))}${partialDue ? `<span class="payroll-sub">без ${dues.missing} трен.</span>` : ""}</td><td></td><td></td></tr>`;
+      <td>${state.cutoff ? amount(total("advance")) : payrollMoney(total("advance"))}</td><td>${amount(total("balance"))}</td><td class="payroll-total">${amount(partialDue ? dues.confirmed : total("due"))}${partialDue ? `<span class="payroll-sub">без ${dues.missing} трен.</span>` : ""}</td><td></td><td></td><td></td></tr>`;
   }
 
   const fullMonthEnd = period => new Date(Date.UTC(Number(period.slice(0,4)), Number(period.slice(5,7)), 0))
@@ -10088,6 +10114,7 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
   });
 
   function renderToolbar(){
+    renderMessageFormat();
     get(".payroll-chips").innerHTML = [{id:"all",name:"Все"}, ...STUDIOS].map(s =>
       `<button type="button" class="btn btn-sm payroll-chip" data-payroll-action="filter" data-id="${s.id}" aria-pressed="${s.id === state.branch}">${s.color ? sdot(s.id) : ""}${esc(s.name)}</button>`).join("");
     const hidden = branchRows().filter(row => !hasPayrollActivity(row));
@@ -10138,6 +10165,7 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
     syncControl.setPeriod(state.period);
     const id = ++state.ticket;
     state.loading = true;
+    page.querySelectorAll('[data-payroll-action="copy-row"]').forEach(button=>button.disabled=true);
     showNotice("Загружаем расчёт…");
     try{
       const snapshot = await rpc("app_trainer_payroll_snapshot", {p_token:TOKEN, p_period:state.period + "-01"});
@@ -10309,8 +10337,7 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
     const reference = !state.cutoff && state.source === "impulse_api" && payrollAdvanceReportDiffers(row)
       ? `<p class="payroll-hint">Сверка: в отчёте зарплаты ${payrollPaymentMoney(row.impulse_advance_reference)} BYN, в «Балансе сотрудников» ${payrollPaymentMoney(row.imported_advance)} BYN. Учтён журнал.</p>` : "";
     get("#payrollAdvances").innerHTML = advances + reference;
-    get(".payroll-view").innerHTML = [["groups","По группам"],["dates","По датам"]].map(([id,label]) =>
-      `<button type="button" class="btn payroll-toggle" data-payroll-action="view" data-id="${id}" aria-pressed="${id === state.view}">${label}</button>`).join("");
+    renderMessageFormat();
     const lessons = row.lessons.length
       ? (state.view === "dates" ? grid(row) : grouped(row))
       : '<p class="payroll-hint">' + (state.updated ? "Нет занятий с датами в выгрузке." : "Занятия появятся после загрузки из Impulse.") + "</p>";
@@ -10323,9 +10350,7 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
     rateNotice.textContent=missingRates?`Для ${missingRates} замен не хватает данных о ставке, длительности или посещаемости из ImpulseCRM.`:
       ratesMismatch?`${payrollPaymentMoney(ratesTotal/100)} BYN по настройкам тренера · ${payrollMoney(row.replacements)} BYN в отчёте ImpulseCRM.`:"";
     rateNotice.hidden=!rateNotice.textContent;
-    const message = state.updated && !row.fvSickOnly && (!state.cutoff || !row._asOfUnknown?.length)
-      ? payrollMessage(row, state.period, state.view, row.branch ? studioName(row.branch) : "филиал не выбран",
-        state.cutoff, state.fromDate, state.rangeStart, state.rangeEnd) : null;
+    const message = currentTrainerMessage(row);
     get(".payroll-preview").textContent = message || (state.cutoff && row._asOfUnknown?.length
       ? "Сообщение недоступно: для выбранной даты не все суммы подтверждены." : "Расчёт появится после загрузки занятий.");
     get('[data-payroll-action="copy"]').disabled = !message;
@@ -10502,12 +10527,39 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
         await openTrainerCard(trainer.id);
         break;
       }
-      case "view":
+      case "view": {
+        if(state.busy)break;
+        const inDrawer=dialog.contains(action);
         state.view = id === "dates" ? "dates" : "groups";
         try{ localStorage.setItem(PAYROLL_VIEW_KEY, state.view); }catch(_){}
-        renderDrawer();
-        get('.payroll-toggle[aria-pressed="true"]').focus();
+        renderMessageFormat();
+        renderTable();
+        if(dialog.open)renderDrawer();
+        (inDrawer?dialog: get(".payroll-list-view")).querySelector('.payroll-toggle[aria-pressed="true"]')?.focus();
         break;
+      }
+      case "copy-row": {
+        if(state.busy||state.loading)break;
+        const row=visible().find(item=>String(item.id)===id);
+        const message=currentTrainerMessage(row);
+        if(!message){toast("Расчёт пока недоступен",true);break;}
+        try{
+          await navigator.clipboard.writeText(message);
+          toast("Расчёт скопирован · "+(state.view==="dates"?"по датам":"по группам"));
+        }catch(_){
+          // Existing manual-copy path: open the same drawer and select the whole message.
+          if(!page.isConnected)break;
+          openDrawer(row.id,action);
+          const preview=get(".payroll-preview");
+          if(!get('[data-payroll-action="copy"]').disabled){
+            const range=document.createRange();range.selectNodeContents(preview);
+            const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
+            preview.scrollIntoView({block:"nearest"});
+            toast("Текст выделен · Ctrl+C или ⌘C");
+          }else toast("Не удалось скопировать расчёт",true);
+        }
+        break;
+      }
       case "copy": {
         const preview = get(".payroll-preview");
         try{
