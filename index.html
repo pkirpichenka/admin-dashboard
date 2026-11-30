@@ -5041,39 +5041,84 @@ input[type="date"]::-webkit-calendar-picker-indicator,input[type="month"]::-webk
 .fb-em-modal .fb-em-modal-actions .fb-action{font:inherit;font-size:13px;font-weight:700;min-height:42px;padding:9px 16px;border:1px solid var(--line,#dce5de);border-radius:10px;background:var(--surface,#fff);color:var(--ink,#203b2b);cursor:pointer}
 .fb-em-modal .fb-em-modal-actions .fb-action.primary{background:#176044;border-color:#176044;color:#fff}.fb-em-modal .fb-em-modal-actions .fb-action:disabled{opacity:.55;cursor:wait}.fb-em-modal .fb-em-modal-actions .fb-action:focus-visible{outline:2px solid #2d7a59;outline-offset:2px}
 </style>
-<style id="fad-ga-trainer-table">
-/* GA — only the trainer salary register, no changes to calculation or events. */
+<style id="fad-gb-payroll-tables">
+/* GB — shared salary register design; independent columns and calculation logic. */
 .fad-main #tabbody.page .payroll-table.payroll-ga-table{width:100%;min-width:1250px;table-layout:fixed;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;font-size:13px}
-.fad-main #tabbody.page .payroll-ga-table :is(th,td){box-sizing:border-box;padding:8px 10px;vertical-align:middle;line-height:1.35}
-.fad-main #tabbody.page .payroll-ga-table thead th{height:42px;font-size:10px;letter-spacing:.035em;font-weight:800;white-space:nowrap}
-.fad-main #tabbody.page .payroll-ga-table :is(th,td):first-child{min-width:0;padding-left:14px;text-align:left}
+.fad-main #tabbody.page .payroll-gb-shared :is(th,td){box-sizing:border-box;padding:8px 10px;vertical-align:middle;line-height:1.35}
+.fad-main #tabbody.page .payroll-gb-shared thead th{height:42px;font-size:10px;letter-spacing:.035em;font-weight:800;white-space:nowrap}
+.fad-main #tabbody.page .payroll-gb-shared :is(th,td):first-child{min-width:0;padding-left:14px;text-align:left}
 .fad-main #tabbody.page .payroll-ga-table :is(th,td):nth-child(n+2):nth-child(-n+9){text-align:right;padding-left:5px;padding-right:10px}
-.fad-main #tabbody.page .payroll-ga-table tbody tr:not(.adpay-details)>td{height:54px}
+.fad-main #tabbody.page .payroll-gb-shared tbody tr:not(.adpay-details)>td{height:54px}
 .fad-main #tabbody.page .payroll-ga-table .payroll-name{font-size:13px;line-height:1.35;font-weight:700;max-width:100%;overflow-wrap:anywhere;white-space:normal}
 .fad-main #tabbody.page .payroll-ga-table .payroll-sub{font-size:11px;line-height:1.3;margin-top:3px;white-space:normal}
-.fad-main #tabbody.page .payroll-ga-table .fv-sick-sub{font-size:10px;line-height:1.25;margin:3px 0 0}
+.fad-main #tabbody.page .payroll-gb-shared .fv-sick-sub{font-size:10px;line-height:1.25;margin:3px 0 0}
 .fad-main #tabbody.page .payroll-ga-table :is(th,td):nth-child(9){background:#eff6f0;color:#245d40}
-.fad-main #tabbody.page .payroll-ga-table .payroll-total{font-size:15px;font-weight:800}
+.fad-main #tabbody.page .payroll-gb-shared .payroll-total{font-size:15px;font-weight:800}
 .fad-main #tabbody.page .payroll-ga-table :is(th,td):nth-child(10){text-align:left;padding-left:12px;padding-right:8px}
 .fad-main #tabbody.page .payroll-ga-table th:nth-child(10){padding-left:28px}
 .fad-main #tabbody.page .payroll-ga-table .payroll-branch{display:flex;align-items:center;gap:8px;width:100%;min-width:0}
 .fad-main #tabbody.page .payroll-ga-table .payroll-branch .sdot{width:8px;height:8px;flex:none;margin:0}
 .fad-main #tabbody.page .payroll-ga-table .payroll-branch select{flex:1;min-width:0;width:100%;height:38px;min-height:38px;padding:5px 8px;font-size:12px;border-radius:9px}
-.fad-main #tabbody.page .payroll-ga-table :is(th,td):is(.payroll-copy-cell,.payroll-telegram-cell){width:56px;padding:5px 4px;text-align:center}
-.fad-main #tabbody.page .payroll-ga-table th:is(.payroll-copy-cell,.payroll-telegram-cell) svg{display:block;width:17px;height:17px;margin:auto;color:inherit}
-.fad-main #tabbody.page .payroll-ga-table td:is(.payroll-copy-cell,.payroll-telegram-cell) :is(.payroll-copy-btn,.rep-contact-icon){box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:38px;min-width:38px;height:38px;min-height:38px;padding:0;margin:0;border:1px solid var(--line);border-radius:9px;background:var(--surface);box-shadow:none}
-.fad-main #tabbody.page .payroll-ga-table td:is(.payroll-copy-cell,.payroll-telegram-cell) svg{display:block;flex:none;width:19px;height:19px}
-.fad-main #tabbody.page .payroll-ga-table .payroll-copy-btn{color:#2d7155}
-.fad-main #tabbody.page .payroll-ga-table .rep-telegram{color:#147ba9}
-.fad-main #tabbody.page .payroll-ga-table .payroll-copy-btn:not(:disabled):hover{background:#eaf3ed;border-color:#82b39a}
-.fad-main #tabbody.page .payroll-ga-table .rep-telegram:hover{background:#ebf7fc;border-color:#a7cfe2}
-.fad-main #tabbody.page .payroll-ga-table .rep-telegram:focus-visible{outline:2px solid #176849;outline-offset:2px}
-.fad-main #tabbody.page .payroll-ga-table tbody tr:not(.paytech-archive-row):hover td{background:#f5f8f6}
+.fad-main #tabbody.page .payroll-gb-shared :is(th,td):is(.payroll-copy-cell,.payroll-telegram-cell){width:56px;padding:5px 4px;text-align:center}
+.fad-main #tabbody.page .payroll-gb-shared th:is(.payroll-copy-cell,.payroll-telegram-cell) svg{display:block;width:17px;height:17px;margin:auto;color:inherit}
+.fad-main #tabbody.page .payroll-gb-shared td:is(.payroll-copy-cell,.payroll-telegram-cell) :is(.payroll-copy-btn,.rep-contact-icon,.adpay-tg){box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:38px;min-width:38px;height:38px;min-height:38px;padding:0;margin:0;border:1px solid var(--line);border-radius:9px;background:var(--surface);box-shadow:none}
+.fad-main #tabbody.page .payroll-gb-shared td:is(.payroll-copy-cell,.payroll-telegram-cell) svg{display:block;flex:none;width:19px;height:19px}
+.fad-main #tabbody.page .payroll-gb-shared .payroll-copy-btn{color:#2d7155}
+.fad-main #tabbody.page .payroll-gb-shared .rep-telegram{color:#147ba9}
+.fad-main #tabbody.page .payroll-gb-shared .payroll-copy-btn:not(:disabled):hover{background:#eaf3ed;border-color:#82b39a}
+.fad-main #tabbody.page .payroll-gb-shared .rep-telegram:hover{background:#ebf7fc;border-color:#a7cfe2}
+.fad-main #tabbody.page .payroll-gb-shared .rep-telegram:focus-visible{outline:2px solid #176849;outline-offset:2px}
+.fad-main #tabbody.page .payroll-gb-shared tbody tr:not(.paytech-archive-row):not(.adpay-details):not(.adpay-paid):hover>td{background:#f5f8f6}
 .fad-main #tabbody.page .payroll-ga-table tbody tr:hover td:nth-child(9){background:#e5f1e8}
 .fad-main #tabbody.page .payroll-ga-table tr.paytech-archive-row td:nth-child(9){background:#edf1ee;color:#617269}
-.fad-main #tabbody.page .payroll-ga-table tfoot td{background:#edf2ee;font-weight:800;border-bottom:0}
+.fad-main #tabbody.page .payroll-gb-shared tfoot td{background:#edf2ee;font-weight:800;border-bottom:0}
 .fad-main #tabbody.page .payroll-ga-table tfoot td:nth-child(9){background:#dcece0}
 @media(max-width:767px){.fad-main #tabbody.page .payroll-ga-table td:is(.payroll-copy-cell,.payroll-telegram-cell) :is(.payroll-copy-btn,.rep-contact-icon){width:44px;min-width:44px;height:44px;min-height:44px}.fad-main #tabbody.page .payroll-ga-table .payroll-branch select{height:44px;min-height:44px}}
+
+.fad-main #tabbody.page .payroll-gb-shared{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;font-size:13px}
+.fad-main #tabbody.page :is(.adpay-scroll,.payroll-table-scroll){border-radius:16px}
+.fad-main #tabbody.page .payroll-gb-shared .payroll-gb-caption{caption-side:top;text-align:right;padding:8px 14px 6px;font-size:11px;font-weight:600;color:#56685d;background:var(--surface,#fff);border-bottom:1px solid var(--line)}
+.fad-main #tabbody.page .payroll-gb-shared :is(th,td).payroll-gb-due{background:#eff6f0;color:#245d40;font-weight:800}
+.fad-main #tabbody.page .payroll-gb-shared tbody tr:not(.adpay-details)>td.payroll-gb-due{font-size:15px}
+.fad-main #tabbody.page .payroll-gb-shared tbody tr:hover>td.payroll-gb-due{background:#e5f1e8}
+.fad-main #tabbody.page .payroll-gb-shared tfoot td.payroll-gb-due{background:#dcece0;font-size:15px}
+.fad-main #tabbody.page .payroll-gb-shared tr.paytech-archive-row td.payroll-gb-due{background:#edf1ee;color:#617269}
+.fad-main #tabbody.page .payroll-gb-admin{min-width:1330px}
+.fad-main #tabbody.page .payroll-gb-admin thead th{white-space:normal;overflow-wrap:normal;letter-spacing:.025em;padding:8px 6px;line-height:1.25}
+.fad-main #tabbody.page .payroll-gb-admin tbody>tr.adpay-row>td,.fad-main #tabbody.page .payroll-gb-admin tfoot>tr>td{padding:8px 6px;white-space:nowrap;line-height:1.35}
+.fad-main #tabbody.page .payroll-gb-admin .adpay-name{width:auto;min-width:0;white-space:normal!important;overflow-wrap:anywhere;font-size:13px;font-weight:700;padding-left:14px!important}
+.fad-main #tabbody.page .payroll-gb-admin .adpay-name small{white-space:normal;font-size:11px;line-height:1.3;margin:3px 0 0 14px;color:#56685d;font-weight:500}
+.fad-main #tabbody.page .payroll-gb-admin .adpay-hint,.fad-main #tabbody.page .payroll-gb-admin .fv-sick-sub{font-size:10px;line-height:1.3;margin-top:3px;white-space:normal;overflow-wrap:anywhere}
+.fad-main #tabbody.page .payroll-gb-admin .adpay-senior-tag{display:inline-block;font-size:10px;margin-left:4px;vertical-align:middle}
+.fad-main #tabbody.page .payroll-gb-admin input.adpay-number{width:100%;min-width:0;max-width:76px;height:34px!important;min-height:34px!important;padding:4px 6px!important;font:600 13px/1.25 Manrope,system-ui,sans-serif!important;border-radius:9px!important}
+.fad-main #tabbody.page .payroll-gb-admin .fv-quality-switch{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;font-size:13px}
+.fad-main #tabbody.page .payroll-gb-admin .fv-quality-switch input{width:15px;height:15px;margin:0;flex:none;accent-color:#176849}
+.fad-main #tabbody.page .payroll-gb-admin tbody>tr.adpay-row>td:nth-child(8),.fad-main #tabbody.page .payroll-gb-admin tfoot>tr>td:nth-child(8){white-space:normal;overflow-wrap:anywhere}
+.fad-main #tabbody.page .payroll-gb-admin td.payroll-telegram-cell,.fad-main #tabbody.page .payroll-gb-admin th.payroll-telegram-cell{text-align:center;padding:5px 4px}
+.fad-main #tabbody.page .payroll-gb-admin .adpay-tg{color:#147ba9;cursor:pointer}
+.fad-main #tabbody.page .payroll-gb-admin .adpay-tg:hover{background:#ebf7fc;border-color:#a7cfe2}
+.fad-main #tabbody.page .payroll-gb-admin .adpay-tg:focus-visible{outline:2px solid #176849;outline-offset:2px}
+.fad-main #tabbody.page .payroll-gb-admin tr.adpay-paid td.payroll-gb-due{background:#dcece0}
+.fad-main #tabbody.page .payroll-gb-admin .adpay-details>td{padding:0!important;white-space:normal!important;vertical-align:top}
+@media(max-width:767px){.fad-main #tabbody.page .payroll-gb-admin td.payroll-telegram-cell .adpay-tg{width:44px;min-width:44px;height:44px;min-height:44px}.fad-main #tabbody.page .payroll-gb-admin input.adpay-number{height:44px!important;min-height:44px!important}.fad-main #tabbody.page .payroll-gb-admin tbody>tr.adpay-row>td{height:60px}}
+</style>
+<style id="fad-gc-admin-payroll">
+/* GC: fixed column geometry, deliberate line breaks and consistent action cells. */
+.fad-main #tabbody.page .payroll-gb-admin{min-width:1350px;width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0}
+.fad-main #tabbody.page .payroll-gb-admin thead tr>th{box-sizing:border-box;height:48px;padding:7px 5px;vertical-align:middle;line-height:1.2;font-size:10px;letter-spacing:0;text-align:right;white-space:nowrap;overflow-wrap:normal;word-break:normal}
+.fad-main #tabbody.page .payroll-gb-admin thead tr>th:first-child{text-align:left;padding-left:14px}
+.fad-main #tabbody.page .payroll-gb-admin thead th .gc-head-line{display:block;white-space:nowrap}
+.fad-main #tabbody.page .payroll-gb-admin tbody>tr.adpay-row>td,.fad-main #tabbody.page .payroll-gb-admin tfoot>tr>td{padding:7px 5px;vertical-align:middle;text-align:right;font-variant-numeric:tabular-nums;font-size:12px;line-height:1.3}
+.fad-main #tabbody.page .payroll-gb-admin tbody>tr.adpay-row>td:first-child,.fad-main #tabbody.page .payroll-gb-admin tfoot>tr>td:first-child{text-align:left;padding-left:14px}
+.fad-main #tabbody.page .payroll-gb-admin tbody>tr.adpay-row>td.payroll-gb-due,.fad-main #tabbody.page .payroll-gb-admin tfoot>tr>td.payroll-gb-due{font-size:15px;font-weight:800}
+.fad-main #tabbody.page .payroll-gb-admin :is(th,td):is(.payroll-copy-cell,.payroll-telegram-cell){padding:4px;text-align:center;vertical-align:middle}
+.fad-main #tabbody.page .payroll-gb-admin .adpay-name{width:auto;min-width:0;white-space:normal!important;overflow-wrap:break-word}
+.fad-main #tabbody.page .payroll-gb-admin .adpay-name small{margin-left:14px;line-height:1.3}
+.fad-main #tabbody.page .payroll-gb-admin input.adpay-number{width:100%;min-width:0;max-width:64px;font-size:12px!important}
+.fad-main #tabbody.page .payroll-gb-admin .fv-quality-switch{font-size:12px;gap:4px;white-space:nowrap}
+.fad-main #tabbody.page .payroll-gb-admin .payroll-copy-btn{cursor:pointer}
+.fad-main #tabbody.page .payroll-gb-admin .payroll-copy-btn:focus-visible{outline:2px solid #176849;outline-offset:2px}
+@media(max-width:767px){.fad-main #tabbody.page .payroll-gb-admin td.payroll-copy-cell .payroll-copy-btn{width:44px;min-width:44px;height:44px;min-height:44px}}
 </style>
 <script>
 /* ================= Studios & currency ================= */
@@ -5090,7 +5135,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '30.11.2026-ga'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
+const APP_VERSION = '01.12.2026-gc'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
 const APP_UPDATE_INTERVAL_MS = 5*60*1000;
@@ -9544,13 +9589,13 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
         <button type="button" class="btn btn-sm" data-payroll-action="inactive" aria-pressed="false">Показать всех</button>
       </div>
     </div>
-    <div class="payroll-table-scroll" role="region" aria-label="Расчёт по тренерам" tabindex="0" hidden>
-      <table class="payroll-table payroll-ga-table">
+    <div class="payroll-table-scroll" role="region" aria-label="Расчёт по тренерам, суммы в BYN" tabindex="0" hidden>
+      <table class="payroll-table payroll-ga-table payroll-gb-shared"><caption class="payroll-gb-caption">Суммы в BYN</caption>
         <colgroup><col><col style="width:7%"><col style="width:7.5%"><col style="width:6%"><col style="width:6.6%"><col style="width:8%"><col style="width:7.5%"><col style="width:7%"><col style="width:7.5%"><col style="width:190px"><col style="width:56px"><col style="width:56px"></colgroup>
         <thead><tr>
           <th scope="col">Преподаватель</th><th scope="col">Занятий</th><th scope="col">Начислено</th>
           <th scope="col">Замены <span id="paytechTrainerReplacement" class="paytech-header-marker"></span></th><th scope="col">Пропуски</th><th scope="col">Больничные</th><th scope="col">Авансы</th>
-          <th scope="col">Остаток</th><th scope="col">К выдаче</th><th scope="col" class="payroll-left">Филиал выдачи</th>
+          <th scope="col">Остаток</th><th scope="col" class="payroll-gb-due">К выдаче</th><th scope="col" class="payroll-left">Филиал выдачи</th>
           <th scope="col" class="payroll-copy-cell" aria-label="Скопировать расчёт" title="Скопировать расчёт">${payrollEnvelopeIcon()}</th>
           <th scope="col" class="payroll-telegram-cell" aria-label="Telegram" title="Открыть Telegram">${TRAINER_TELEGRAM_ICON}</th>
         </tr></thead>
@@ -10001,7 +10046,7 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
         <td class="payroll-number payroll-positive">${fvSickCell(row.fvSickGross,row.fvSickNet)}</td>
         <td class="payroll-advance-col">${archiveNoNew(row)?'—':state.cutoff ? amount(row.advance) : payrollPaymentMoney(row.advance)}</td>
         <td class="payroll-number ${row.balance < 0 ? "payroll-negative" : ""}">${archiveNoNew(row)?'—':amount(row.balance)}</td>
-        <td class="payroll-number payroll-total">${archiveNoNew(row)?'—':amount(row.due)}</td>
+        <td class="payroll-number payroll-total payroll-gb-due">${archiveNoNew(row)?'—':amount(row.due)}</td>
         <td class="payroll-left"><div class="payroll-branch">${sdot(row.branch)}<select data-payroll-branch="${esc(row.id)}" aria-label="Филиал выдачи · ${esc(row.name)}" ${state.busy ? "disabled" : ""}>
           ${row.branch ? "" : '<option value="" selected disabled>Выберите</option>'}${branchOptions(row)}
         </select></div></td>
@@ -10018,7 +10063,7 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
     table.tFoot.innerHTML = `<tr><td>Итого${state.branch === "all" ? "" : " · " + studioName(state.branch)}${hiddenCount ? " (включая скрытых)" : ""}${partialDue ? " · проверенные" : ""}</td>
       <td>${amount(total("lesson_count"))}<span class="payroll-sub">${state.updated ? payrollMoney(total("people")) + " чел." + (rows.some(row=>row.missing_replacement_dates) ? " по детализации" : "") : ""}</span></td>
       <td>${amount(total("own"))}</td><td>${amount(total("replacements"))}</td><td>${amount(total("skips"))}</td><td>${fvSickCell(total("fvSickGross"),total("fvSickNet"))}</td>
-      <td>${state.cutoff ? amount(total("advance")) : payrollMoney(total("advance"))}</td><td>${amount(total("balance"))}</td><td class="payroll-total">${amount(partialDue ? dues.confirmed : total("due"))}${partialDue ? `<span class="payroll-sub">без ${dues.missing} трен.</span>` : ""}</td><td></td><td></td><td></td></tr>`;
+      <td>${state.cutoff ? amount(total("advance")) : payrollMoney(total("advance"))}</td><td>${amount(total("balance"))}</td><td class="payroll-total payroll-gb-due">${amount(partialDue ? dues.confirmed : total("due"))}${partialDue ? `<span class="payroll-sub">без ${dues.missing} трен.</span>` : ""}</td><td></td><td></td><td></td></tr>`;
   }
 
   const fullMonthEnd = period => new Date(Date.UTC(Number(period.slice(0,4)), Number(period.slice(5,7)), 0))
@@ -15949,7 +15994,7 @@ function renderAdminPayroll(host){
   const branch=s=>state.model.branches.find(b=>b.id===s.studio)||null;
   const legacyQuality=s=>{const checks=record(s).quality_checks||{};return criteria().length>0&&criteria().every(c=>checks[c.key]===true)?num(state.model.settings.quality_amount):0;};
   const autoQuality=s=>state.month<'2026-11'?legacyQuality(s):s.quality===true?num(state.model.settings.quality_amount):0;
-  const qualityControl=(s,c)=>{const r=record(s);if(state.month<'2026-11'||r.paid===true||s.fvSickOnly)return money(c.bq)+(r.paid===true?'<small class="fv-sick-sub">Закрыто</small>':'');return `<label class="fv-quality-switch"><input type="checkbox" role="switch" aria-label="Бонус качества: ${esc(s.name)}" data-fv-quality data-id="${s.id}" ${s.quality?'checked':''} ${isPayrollOwner?'':'disabled'}>${money(c.bq)}</label>`;};
+  const qualityControl=(s,c)=>{const r=record(s);if(state.month<'2026-11'||r.paid===true||s.fvSickOnly)return fmt(c.bq)+(r.paid===true?'<small class="fv-sick-sub">Закрыто</small>':'');return `<label class="fv-quality-switch"><input type="checkbox" role="switch" aria-label="Бонус качества: ${esc(s.name)}" data-fv-quality data-id="${s.id}" ${s.quality?'checked':''} ${isPayrollOwner?'':'disabled'}>${fmt(c.bq)}</label>`;};
   // Бонус старшего начисляется от ДРУГИХ администраторов: без рекурсивного включения себя.
   // База настраивается: общие начисления до авансов (по умолчанию) либо только оплата смен.
   function seniorId(){return String(cfg().senior_admin_id||'');}
@@ -15974,6 +16019,7 @@ function renderAdminPayroll(host){
   }
   function totals(selected){return selected.reduce((o,s)=>{const c=calc(s);for(const k of ['h','adj','acc','bf','bq','senior','equipment','sickGross','sickNet','sickExtra','fine','advance','total','rest','pay'])o[k]=(k==='h'||k==='adj'?round4(o[k]+c[k]):round2(o[k]+c[k]));o.sales+=num(s.count);o.paid+=record(s).paid===true?1:0;return o;},{h:0,adj:0,acc:0,bf:0,bq:0,senior:0,equipment:0,sickGross:0,sickNet:0,sickExtra:0,fine:0,advance:0,total:0,rest:0,pay:0,sales:0,paid:0});}
   const shiftLabel=d=>d.shift_label||d.shift_start&&d.shift_end?String(d.shift_label||`${d.shift_start}–${d.shift_end}`):'';
+  const gcEnvelopeIcon='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>';
   function dayText(s){
     const c=calc(s),r=record(s),list=[`${s.name.split(' ')[1]||'Здравствуйте'}, ${(()=>{const hr=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Minsk',hour:'2-digit',hourCycle:'h23'}).format(new Date()));return hr>=5&&hr<12?'доброе утро':hr>=12&&hr<18?'добрый день':'добрый вечер';})()} 🌼`,'',
       `Расчёт за ${per()}`,s.name,`Филиал: ${studioName(s.studio)}`,'',
@@ -16127,7 +16173,7 @@ function renderAdminPayroll(host){
       <textarea data-id="${s.id}" data-date="${date}" data-day-field="hours_comment" ${canPayrollEdit()?'':'disabled'} placeholder="Причина корректировки за этот день">${esc(d.hours_comment||'')}</textarea>
       </div>`;
     };
-    return `<tr class="adpay-details"><td colspan="16"><div class="adpay-days"><div class="adpay-days-head"><div><h4>Отработанные дни · данные Impulse${isPartial()?' · выделены '+dateRangeText():''}</h4><div class="adpay-muted">${ds.length} дней · ${fmt(c.hi)} ч по данным Impulse · ${signed(c.adj)} ч корректировки · итого ${fmt(c.h)} ч</div></div>${isPayrollOwner?`<button type="button" class="btn btn-sm adpay-reset-manual" data-action="reset-manual-one" data-id="${s.id}" ${state.busy||state.resetting?'disabled':''}>Сбросить все правки администратора</button>`:''}</div>
+    return `<tr class="adpay-details"><td colspan="17"><div class="adpay-days"><div class="adpay-days-head"><div><h4>Отработанные дни · данные Impulse${isPartial()?' · выделены '+dateRangeText():''}</h4><div class="adpay-muted">${ds.length} дней · ${fmt(c.hi)} ч по данным Impulse · ${signed(c.adj)} ч корректировки · итого ${fmt(c.h)} ч</div></div>${isPayrollOwner?`<button type="button" class="btn btn-sm adpay-reset-manual" data-action="reset-manual-one" data-id="${s.id}" ${state.busy||state.resetting?'disabled':''}>Сбросить все правки администратора</button>`:''}</div>
     ${legacyMonthAdjustment(s)?`<div class="adpay-note adpay-source-warning">Сохранена историческая месячная корректировка ${signed(legacyMonthAdjustment(s))} ч. Новые корректировки вносятся только по дням; историческая сумма сохранена, чтобы не потерять начисления.</div>`:''}
     <div class="adpay-daygrid">${ds.length?ds.map(dayCard).join(''):'<div class="adpay-day">Данные Impulse ещё не синхронизированы</div>'}</div></div>
     ${r.updated_by?`<div class="adpay-muted" style="padding:5px 18px">Последнее изменение: ${esc(r.updated_by)}${r.updated_at?' · '+esc(new Date(r.updated_at).toLocaleString('ru-RU',{timeZone:'Europe/Minsk'})):''}</div>`:''}<div class="adpay-detail-cols"><div><h4>Расчётный листок</h4>${line(`${fmt(c.hi)} ч по сменам × ${fmt(rate())} BYN`,money(c.hi*rate()))}${source(s)?.accrued_source!=null?line('Начислено в Impulse (сверка)',money(source(s).accrued_source)):''}${line(`Корректировки по дням: ${signed(c.adj)} ч`,signed(round2(c.adj*rate()))+' BYN',c.adj<0?'adpay-neg':'adpay-pos')}${line(`Бонус Flexico · ${fmt(c.percent)}% плана`,'+'+money(c.bf),'adpay-pos')}${line('Бонус за качество','+'+money(c.bq),'adpay-pos')}${c.sickGross?line('Больничные · начислено',money(c.sickGross))+line('Больничные · к выдаче','+'+money(c.sickNet),'adpay-pos'):''}${c.sickExtra?line('Больничные · выплачено отдельно','−'+money(c.sickExtra),'adpay-neg'):''}${line('Доплата за оборудование','+'+money(c.equipment),'adpay-pos')}${c.senior?line(`Старший · ${fmt(num(cfg().senior_bonus_percent))}% от ${money(c.seniorBase)}`,'+'+money(c.senior),'adpay-pos'):''}${line('Штрафы','−'+money(c.fine),'adpay-neg')}<div class="adpay-line strong"><span>Итого</span><span>${money(c.total)}</span></div>${line('Авансы','−'+money(c.advance))}${advanceDetails(s).length?advanceDetails(s).map(a=>line('  • '+dateLabel(a.payment_date),money(a.amount))).join(''):(c.advance>0?'<p class="adpay-muted">Даты авансов ещё не подтверждены журналом Impulse. Обновите расчёт для сверки.</p>':'')}<div class="adpay-line strong"><span>К выдаче</span><span class="${c.pay<0?'adpay-neg':''}">${money(c.pay)}</span></div></div>
@@ -16235,10 +16281,10 @@ function renderAdminPayroll(host){
     <div class="paytech-holder" id="paytechAdmin"></div>
     <div class="adpay-kpis">${kpis}</div><div class="adpay-branches">${branches}</div>
     <div class="adpay-toolbar">${[{id:'all',name:'Все'},...BONUS_BRANCHES].map(b=>`<button type="button" class="adpay-chip${state.filter===b.id?' on':''}" data-action="filter" data-id="${b.id}">${b.id==='all'?'':`<i class="adpay-dot" style="background:${b.color}"></i>`}${esc(b.name)}</button>`).join('')}<span class="grow"></span><button type="button" class="btn btn-sm" data-action="summary">Сводка руководителю</button><button type="button" class="btn btn-sm btn-primary" data-action="all">Расчёты для копирования</button></div>
-    <div class="adpay-scroll"><table class="adpay-table"><thead><tr><th>Администратор</th><th>Часы</th><th>± по дням</th><th>Продажи</th><th>Начислено</th><th>Бонус филиала</th><th>Бонус качества</th><th>Больничные</th><th>Оборудование</th><th title="Бонус старшего администратора: процент от начислений остальных">Старший %</th><th>Штрафы</th><th>Итого</th><th>Авансы</th><th>Остаток</th><th>К выдаче</th><th>Telegram</th></tr></thead>
+    <div class="adpay-scroll" role="region" aria-label="Расчёт по администраторам" tabindex="0"><table class="adpay-table payroll-gb-shared payroll-gb-admin"><caption class="payroll-gb-caption">Суммы в BYN</caption><colgroup><col><col style="width:73px"><col style="width:53px"><col style="width:65px"><col style="width:80px"><col style="width:74px"><col style="width:78px"><col style="width:86px"><col style="width:80px"><col style="width:65px"><col style="width:58px"><col style="width:80px"><col style="width:80px"><col style="width:80px"><col style="width:84px"><col style="width:52px"><col style="width:52px"></colgroup><thead><tr><th scope="col"><span class="gc-head-line">Администратор</span></th><th scope="col"><span class="gc-head-line">Часы</span></th><th scope="col" title="Корректировка часов по дням"><span class="gc-head-line">± по</span><span class="gc-head-line">дням</span></th><th scope="col"><span class="gc-head-line">Продажи</span></th><th scope="col"><span class="gc-head-line">Начислено</span></th><th scope="col"><span class="gc-head-line">Бонус</span><span class="gc-head-line">филиала</span></th><th scope="col"><span class="gc-head-line">Бонус</span><span class="gc-head-line">качества</span></th><th scope="col"><span class="gc-head-line">Больничные</span></th><th scope="col" title="Обслуживание оборудования"><span class="gc-head-line">Оборуд.</span></th><th scope="col" title="Бонус старшего администратора: процент от начислений остальных"><span class="gc-head-line">Старший</span><span class="gc-head-line">%</span></th><th scope="col"><span class="gc-head-line">Штрафы</span></th><th scope="col"><span class="gc-head-line">Итого</span></th><th scope="col"><span class="gc-head-line">Авансы</span></th><th scope="col"><span class="gc-head-line">Остаток</span></th><th scope="col" class="payroll-gb-due"><span class="gc-head-line">К выдаче</span></th><th scope="col" class="payroll-copy-cell" aria-label="Скопировать расчёт" title="Скопировать расчёт">${gcEnvelopeIcon}</th><th scope="col" class="payroll-telegram-cell" aria-label="Telegram" title="Открыть Telegram">${TRAINER_TELEGRAM_ICON}</th></tr></thead>
     <tbody>${selected.map(s=>{const c=calc(s),r=record(s);
-    return `<tr class="adpay-row${(state.month<'2026-01'||state.month==='2026-11')&&r.paid===true?' adpay-paid':''}${state.paytechHighlightIds.includes(String(s.id))?' paytech-row-highlight':''}" data-open-id="${s.id}"><td class="adpay-name"><i class="adpay-dot" style="background:${studioColor(s.studio)}"></i>${esc(s.name)}${String(s.id)===seniorId()?'<span class="adpay-senior-tag">старший</span>':''}<small>${esc(studioName(s.studio))}${c.adj?' · ✎ часы скорректированы':''}</small></td><td>${fmt(c.h)}${c.adj?`<span class="adpay-hint">Impulse ${fmt(c.hi)}</span>`:''}</td><td class="${c.adj?'adpay-adjusted-cell':''}">${signed(c.adj)}</td><td>${fmt(s.count)}</td><td>${money(c.acc)}${badRateIds.has(String(s.id))?paytechMarker('Начисление отличается от отчёта Impulse, открыть панель предупреждений'):""}</td><td>${numeric(s,'bonus_filial_override',c.bf,{override:true,auto:c.autoFil,min:0})}</td><td>${qualityControl(s,c)}</td><td>${fvSickCell(c.sickGross,c.sickNet)}${c.sickExtra?`<small class="fv-sick-sub">Отдельно выплачено ${money(c.sickExtra)}</small>`:""}</td><td class="adpay-pos">${c.equipment?money(c.equipment):'—'}</td><td class="adpay-pos">${c.senior?money(c.senior):'—'}</td><td>${numeric(s,'fine',c.fine,{min:0,step:.01})}</td><td><b>${money(c.total)}</b></td><td class="adpay-advance-readonly">${source(s)?.advance_source==null?'—':money(c.advance)}${badAdvanceIds.has(String(s.id))?paytechMarker('Даты авансов не сопоставлены, открыть панель предупреждений'):''}</td><td class="${c.rest<0?'adpay-neg':''}">${money(c.rest)}</td><td class="adpay-big ${c.pay<0?'adpay-neg':''}">${money(c.pay)}</td><td><button type="button" class="adpay-tg" data-action="preview" data-id="${s.id}" aria-label="Telegram ${esc(s.name)}">✈</button></td></tr>${state.open===String(s.id)?rowDetail(s):''}`;}).join('')}</tbody>
-    <tfoot><tr><td>Итого</td><td>${fmt(t.h)}</td><td>${signed(t.adj)}</td><td>${fmt(t.sales)}</td><td>${money(t.acc)}</td><td>${money(t.bf)}</td><td>${money(t.bq)}</td><td>${fvSickCell(t.sickGross,t.sickNet)}</td><td>${money(t.equipment)}</td><td>${money(t.senior)}</td><td>${money(t.fine)}</td><td>${money(t.total)}</td><td>${money(t.advance)}</td><td>${money(t.rest)}</td><td class="adpay-big ${t.pay<0?'adpay-neg':''}">${money(t.pay)}</td><td></td></tr></tfoot></table></div>
+    return `<tr class="adpay-row${(state.month<'2026-01'||state.month==='2026-11')&&r.paid===true?' adpay-paid':''}${state.paytechHighlightIds.includes(String(s.id))?' paytech-row-highlight':''}" data-open-id="${s.id}"><td class="adpay-name"><i class="adpay-dot" style="background:${studioColor(s.studio)}"></i>${esc(s.name)}${String(s.id)===seniorId()?'<span class="adpay-senior-tag">старший</span>':''}<small>${esc(studioName(s.studio))}${c.adj?' · ✎ часы скорректированы':''}</small></td><td>${fmt(c.h)}${c.adj?`<span class="adpay-hint">Impulse ${fmt(c.hi)}</span>`:''}</td><td class="${c.adj?'adpay-adjusted-cell':''}">${signed(c.adj)}</td><td>${fmt(s.count)}</td><td>${fmt(c.acc)}${badRateIds.has(String(s.id))?paytechMarker('Начисление отличается от отчёта Impulse, открыть панель предупреждений'):""}</td><td>${numeric(s,'bonus_filial_override',c.bf,{override:true,auto:c.autoFil,min:0})}</td><td>${qualityControl(s,c)}</td><td>${fvSickCell(c.sickGross,c.sickNet)}${c.sickExtra?`<small class="fv-sick-sub">Отдельно выплачено ${money(c.sickExtra)}</small>`:""}</td><td class="adpay-pos">${c.equipment?fmt(c.equipment):'—'}</td><td class="adpay-pos">${c.senior?fmt(c.senior):'—'}</td><td>${numeric(s,'fine',c.fine,{min:0,step:.01})}</td><td><b>${fmt(c.total)}</b></td><td class="adpay-advance-readonly">${source(s)?.advance_source==null?'—':fmt(c.advance)}${badAdvanceIds.has(String(s.id))?paytechMarker('Даты авансов не сопоставлены, открыть панель предупреждений'):''}</td><td class="${c.rest<0?'adpay-neg':''}">${fmt(c.rest)}</td><td class="adpay-big payroll-gb-due ${c.pay<0?'adpay-neg':''}">${fmt(c.pay)}</td><td class="payroll-copy-cell"><button type="button" class="payroll-copy-btn" data-action="copy-row" data-id="${s.id}" aria-label="Скопировать расчёт · ${esc(s.name)}" title="Скопировать расчёт">${gcEnvelopeIcon}</button></td><td class="payroll-telegram-cell"><button type="button" class="adpay-tg" data-action="telegram-chat" data-id="${s.id}" aria-label="Telegram ${esc(s.name)}" title="Открыть Telegram">${TRAINER_TELEGRAM_ICON}</button></td></tr>${state.open===String(s.id)?rowDetail(s):''}`;}).join('')}</tbody>
+    <tfoot><tr><td>Итого</td><td>${fmt(t.h)}</td><td>${signed(t.adj)}</td><td>${fmt(t.sales)}</td><td>${fmt(t.acc)}</td><td>${fmt(t.bf)}</td><td>${fmt(t.bq)}</td><td>${fvSickCell(t.sickGross,t.sickNet)}</td><td>${fmt(t.equipment)}</td><td>${fmt(t.senior)}</td><td>${fmt(t.fine)}</td><td>${fmt(t.total)}</td><td>${fmt(t.advance)}</td><td>${fmt(t.rest)}</td><td class="adpay-big payroll-gb-due ${t.pay<0?'adpay-neg':''}">${fmt(t.pay)}</td><td></td><td></td></tr></tfoot></table></div>
     `;
     renderAdminTech();
   }
@@ -16318,6 +16364,7 @@ function renderAdminPayroll(host){
     ov.querySelector('.modal').style.maxWidth='850px';
     ov.querySelector('[data-copy]').onclick=async()=>{try{await navigator.clipboard.writeText(msg);toast('Расчёт скопирован ✓');}catch(e){toast('Не удалось скопировать текст — выделите его вручную',true);}};
     const openChat=ov.querySelector('[data-open-chat]');if(openChat&&link)openChat.onclick=()=>window.open(link,'_blank','noopener,noreferrer');
+    return ov;
   }
   async function doSync(automatic=false){
     // Чтение из Impulse разрешено владельцу и уполномоченному старшему администратору.
@@ -16515,6 +16562,20 @@ function renderAdminPayroll(host){
       if(!canPayrollEdit()){toast('Редактирование зарплат отключено руководителем',true);return;}
       const d=days(s).find(x=>String(x.work_date)===button.dataset.date);if(!d)return;
       try{await saveDay(s,d,{time_overrides:null,hours_adjustment:0,hours_comment:''});}catch(_){}return;
+    }
+    if(action==='copy-row'&&s){
+      if(state.busy||state.saving.size||state.daySaving.size){toast('Дождитесь сохранения или обновления расчёта');return;}
+      if(state.equipmentError){toast('Доплаты за оборудование не загружены — сначала обновите расчёт',true);return;}
+      const message=dayText(s);
+      try{await navigator.clipboard.writeText(message);toast('Расчёт скопирован');}
+      catch(_){if(!page.isConnected)return;const ov=previewManual('Расчёт: '+s.name,message,s);const pre=ov.querySelector('pre');if(pre){const range=document.createRange();range.selectNodeContents(pre);const selection=getSelection();if(selection){selection.removeAllRanges();selection.addRange(range);}toast('Текст выделен · Ctrl+C или ⌘C');}}
+      return;
+    }
+    if(action==='telegram-chat'&&s){
+      const nick=normalizeTrainerTelegramUsername(s.username);
+      if(nick)window.open('https://t.me/'+nick,'_blank','noopener,noreferrer');
+      else previewManual('Расчёт: '+s.name,dayText(s),s);
+      return;
     }
     if(action==='preview'&&s){previewManual('Расчёт: '+s.name,dayText(s),s);return;}
     if(action==='summary'){previewManual('Сводка руководителю',summaryText(),null);return;}
