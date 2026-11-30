@@ -5019,7 +5019,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '30.11.2026-fr'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
+const APP_VERSION = '30.11.2026-fs'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
 const APP_UPDATE_INTERVAL_MS = 5*60*1000;
@@ -5952,11 +5952,30 @@ document.addEventListener('wheel', function(e){
 let toastT;
 function toast(msg,err){const t=document.getElementById('toast');t.textContent=msg;t.className='toast show'+(err?' err':'');
   clearTimeout(toastT);toastT=setTimeout(()=>t.className='toast',2600);}
-function modal(inner){
+function modal(inner, onBackdropClose){
   const ov=document.createElement('div');ov.className='overlay';
   ov.innerHTML='<div class="modal fade-in">'+inner+'</div>';
   document.body.appendChild(ov);
-  ov.addEventListener('click',e=>{if(e.target===ov)closeModal(ov);});
+  // FS: A click can target the common ancestor of a press inside and a release
+  // outside the dialog. Only an intentional, stationary backdrop tap may close.
+  let press=null,backdropClick=false;
+  ov.addEventListener('pointerdown',e=>{
+    backdropClick=false;press=e.target===ov&&e.isPrimary&&e.button===0
+      ?{id:e.pointerId,x:e.clientX,y:e.clientY}:null;
+  },true);
+  ov.addEventListener('pointermove',e=>{
+    if(press&&e.pointerId===press.id&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>8)press=null;
+  },true);
+  ov.addEventListener('pointerup',e=>{
+    backdropClick=!!press&&e.pointerId===press.id&&e.target===ov&&e.button===0
+      &&Math.hypot(e.clientX-press.x,e.clientY-press.y)<=8;
+    press=null;
+  },true);
+  ov.addEventListener('pointercancel',()=>{press=null;backdropClick=false;},true);
+  ov.addEventListener('click',e=>{
+    const allowed=backdropClick;backdropClick=false;
+    if(e.target===ov&&allowed){if(onBackdropClose)onBackdropClose();else closeModal(ov);}
+  });
   ov.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>closeModal(ov));
   return ov;
 }
@@ -7242,7 +7261,7 @@ async function renderBalance(body){
       <div id="fr-oneoff"><div class="fr-grid">${inp('fr-date','Дата платежа *',x?.fr_payment_date||futureDate,'type="date"')}${amt('fr-amount','Сумма *',x?.fr_amount)}</div>${seg('status','Статус',[['paid','Оплачено'],['planned','Ждёт']])}${seg('accrual','Как учесть в прибыли',[['month','В месяц платежа'],['spread','Равномерно на несколько месяцев']])}<div id="fr-spread" class="fr-grid">${inp('fr-count','На сколько месяцев',x?.fr_spread_months>1?x.fr_spread_months:12,'type="number" min="2" max="60" step="1"')}<p class="fr-hint" id="fr-spread-hint"></p></div></div></section>
       <section class="fr-section"><h4>Учёт</h4><div class="fr-grid">${sel('fr-legal','Плательщик (юрлицо) *',x?.legal_entity||'',legalChoices)}${sel('fr-unit','Филиал',x?.unit||'',unitOpts)}</div><button type="button" class="fb-em-link" id="fr-add-comment" ${x?.fr_comment?'hidden':''}>+ Добавить комментарий</button><label class="fr-label" id="fr-comment-wrap" ${x?.fr_comment?'':'hidden'}>Комментарий<textarea id="fr-comment" maxlength="500" rows="2">${esc(x?.fr_comment||'')}</textarea></label></section>
       <p class="fr-error" id="fr-error" role="alert" hidden></p></div>
-      <footer class="fr-footer"><div class="fr-summary"><strong id="fr-sum">—</strong><small id="fr-sum-note"></small></div><div class="fr-buttons"><button type="button" class="fb-action" id="fr-cancel">Отмена</button><button type="submit" class="fb-action primary" id="fr-save">${editing?'Сохранить':'Добавить'}</button></div><div class="fr-discard" id="fr-discard" hidden><b>Закрыть без сохранения?</b><div class="fr-buttons"><button type="button" class="fb-action" id="fr-stay">Продолжить</button><button type="button" class="fb-action" id="fr-discard-yes">Не сохранять</button></div></div></footer></form>`);
+      <footer class="fr-footer"><div class="fr-summary"><strong id="fr-sum">—</strong><small id="fr-sum-note"></small></div><div class="fr-buttons"><button type="button" class="fb-action" id="fr-cancel">Отмена</button><button type="submit" class="fb-action primary" id="fr-save">${editing?'Сохранить':'Добавить'}</button></div><div class="fr-discard" id="fr-discard" hidden><b>Закрыть без сохранения?</b><div class="fr-buttons"><button type="button" class="fb-action" id="fr-stay">Продолжить</button><button type="button" class="fb-action" id="fr-discard-yes">Не сохранять</button></div></div></footer></form>`,()=>tryClose());
     ov.classList.add('fr-overlay');const modalBox=ov.querySelector('.modal');modalBox.setAttribute('role','dialog');modalBox.setAttribute('aria-modal','true');modalBox.setAttribute('aria-labelledby','fr-title');
     const f=ov.querySelector('form'),q=id=>f.querySelector('#'+id),v=id=>q(id)?.value??'', show=(id,on)=>q(id).hidden=!on;
     const cleanAmount=s=>String(s).trim().replace(/[\s\u00a0\u202f]/g,'').replace(',','.');
@@ -7253,7 +7272,6 @@ async function renderBalance(body){
     const first=fingerprint();let saving=false;
     const close=()=>{closeModal(ov);if(origin?.isConnected)origin.focus({preventScroll:true});};
     const tryClose=()=>{if(saving)return;if(fingerprint()===first)close();else{show('fr-discard',true);q('fr-stay').focus();}};
-    ov.addEventListener('click',e=>{if(e.target===ov){e.stopImmediatePropagation();tryClose();}},true);
     f.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();tryClose();}if(e.key==='Tab'){const els=[...f.querySelectorAll('button,input,select,textarea')].filter(el=>!el.disabled&&el.getClientRects().length);if(e.shiftKey&&document.activeElement===els[0]){e.preventDefault();els.at(-1)?.focus();}else if(!e.shiftKey&&document.activeElement===els.at(-1)){e.preventDefault();els[0]?.focus();}}});
     q('fr-close').onclick=q('fr-cancel').onclick=tryClose;q('fr-discard-yes').onclick=close;q('fr-stay').onclick=()=>{show('fr-discard',false);q('fr-name').focus();};
     q('fr-add-comment').onclick=()=>{show('fr-comment-wrap',true);show('fr-add-comment',false);q('fr-comment').focus();};
