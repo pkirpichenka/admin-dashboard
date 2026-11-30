@@ -10,6 +10,7 @@
 </style>
 
 <title>Flexico-Admin-Dashboard</title>
+
 <style id="fad-fx-style">
 .overlay.fx-overlay>.modal{width:min(720px,calc(100vw - 28px));max-width:720px;padding:0;overflow:hidden;border-radius:16px;max-height:calc(100dvh - 28px)}
 .overlay.fx-overlay{align-items:center;justify-items:center;padding:12px;overflow:hidden}.fx-dialog .fb-action{border:1px solid var(--line,#d6dfd9);background:var(--surface,#fff);color:var(--ink,#182b22);border-radius:10px;font:inherit;font-size:13px;font-weight:700;padding:8px 14px;cursor:pointer;min-height:38px}.fx-dialog .fb-action.primary{background:#1b6b4b;border-color:#1b6b4b;color:#fff}.fx-dialog .fb-action:disabled{opacity:.5;cursor:not-allowed}.fx-dialog .fb-em-link{background:none;border:0;color:#176849;font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:5px}.fx-dialog{display:flex;flex-direction:column;max-height:calc(100dvh - 28px);min-width:0;color:var(--text,#182b22)}
@@ -5026,6 +5027,13 @@ input[type="date"]::-webkit-calendar-picker-indicator,input[type="month"]::-webk
 <div id="root"></div>
 <div id="toast" class="toast"></div>
 
+<style id="fad-fy-period-payment">
+.fad-balance .fb-fd-range-btn{display:inline-flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;background:var(--surface,#fff);color:var(--ink,#203b2b);border:1px solid var(--line,#dce5de);border-radius:11px;padding:8px 12px;font-size:13px;font-weight:650}
+.fad-balance .fb-fd-range-btn svg{flex:none;color:#638273}.fad-balance .fb-fd-range-btn:hover,.fad-balance .fb-fd-range-btn[aria-expanded=true]{border-color:#2d7a59}
+.fad-balance .fb-ff-cal-foot button{border:0;border-radius:8px;padding:10px 12px;background:#edf5f0;color:#2d6a4a;font:700 11px Manrope,system-ui,sans-serif;cursor:pointer;flex:none}
+.fb-em-modal .fb-em-modal-actions .fb-action{font:inherit;font-size:13px;font-weight:700;min-height:42px;padding:9px 16px;border:1px solid var(--line,#dce5de);border-radius:10px;background:var(--surface,#fff);color:var(--ink,#203b2b);cursor:pointer}
+.fb-em-modal .fb-em-modal-actions .fb-action.primary{background:#176044;border-color:#176044;color:#fff}.fb-em-modal .fb-em-modal-actions .fb-action:disabled{opacity:.55;cursor:wait}.fb-em-modal .fb-em-modal-actions .fb-action:focus-visible{outline:2px solid #2d7a59;outline-offset:2px}
+</style>
 <script>
 /* ================= Studios & currency ================= */
 const STUDIOS = [
@@ -5041,7 +5049,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '30.11.2026-fx'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
+const APP_VERSION = '30.11.2026-fy'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
 const APP_UPDATE_INTERVAL_MS = 5*60*1000;
@@ -6683,13 +6691,13 @@ async function renderBalance(body){
       days+=`<button type="button" data-fb-date="${iso}" class="payroll-range-day${inRange?' in-range':''}${iso===start?' range-start':''}${iso===end&&!selecting&&!blocked?' range-end':''}${iso===curDate()?' is-today':''}${selecting&&iso===start?' range-draft':''}" aria-label="${d} ${monthTitle(state.period)}" aria-pressed="${inRange}" ${blocked?'disabled':''}>${d}</button>`;
     }
     return `<div class="fb-fd-calendar payroll-range-popover" role="dialog" aria-label="Выбор периода по дням">
-      <div class="payroll-range-header"><select data-fb-cal-month aria-label="Месяц календаря">${monthNames.map((name,i)=>`<option value="${String(i+1).padStart(2,'0')}"${i+1===m?' selected':''}>${name}</option>`).join('')}</select>
+      <div class="payroll-range-header"><select data-fb-cal-month aria-label="Месяц календаря">${monthNames.map((name,i)=>`<option value="${String(i+1).padStart(2,'0')}"${i+1===m?' selected':''}${months.includes(y+'-'+String(i+1).padStart(2,'0'))?'':' disabled'}>${name}</option>`).join('')}</select>
       <select data-fb-cal-year aria-label="Год календаря">${years.map(year=>`<option value="${year}"${+year===y?' selected':''}>${year}</option>`).join('')}</select></div>
       <div class="payroll-range-weekdays" aria-hidden="true">${head}</div><div class="payroll-range-days" role="group" aria-label="Выберите начало и конец периода">${days}</div>
-      <div class="fb-ff-cal-foot"><span>${selecting?'Выберите вторую дату':'Выберите начало и конец'}</span><button type="button" data-fb-date-reset class="fb-em-link">Весь месяц</button></div>
+      <div class="fb-ff-cal-foot"><span>${selecting?'Выберите вторую дату':'Выберите начало и конец'}</span><button type="button" data-fb-date-reset>Выбрать месяц</button></div>
       <small>Выбранные даты уточняют выручку; расходы и прибыль остаются помесячными.</small></div>`;
   }
-  function dateButton(){const b=dateBounds();return `<div class="fb-fd-datebox"><button type="button" class="fb-action fb-fd-range-btn" data-fb-date-open aria-expanded="${state.dateOpen}" aria-label="Выбрать даты выручки">Календарь · ${shortDate(b.start)}–${shortDate(b.end)}</button>${state.dateOpen?dateCalendar():''}</div>`;}
+  function dateButton(){const b=dateBounds();return `<div class="fb-fd-datebox"><button type="button" class="fb-action fb-fd-range-btn" data-fb-date-open aria-expanded="${state.dateOpen}" aria-label="Выбрать даты выручки"><span>${esc(monthTitle(state.period))}${state.dateStart&&state.dateEnd?` · ${shortDate(b.start)}–${shortDate(b.end)}`:''}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18"/></svg></button>${state.dateOpen?dateCalendar():''}</div>`;}
   function dateRevenue(){
     if(!state.dateStart||!state.dateEnd)return '';
     const {start,end}=dateBounds(),selection=(data().income||[]).filter(x=>{
@@ -6972,7 +6980,7 @@ async function renderBalance(body){
   async function bulkPayArticles(){if(!isOwner)return;
     const current=expRows(calc()).filter(r=>expView.selected.has(r.id)&&expSelectAllowed(r));
     if(current.length!==expView.selected.size||!current.length){expView.selected.clear();rerenderExpenseList();return;}
-    const sum=current.reduce((s,r)=>s+(r.amount||0),0),html=field('Единая дата оплаты','fb-en-date','date',curDate(),'required');
+    const sum=current.reduce((s,r)=>s+(r.amount||0),0),dates=[...new Set(current.map(r=>fyPaymentDate(r.x,state.period)))],html=field('Единая дата оплаты','fb-en-date','date',dates.length===1?dates[0]:'','required')+(dates.length!==1?'<p class="fb-em-muted">У выбранных статей разные сроки. Укажите общую фактическую дату или подтвердите каждую отдельно.</p>':'');
     dlg('Подтвердить выбранные оплаты',`${current.length} статей на сумму ${money(sum)}. Все будут оплачены по плановым суммам; для другой фактической суммы используйте отдельную оплату.`,html,'Подтвердить',async form=>{
       const date=form.querySelector('#fb-en-date').value;
       if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){toast('Укажите дату оплаты',true);return false;}
@@ -7078,7 +7086,8 @@ async function renderBalance(body){
     const box=s.closest('.fb-fd-calendar');if(!box)return;
     const month=box.querySelector('[data-fb-cal-month]')?.value;
     const year=box.querySelector('[data-fb-cal-year]')?.value;
-    const candidate=year+'-'+month;
+    let candidate=year+'-'+month;
+    if(s.matches('[data-fb-cal-year]')&&!months.includes(candidate)){const available=months.filter(p=>p.startsWith(year+'-'));if(available.length)candidate=available.reduce((a,b)=>Math.abs(+b.slice(5)-Number(month))<Math.abs(+a.slice(5)-Number(month))?b:a);}
     if(!months.includes(candidate)){
       toast('Этот месяц вне доступного периода Баланса',true);
       render();return;
@@ -7371,9 +7380,17 @@ async function renderBalance(body){
     const html=`<div class="fk-delete-details"><b>${esc(x.name)}</b><span>${money(x.amount)} · ${esc(monthTitle(period))}</span></div>${select('Период удаления','fk-delete-scope',choices[0][0],choices)}<label class="fb-em-check"><input type="checkbox" id="fk-delete-confirm" required> Подтверждаю удаление расхода и связанных отметок оплаты в выбранном периоде.</label>`;
     dlg('Удалить расход','Расход и оплаты в выбранном периоде перестанут влиять на Баланс. Связанные банковские строки вернутся на проверку. История других статей не изменится.',html,'Удалить',async form=>{await rpc('app_balance_fk_delete',{p_token:TOKEN,p_id:x.id,p_period:period,p_scope:form.querySelector('#fk-delete-scope').value});expView.selected.delete(String(x.id));toast('Расход удалён из выбранного периода');});
   }
+  function fyPaymentDate(x,period){
+    if(x.fr_kind==='oneoff')return x.fr_payment_date||'';
+    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(period))return '';
+    const [y,m]=period.split('-').map(Number),day=Number(x.due_day);
+    if(Number.isInteger(day)&&day>=1&&day<=31)return period+'-'+String(Math.min(day,new Date(Date.UTC(y,m,0)).getUTCDate())).padStart(2,'0');
+    // Legacy articles may have no regular due day. Never invent a historical payment date.
+    const due=String(x.due_date||'');return /^\d{4}-\d{2}-\d{2}$/.test(due)&&due.slice(0,7)===period?due:'';
+  }
   function payArticle(x,period){const amount=x.amount==null?'':num(x.fr_kind==='oneoff'?x.fr_amount:x.amount,2).replace(/\s/g,'').replace(',','.');
     const html=field('Фактическая сумма, BYN','fb-amount','text',amount,'required inputmode="decimal"')+
-      field('Дата оплаты','fb-date','date',x.fr_kind==='oneoff'?x.fr_payment_date:curDate(),'required');
+      field('Дата оплаты','fb-date','date',fyPaymentDate(x,period),'required');
     dlg('Подтвердить оплату',`${x.name} · ${monthTitle(period)}. Фактическая выплата будет зафиксирована отдельно от начисления.`,html,'Подтвердить',async f=>{
       const a=value(f.querySelector('#fb-amount').value),date=f.querySelector('#fb-date').value;
       if(!goodAmount(a)||!/^\d{4}-\d{2}-\d{2}$/.test(date)){toast('Введите сумму и дату оплаты',true);return false;}
@@ -7383,7 +7400,7 @@ async function renderBalance(body){
   }
   function amountArticle(x,period){const html=field('Сумма по расчёту, BYN','fb-amount','text',x.amount??'','required inputmode="decimal"')+
     `<label class="fb-em-check"><input id="fb-paid" type="checkbox"> Уже оплачено</label>`+
-    field('Дата оплаты','fb-date','date',curDate());
+    field('Дата оплаты','fb-date','date',fyPaymentDate(x,period));
     const ov=dlg('Внести сумму',`${x.name} · ${monthTitle(period)}. В следующем месяце сумма не переносится.`,html,'Сохранить',async f=>{
       const amount=value(f.querySelector('#fb-amount').value),paid=f.querySelector('#fb-paid').checked,date=f.querySelector('#fb-date').value;
       if(!goodAmount(amount)||paid&&!/^\d{4}-\d{2}-\d{2}$/.test(date)){toast('Проверьте сумму и дату',true);return false;}
@@ -7752,7 +7769,7 @@ async function renderBalance(body){
   function fwDetails(r){const x=r.x;const fields=[['Статья',r.title],['Категория',r.category],['Получатель',fwRecipient(r)||'—'],['Юрлицо',E[x.legal_entity]||'—'],['Филиал',r.branch],['Вид',fwTypeName(r)],['Источник',fwSourceName(r)],['Срок',x.due_date||'—'],['Дата оплаты',x.paid_date||'—'],['Начислено',money(fwAcc(r))],['Оплачено',money(r.paidMoney)],['Осталось',money(r.pending)],['Комментарий',x.fr_comment||'—'],['ID',r.id]];modal(`<div class="fb-em-modal"><h3>Подробнее о расходе</h3><button type="button" class="fb-action" data-x>Закрыть</button>${fields.map(([k,val])=>`<div class="fw-detail-line"><small>${esc(k)}</small><b>${esc(val)}</b></div>`).join('')}</div>`);}
   async function fwHistory(r){try{const data=await rpc('app_balance_fw_history',{p_token:TOKEN,p_id:r.id});if(!live())return;const x=r.x;const info=(data||[]).map(h=>{const b=h.before_data||{},a=h.after_data||{},keys=Object.keys({...b,...a}).filter(k=>!['updated_at','updated_by','created_at','created_by'].includes(k)&&JSON.stringify(b[k])!==JSON.stringify(a[k]));const labels={name:'Название',category:'Категория',amount:'Сумма',planned_amount:'План',locked_amount:'Начислено',paid_amount:'Оплачено',paid:'Статус оплаты',paid_date:'Дата оплаты',fr_amount:'Сумма платежа',fr_status:'Статус',fr_comment:'Комментарий',fr_recipient_name:'Получатель',legal_entity:'Юрлицо',unit:'Филиал',frequency:'Периодичность',active:'Активность',end_from:'Окончание',from_month:'С месяца',month:'Месяц'};return `<details class="fw-hist"><summary>${esc(auditFmtDateTime(h.at))} · ${esc(({INSERT:'Добавление',UPDATE:'Изменение',DELETE:'Удаление'})[h.action]||h.action)} · ${esc(h.part)} ${h.actor?' · '+esc(h.actor):' · автор не записан'}</summary>${keys.map(k=>`<div class="fw-detail-line"><small>${esc(labels[k]||k)}</small><b>${esc(JSON.stringify(b[k]??null))} → ${esc(JSON.stringify(a[k]??null))}</b></div>`).join('')}</details>`;}).join('');modal(`<div class="fb-em-modal"><h3>История · ${esc(r.title)}</h3><button type="button" class="fb-action" data-x>Закрыть</button><p class="fb-em-muted">Полная история фиксируется с установки FW. До этого доступны сохранённые ставки и отметки.</p>${x.fr_created_at?`<p>Создано: ${esc(auditFmtDateTime(x.fr_created_at))} ${esc(x.fr_created_by||'')}</p>`:''}${(x.hist||[]).map(h=>`<div class="fw-detail-line"><small>Ставка с ${esc(h.from)}</small><b>${money(h.amount)}</b></div>`).join('')}${info||'<p>Новых изменений пока нет.</p>'}</div>`);}catch(e){toast('История недоступна: '+String(e.message||e),true);}}
   /* Delegated events survive table re-render; no database writes for UI-only filters. */
-  shell.addEventListener('click',ev=>{
+  shell.addEventListener('click',async ev=>{
     const shade=ev.target.closest('.fb-m-filter-shade');
     if(shade){expView.sheetOpen=false;rerenderExpenseList();return;}
     const groupRow=ev.target.closest('[data-en-row-toggle]');
@@ -7813,8 +7830,13 @@ async function renderBalance(body){
       if(cmd==='sick'){FV_SICK_MONTH=state.period;SALARIES_VIEW='sick';document.querySelector('#fadSidebarNav [data-tab="salaries"]')?.click();return;}
       if(cmd==='salary'){document.querySelector('#fadSidebarNav [data-tab="salaries"]')?.click();return;}
       if(cmd==='discover'){if(isOwner)void discoverImpulseCodes();return;}
-      const id=d.id,period=d.month||state.period;let article=rows().find(x=>x.id===id);if(cmd==='pay'&&(!article||period!==state.period)){const due=state.bill?.actions?.find(x=>x.id===id&&x.period===period&&x.fr_kind==='oneoff');if(due)article={...due,fr_amount:due.amount,fr_payment_date:due.due_date};}
+      const id=d.id,period=d.month||state.period;let article=rows().find(x=>x.id===id);
       if(!isOwner)return;
+      if(['pay','enter'].includes(cmd)&&period!==state.period){
+        if(button.disabled)return;button.disabled=true;
+        try{const b=await rpc('app_balance_fr_read',{p_token:TOKEN,p_period:period});if(!live()||!button.isConnected)return;article=(b?.articles||[]).find(x=>String(x.id)===String(id));if(!article||article.paid||article.fr_share){toast('Платёж уже изменён или отсутствует. Обновите данные.',true);return;}}
+        catch(e){toast('Не удалось получить расход за '+monthTitle(period)+': '+String(e.message||e),true);return;}finally{button.disabled=false;}
+      }
       if(!article){toast('Статья не найдена · обновите данные',true);return;}
       if(cmd==='delete'){deleteArticle(article);return;}
       if(cmd==='fi-edit'||fiLinkedArticle(id)){void fiOpenArticle(id);return;}
@@ -8422,7 +8444,7 @@ function mountFadReportDateSelectors(body,day,from,to){
   const week=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
   const pad=n=>String(n).padStart(2,'0');
   const fmt=d=>d?d.split('-').reverse().join('.'):'—';
-  const sync=()=>{if(dayBtn)dayBtn.querySelector('span').textContent=fmt(day.value);if(rangeBtn)rangeBtn.querySelector('span').textContent=fmt(from.value)+' — '+fmt(to.value);};
+  const sync=()=>{if(dayBtn)dayBtn.querySelector('span').textContent=fmt(day.value);if(rangeBtn)rangeBtn.querySelector('span').textContent=fmt(from.value)+' — '+fmt(to.value);const prev=body.querySelector('#dPrev'),next=body.querySelector('#dNext');if(prev)prev.disabled=!!day.min&&day.value<=day.min;if(next)next.disabled=!!day.max&&day.value>=day.max;};
   let popup=null,anchor=null,mode='',view='',draft=null,abort=null,observer=null;
   function close(focus=false){const old=anchor;abort?.abort();abort=null;observer?.disconnect();observer=null;popup?.remove();popup=null;anchor=null;draft=null;old?.setAttribute('aria-expanded','false');if(focus&&old?.isConnected)old.focus({preventScroll:true});}
   function bounds(){const a=mode==='day'?day:from;return {min:a.min||'1900-01-01',max:a.max||'2100-12-31'};}
@@ -8524,17 +8546,18 @@ async function renderAllReports(body){
   const reportDays=accessRange.days;
   const minReportDate=accessRange.from||null;
   const maxReportDate=accessRange.to||todayStr();
+  const maxReportDay=accessRange.to||'2099-12-31';
   try{ TEAM=await apiListTeam(); }catch(e){}
   try{ const _d=new Date(); sched=await apiGetSchedule(monthKey(_d.getFullYear(), _d.getMonth())); }catch(e){ sched=null; }
   if(!body.isConnected||body._foReportToken!==reportToken||session?.login!==reportLogin||(body.dataset.activeTab&&body.dataset.activeTab!=='reports'))return;
   const rememberedDay=fadFoDayByLogin.get(reportLogin);
-  const selectedDay=rememberedDay&&rememberedDay<=maxReportDate&&(!minReportDate||rememberedDay>=minReportDate)?rememberedDay:maxReportDate;
+  const selectedDay=rememberedDay&&rememberedDay<=maxReportDay&&(!minReportDate||rememberedDay>=minReportDate)?rememberedDay:maxReportDate;
   body.innerHTML=`
     <div id="banner"></div>
     ${reportDays>0?`<div class="hintline" style="margin-bottom:10px">Доступны отчёты за последние <b>${reportDays}</b> дн., включая сегодня · с ${fmtLong(minReportDate)} по ${fmtLong(maxReportDate)}.</div>`:''}
     ${cashNowCard(all)}
     <div class="bar fade-in">
-      <div class="datepick"><span class="lbl">День:</span><button class="btn btn-sm daynav" id="dPrev" title="Предыдущий день">‹</button><input type="date" id="pick" ${minReportDate?`min="${minReportDate}"`:''} max="${maxReportDate}" value="${selectedDay}" hidden style="display:none"/><button type="button" id="fadReportDay" class="fad-report-date-trigger" aria-haspopup="dialog" aria-expanded="false" aria-label="Выбрать день отчёта"><span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18"/></svg></button><button class="btn btn-sm daynav" id="dNext" title="Следующий день">›</button><button class="btn btn-sm" id="dToday">Сегодня</button></div>
+      <div class="datepick"><span class="lbl">День:</span><button class="btn btn-sm daynav" id="dPrev" title="Предыдущий день">‹</button><input type="date" id="pick" ${minReportDate?`min="${minReportDate}"`:''} max="${maxReportDay}" value="${selectedDay}" hidden style="display:none"/><button type="button" id="fadReportDay" class="fad-report-date-trigger" aria-haspopup="dialog" aria-expanded="false" aria-label="Выбрать день отчёта"><span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18"/></svg></button><button class="btn btn-sm daynav" id="dNext" title="Следующий день">›</button><button class="btn btn-sm" id="dToday">Сегодня</button></div>
       <div class="datepick"><span class="lbl">Студия:</span><select id="stf" style="width:auto"><option value="all">Все студии</option>${STUDIOS.map(s=>`<option value="${s.id}">${s.name} · ${s.address}</option>`).join('')}</select></div>
     </div>
     <div id="picked"></div>
@@ -8573,7 +8596,7 @@ async function renderAllReports(body){
     const f=stf.value, d=pick.value;
     const pe=all.filter(e=>e.date===d&&(f==='all'||e.studioId===f));
     let extra='';
-    if(can('reports.edit_closed')){
+    if(can('reports.edit_closed')&&d<=todayStr()){
       const present=new Set(pe.map(e=>e.studioId));
       const miss=STUDIOS.filter(st=>(f==='all'||st.id===f)&&!present.has(st.id));
       if(miss.length) extra=`<div class="miss-row">${miss.map(st=>`<button class="btn btn-sm" data-create="${st.id}|${d}">+ Открыть отчёт: ${sdot(st.id)}${st.name}</button>`).join('')}</div>`;
@@ -8602,6 +8625,7 @@ async function renderAllReports(body){
     const box=body.querySelector('#shiftTile'); if(!box) return;
     const mk=dateIso.slice(0,7);
     if(!(mk in schedCache)){ try{ schedCache[mk]=await apiGetSchedule(mk); }catch(e){ schedCache[mk]=null; } }
+    if(!box.isConnected||pick.value!==dateIso)return;
     const sc=schedCache[mk], isToday=dateIso===todayStr();
     const title=(isToday?'Сегодня':fmtDM(dateIso))+' на смене';
     const absIn=(login)=>((sc&&sc.absences)||[]).find(a=>a.adminId===login && dateIso>=a.start && dateIso<=a.end);
