@@ -5,7 +5,10 @@
   Учётные записи с паролями; руководитель может делегировать управление и права доступа.
   Валюта: BYN (BYN). Записи сохраняются между сессиями, выгрузка лога в Excel.
 -->
-<meta charset="utf-8" />
+<meta charset="utf-8" /><style id="fad-fv-style">
+.fv-sick-page{font-size:13px}.fv-sick-head{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px}.fv-sick-head>div{flex:1;min-width:220px}.fv-sick-head h2{margin:0 0 5px;font-size:19px}.fv-sick-head p,.fv-sick-sub{color:var(--muted,#60766b);font-size:12px;margin:4px 0}.fv-sick-head label,.fv-sick-dialog label{display:flex;flex-direction:column;gap:5px;font-weight:600;min-width:0}.fv-sick-head input,.fv-sick-dialog input,.fv-sick-dialog select,.fv-sick-dialog textarea{width:100%;min-width:0;padding:9px;border:1px solid var(--border,#d6dfd9);border-radius:8px;font:inherit;color:inherit;background:var(--surface,#fff);box-sizing:border-box}.fv-sick-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}.fv-sick-kpis>div,.fv-sick-card{background:var(--surface,#fff);border:1px solid var(--border,#d6dfd9);border-radius:16px;padding:15px}.fv-sick-kpis small,.fv-sick-card small{display:block;color:var(--muted,#60766b);margin:4px 0;overflow-wrap:anywhere}.fv-sick-kpis b{font-size:20px;font-variant-numeric:tabular-nums}.fv-sick-list{display:grid;gap:8px}.fv-sick-card{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);align-items:center;gap:10px}.fv-sick-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.fv-sick-ok{color:#176849!important}.fv-sick-dialog h3{margin:0 0 14px}.fv-sick-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fv-full{grid-column:1/-1}.fv-sick-error{color:#b3261e;font-size:12px}.fv-sick-confirm{padding:10px;background:#fff2da;border-radius:8px;margin-top:8px}.fv-sick-dialog [hidden]{display:none!important}.fv-quality-switch{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;cursor:pointer}.fv-quality-switch input{accent-color:#176849}.fv-sick-sub{display:block;font-weight:400;white-space:normal}.fv-sick-card b{font-variant-numeric:tabular-nums}@media(max-width:600px){.fv-sick-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fv-sick-card{grid-template-columns:1fr 1fr}.fv-sick-actions{grid-column:1/-1;justify-content:flex-start}.fv-sick-kpis b{font-size:16px}.fv-sick-fields{gap:8px}.fv-sick-dialog input,.fv-sick-dialog select{font-size:14px}.fv-sick-head>div{flex-basis:100%}}
+</style>
+
 <title>Flexico-Admin-Dashboard</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMyRTdENUIiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxRTVDNDEiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgcng9IjI2IiBmaWxsPSJ1cmwoI2cpIi8+PHJlY3QgeD0iMzYiIHk9IjI3IiB3aWR0aD0iMzMiIGhlaWdodD0iMTAiIHJ4PSIyIiBmaWxsPSIjZmZmIi8+PHJlY3QgeD0iMzYiIHk9IjI3IiB3aWR0aD0iMTAiIGhlaWdodD0iNDYiIHJ4PSIyIiBmaWxsPSIjZmZmIi8+PHJlY3QgeD0iMzYiIHk9IjQ2IiB3aWR0aD0iMjUiIGhlaWdodD0iMTAiIHJ4PSIyIiBmaWxsPSIjZmZmIi8+PC9zdmc+"/>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -5031,7 +5034,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '30.11.2026-ft'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
+const APP_VERSION = '30.11.2026-fv'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
 const APP_UPDATE_INTERVAL_MS = 5*60*1000;
@@ -6616,9 +6619,9 @@ async function renderBalance(body){
   const rowHtml=(a,b)=>`<div class="fb-row"><span>${a}</span><strong>${b}</strong></div>`;
   const billAmount=x=>x.amount==null?null:n(x.amount);
   const allAuto=()=>{const out=(data().expenses||[]).filter(x=>x.source==='impulse'||x.source==='fad');
-    return state.period>monthToday()?[]:out.filter(x=>x.amount!=null&&n(x.amount)!==0).map(x=>({
+    return out.filter(x=>(state.period<=monthToday()||x.payment_origin==='fad_sick_register')&&x.amount!=null&&n(x.amount)!==0).map(x=>({
       id:String(x.payment_key||x.external_id||x.name),name:x.name,kind:x.kind==='fixed'?'fixed':'var',source:x.source,
-      unit:x.unit||null,legal_entity:x.legal_entity||null,amount:n(x.amount),paid_amount:Math.min(n(x.amount),Math.max(0,n(x.paid_amount))),
+      unit:x.unit||null,legal_entity:x.legal_entity||null,amount:n(x.amount),fv_payment_target:x.fv_payment_target==null?null:n(x.fv_payment_target),paid_amount:Math.min(n(x.fv_payment_target??x.amount),Math.max(0,n(x.paid_amount))),
       expense_type:x.expense_type||null,external_id:x.external_id||null,payment_origin:x.payment_origin||null,isAuto:true}));
   };
   function calc(){
@@ -6629,7 +6632,7 @@ async function renderBalance(body){
       if(x.kind==='fixed')fixed+=a;else vr+=a;
       if(x.fr_kind==='oneoff'){oneoffAccrued+=a;if(!x.fr_share){paymentTotal+=n(x.fr_amount);paid+=Math.min(n(x.fr_amount),Math.max(0,n(x.paid_amount)));}}else{paymentTotal+=a;paid+=Math.min(a,Math.max(0,n(x.paid_amount)));}
     }
-    for(const x of auto){if(x.kind==='fixed')fixed+=x.amount;else vr+=x.amount;paid+=x.paid_amount;paymentTotal+=x.amount;}
+    for(const x of auto){if(x.kind==='fixed')fixed+=x.amount;else vr+=x.amount;paid+=x.paid_amount;paymentTotal+=x.fv_payment_target??x.amount;if(x.payment_origin==='fad_sick_register')oneoffAccrued+=x.amount;}
     const total=fixed+vr,elapsed=state.period===monthToday()?Math.min(Number(curDate().slice(8)),Number(new Date(Date.UTC(+state.period.slice(0,4),+state.period.slice(5),0)).getUTCDate())):
       (state.period<monthToday()?new Date(Date.UTC(+state.period.slice(0,4),+state.period.slice(5),0)).getUTCDate():0);
     const days=new Date(Date.UTC(+state.period.slice(0,4),+state.period.slice(5),0)).getUTCDate();
@@ -6772,9 +6775,9 @@ async function renderBalance(body){
   const dateDelta=(date,today)=>date?Math.round((Date.parse(date+'T12:00:00Z')-Date.parse(today+'T12:00:00Z'))/86400000):null;
   function expRows(c){
     return [...c.manual.map(x=>({...x,isAuto:false,source:'manual'})),...c.auto].map(x=>{
-      const auto=x.isAuto,share=x.fr_share===true,paid=auto?x.paid_amount>=x.amount:x.paid===true,
+      const auto=x.isAuto,share=x.fr_share===true,paid=auto?x.paid_amount>=(x.fv_payment_target??x.amount):x.paid===true,
         diff=auto?null:dateDelta(x.due_date,curDate()),amount=x.amount==null?null:n(x.fr_kind==='oneoff'&&!share?x.fr_amount:x.amount),
-        pending=share?0:auto?Math.max(0,amount-n(x.paid_amount)):paid?0:Math.max(0,amount||0),
+        pending=share?0:auto?Math.max(0,(x.fv_payment_target??amount)-n(x.paid_amount)):paid?0:Math.max(0,amount||0),
         paidMoney=share?0:auto?n(x.paid_amount):paid?n(x.paid_amount):Math.min(amount||0,n(x.paid_amount));
       let group=share?'share':auto?'auto':paid?'paid':diff==null?'later':diff<0?'overdue':diff===0?'today':diff<=7?'soon':'later';
       let status=share?pill('Начисление · без оплаты','neutral'):auto?(x.source==='impulse'
@@ -6827,7 +6830,7 @@ async function renderBalance(body){
     const date=x.due_date?`${x.due_date.slice(8)}.${x.due_date.slice(5,7)}.${x.due_date.slice(0,4)}`:'Не установлен';
     const rel=r.diff==null?'':r.paid?'':r.diff<0?(-r.diff)+' дн. назад':r.diff===0?'сегодня':'через '+r.diff+' дн.';
     let actions='—';
-    if(auto){actions=x.source==='fad'?'<button class="fb-em-link" type="button" data-em="salary">Зарплаты →</button>':'—';}
+    if(auto){actions=x.source==='fad'?(x.payment_origin==='fad_sick_register'?'<button class="fb-em-link" type="button" data-em="sick">Больничные →</button>':'<button class="fb-em-link" type="button" data-em="salary">Зарплаты →</button>'):'—';}
     else if(isOwner&&fiLinkedArticle(x.id)){actions=`<div class="fb-em-actions"><button class="fb-action" type="button" data-em="fi-edit" data-id="${esc(x.id)}">Изменить</button><button class="fb-action fb-en-danger" type="button" data-em="delete" data-id="${esc(x.id)}">Удалить</button></div>`;}
     else if(isOwner&&r.share){actions=`<div class="fb-em-actions"><button class="fb-action" type="button" data-em="edit" data-id="${esc(x.id)}">Изменить</button><button class="fb-action fb-en-danger" type="button" data-em="delete" data-id="${esc(x.id)}">Удалить</button></div>`;}else if(isOwner){const cmd=dueInfo(x).action;actions=`<div class="fb-em-actions">${cmd==='undo'?
       `<button class="fb-action" type="button" data-em="undo" data-id="${esc(x.id)}" data-month="${esc(state.period)}">Отменить</button>`:
@@ -6840,7 +6843,7 @@ async function renderBalance(body){
       <td class="fb-left" data-label="Статья"><b>${esc(r.title)}</b>${x.fr_kind==='oneoff'?pill(r.share?'доля':'разовый','warn'):''}${newRate?'<span class="fb-em-new">новая сумма</span>':''}
         <div class="fb-em-small">${esc(r.category)} · ${esc(E[x.legal_entity]||'Юрлицо не указано')} · ${auto?'авто · '+(x.source==='fad'?'FAD':'ImpulseCRM'):x.fr_kind==='oneoff'?'Разовый · вручную':esc(K[x.kind]||'Переменная')+' · '+esc(frequencyLabel(x.frequency))+' · вручную'}</div>${x.fr_recipient_name?`<div class="fb-em-small">${esc(x.fr_recipient_name)}</div>`:''}${x.fr_comment?`<div class="fb-em-small fr-comment-line" title="${esc(x.fr_comment)}">${esc(x.fr_comment.split(/\r?\n/)[0])}</div>`:''}${x.fr_kind==='oneoff'&&x.fr_accrual==='spread'?`<div class="fb-em-small">Начисление ${money(x.amount)} · ${x.fr_spread_months} мес.</div>`:''}${impulseProof}</td>
       <td data-label="Срок оплаты">${auto||r.share?'—':`<span>${esc(date)}</span>${rel?`<div class="fb-em-small">${esc(rel)}</div>`:''}`}</td>
-      <td class="fb-en-money" data-label="Сумма"><b>${money(amount)}</b></td><td data-label="Статус">${r.status}${paidNote}</td><td class="fb-m-card-actions" data-label="Действия">${actions}</td></tr>`;
+      <td class="fb-en-money" data-label="Сумма"><b>${money(amount)}</b>${x.fv_payment_target!=null&&x.fv_payment_target!==amount?`<div class="fb-em-small">К выдаче ${money(x.fv_payment_target)}</div>`:""}</td><td data-label="Статус">${r.status}${paidNote}</td><td class="fb-m-card-actions" data-label="Действия">${actions}</td></tr>`;
   }
   function table(c){
     const all=expRows(c),v=expView;
@@ -7713,6 +7716,7 @@ async function renderBalance(body){
     if(d.enBulk==='clear'){v.selected.clear();rerenderExpenseList();return;}
     if(d.enBulk==='pay'){void bulkPayArticles();return;}
     if(d.em){const cmd=d.em;
+      if(cmd==='sick'){FV_SICK_MONTH=state.period;SALARIES_VIEW='sick';document.querySelector('#fadSidebarNav [data-tab="salaries"]')?.click();return;}
       if(cmd==='salary'){document.querySelector('#fadSidebarNav [data-tab="salaries"]')?.click();return;}
       if(cmd==='discover'){if(isOwner)void discoverImpulseCodes();return;}
       const id=d.id,period=d.month||state.period;let article=rows().find(x=>x.id===id);if(cmd==='pay'&&(!article||period!==state.period)){const due=state.bill?.actions?.find(x=>x.id===id&&x.period===period&&x.fr_kind==='oneoff');if(due)article={...due,fr_amount:due.amount,fr_payment_date:due.due_date};}
@@ -8978,6 +8982,9 @@ function payrollMessage(row                   , period        , view            
   else opening.push(attendance + " — " + payrollMoney(row.own) + " BYN");
   if (row.replacements || row.replacement_count) opening.push("Замены: +" + payrollMoney(row.replacements) + " BYN");
   if (row.skips) opening.push("Пропуски: −" + payrollMoney(row.skips) + " BYN");
+  if(row.fvSickGross)opening.push("Больничные: +"+fvMoney(row.fvSickNet)+(row.fvSickGross!==row.fvSickNet?" (начислено "+fvMoney(row.fvSickGross)+")":""));
+  if(row.fvSickExtra)opening.push("Больничные выплачены отдельно: −"+fvMoney(row.fvSickExtra));
+  if(row.fvSickOffset)opening.push("Перенос оплаченного больничного в его расчётный период: "+(row.fvSickOffset>0?"+":"−")+fvMoney(Math.abs(row.fvSickOffset)));
   const importedDetails = payrollImportedAdvanceDetails(row);
   const impulsePayments = importedDetails ?? row.advances.filter(advance=>advance.in_impulse);
   const payments = [...impulsePayments,...row.advances.filter(advance=>!advance.in_impulse)]
@@ -9379,7 +9386,7 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
       <table class="payroll-table">
         <thead><tr>
           <th scope="col">Преподаватель</th><th scope="col">Занятий</th><th scope="col">Начислено</th>
-          <th scope="col">Замены <span id="paytechTrainerReplacement" class="paytech-header-marker"></span></th><th scope="col">Пропуски</th><th scope="col">Авансы</th>
+          <th scope="col">Замены <span id="paytechTrainerReplacement" class="paytech-header-marker"></span></th><th scope="col">Пропуски</th><th scope="col">Больничные</th><th scope="col">Авансы</th>
           <th scope="col">Остаток</th><th scope="col">К выдаче</th><th scope="col" class="payroll-left">Филиал выдачи</th>
           <th scope="col" class="payroll-telegram-cell">Telegram</th>
         </tr></thead>
@@ -9724,7 +9731,7 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
   let lastFocus = null;
   // Наличие аванса и удержания не превращает месяц без проведённых занятий/замен
   // в рабочий. Фильтр влияет только на отображение; записи и суммы не удаляются.
-  const hasPayrollActivity = row => Number(row.own_count || 0) > 0 ||
+  const hasPayrollActivity = row => Number(row.fvSickGross||0)>0 || Number(row.own_count || 0) > 0 ||
     Number(row.replacement_count || 0) > 0 || Number(row.replacements || 0) !== 0 ||
     (Array.isArray(row.lessons) && row.lessons.some(lesson => !lesson.is_skipped)) ||
     // Архивные тренеры с недатированными заменами должны оставаться видимыми
@@ -9733,8 +9740,21 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
   const atSavedEnd = () => !!(state.cutoff && state.rangeEnd &&
     state.cutoff === state.rangeEnd &&
     state.fromDate === (state.rangeStart || state.period + "-01"));
-  const effectiveRows = () => state.cutoff && !atSavedEnd()
-    ? state.rows.map(row=>payrollAsOfRow(row,state.cutoff,state.fromDate || state.period+"-01")) : state.rows;
+  const effectiveRows = () => {
+    const base=state.cutoff&&!atSavedEnd()?state.rows.map(row=>payrollAsOfRow(row,state.cutoff,state.fromDate||state.period+"-01")):state.rows;
+    return base.map(row=>{const partial=state.cutoff&&!atSavedEnd(),from=state.fromDate||state.period+'-01',to=state.cutoff;
+      const sick=fvSickSum(state.sickRows,row.id,state.period,partial?from:null,partial?to:null);
+      let shift=0,unverified=false;
+      if(partial)for(const x of state.sickRows||[]){if(String(x.employee_id)!==String(row.id)||!Number(x.allocated_amount))continue;
+        const anchor=state.period+(Number(x.pay_half)===1?'-01':'-16'),assigned=anchor>=from&&anchor<=to;
+        const dated=x.paid_date>=from&&x.paid_date<=to;
+        if(x.paid_mode==='linked')shift+=Number(x.allocated_amount)*((dated?1:0)-(assigned?1:0));
+        else if(x.paid_mode==='included'&&(assigned!==dated))unverified=true;
+      }
+      const missing=row.fvSickOnly===true||unverified;
+      const adjustment=sick.net-sick.extra+shift,balance=missing?null:payrollFinite(row.balance)?Math.round((Number(row.balance)+adjustment)*100)/100:row.balance;
+      return {...row,balance,due:missing?null:adjustment&&payrollFinite(balance)?Math.max(0,Math.ceil(Math.round(balance*100)/500)*5):row.due,fvSickGross:sick.gross,fvSickNet:sick.net,fvSickExtra:sick.extra,fvSickOffset:shift,_asOfUnknown:missing?[...(row._asOfUnknown||[]),unverified?'дата выплаты больничного':'нет расчёта CRM']:row._asOfUnknown};});
+  };
   const branchRows = () => effectiveRows().filter(row => state.branch === "all" || row.branch === state.branch);
   const visible = () => branchRows().filter(row => state.showInactive || hasPayrollActivity(row));
   const selected = () => effectiveRows().find(row => row.id === state.selected);
@@ -9776,11 +9796,11 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
     const rows = effectiveRows();
     const total = key => totalFor(rows,key);
     const due = dueBreakdown(rows);
-    const incomplete = !!(state.cutoff && due.missing);
+    const incomplete = !!(due.missing&&(state.cutoff||rows.some(r=>r.fvSickOnly)));
     const shownDue = incomplete ? due.confirmed : total("due");
     get(".payroll-kpis").innerHTML = `
       <div class="payroll-kpi"><small>${incomplete ? "Подтверждено к выдаче" : state.cutoff ? "Предварительно к выдаче" : "К выдаче всего"}</small><b>${amount(shownDue)}${state.updated && payrollFinite(shownDue) ? " BYN" : ""}</b>${incomplete ? `<small>По ${due.checked} тренерам · без расчёта ${due.missing}</small>` : ""}</div>
-      <div class="payroll-kpi"><small>Начислено</small><b>${amount(total("own"))}</b><small>Замены ${state.updated ? signed(total("replacements"), "+") : "—"} · пропуски ${state.updated ? signed(total("skips"), "−") : "—"}</small></div>
+      <div class="payroll-kpi"><small>Начислено</small><b>${amount(total("own"))}</b><small>Замены ${state.updated ? signed(total("replacements"), "+") : "—"} · пропуски ${state.updated ? signed(total("skips"), "−") : "—"}</small><small>Больничные к выдаче ${fvMoney(total("fvSickNet"))}</small></div>
       <div class="payroll-kpi"><small>Авансы выданы</small><b>${state.cutoff ? amount(total("advance")) : payrollMoney(total("advance"))}</b><small>Остаток ${amount(total("balance"))}</small></div>`;
   }
 
@@ -9798,6 +9818,7 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
         <td class="payroll-number">${archiveNoNew(row)?'—':amount(row.own)}</td>
         <td class="payroll-number ${changeClass(row.replacements, "payroll-positive")}">${archiveNoNew(row)?'—':state.updated ? signed(row.replacements, "+") : "—"}</td>
         <td class="payroll-number ${changeClass(row.skips, "payroll-negative")}">${archiveNoNew(row)?'—':state.updated ? signed(row.skips, "−") : "—"}</td>
+        <td class="payroll-number payroll-positive">${fvSickCell(row.fvSickGross,row.fvSickNet)}</td>
         <td class="payroll-advance-col">${archiveNoNew(row)?'—':state.cutoff ? amount(row.advance) : payrollPaymentMoney(row.advance)}</td>
         <td class="payroll-number ${row.balance < 0 ? "payroll-negative" : ""}">${archiveNoNew(row)?'—':amount(row.balance)}</td>
         <td class="payroll-number payroll-total">${archiveNoNew(row)?'—':amount(row.due)}</td>
@@ -9805,17 +9826,17 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
           ${row.branch ? "" : '<option value="" selected disabled>Выберите</option>'}${branchOptions(row)}
         </select></div></td>
         <td class="payroll-telegram-cell">${telegramLink(row)}</td>
-      </tr>`).join("") : '<tr><td colspan="10">' + (state.showInactive
+      </tr>`).join("") : '<tr><td colspan="11">' + (state.showInactive
       ? "Нет тренеров в выбранном филиале."
       : "Нет тренеров с занятиями или заменами за выбранный месяц. Можно показать всех.") + '</td></tr>';
     // Финансовые итоги включают всех сотрудников, даже если их нулевые по занятиям
     // строки скрыты. Это важно для авансов и отрицательных остатков.
     const total = key => totalFor(allRows,key);
     const dues = dueBreakdown(allRows);
-    const partialDue = !!(state.cutoff && dues.missing);
+    const partialDue = !!(dues.missing&&(state.cutoff||allRows.some(r=>r.fvSickOnly)));
     table.tFoot.innerHTML = `<tr><td>Итого${state.branch === "all" ? "" : " · " + studioName(state.branch)}${hiddenCount ? " (включая скрытых)" : ""}${partialDue ? " · проверенные" : ""}</td>
       <td>${amount(total("lesson_count"))}<span class="payroll-sub">${state.updated ? payrollMoney(total("people")) + " чел." + (rows.some(row=>row.missing_replacement_dates) ? " по детализации" : "") : ""}</span></td>
-      <td>${amount(total("own"))}</td><td>${amount(total("replacements"))}</td><td>${amount(total("skips"))}</td>
+      <td>${amount(total("own"))}</td><td>${amount(total("replacements"))}</td><td>${amount(total("skips"))}</td><td>${fvSickCell(total("fvSickGross"),total("fvSickNet"))}</td>
       <td>${state.cutoff ? amount(total("advance")) : payrollMoney(total("advance"))}</td><td>${amount(total("balance"))}</td><td class="payroll-total">${amount(partialDue ? dues.confirmed : total("due"))}${partialDue ? `<span class="payroll-sub">без ${dues.missing} трен.</span>` : ""}</td><td></td><td></td></tr>`;
   }
 
@@ -10023,6 +10044,12 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
         }
       }
       if(fadFqTrainerResults.has(state.period))state.paytechResult=fadFqTrainerResults.get(state.period);
+      const sickPeriod=state.period;
+      const sick=await rpc('app_fv_sick_read',{p_token:TOKEN,p_period:sickPeriod,p_scope:'trainer'});
+      if(!page.isConnected||id!==state.ticket||state.period!==sickPeriod)return;
+      if(!Array.isArray(sick))throw Error('Не удалось проверить больничные тренеров');state.sickRows=sick;
+      const known=new Set(snapshot.rows.map(r=>String(r.id)));
+      for(const x of sick){if(!known.has(String(x.employee_id))){const tid=String(x.employee_id);snapshot.rows.push({id:tid,name:x.employee_name,branch:x.unit,own:0,replacements:0,skips:0,advance:0,imported_advance:0,own_count:0,own_people:0,replacement_count:0,skip_count:0,lesson_count:0,people:0,lessons:[],skipped_lessons:[],advances:[],impulse_advances:[],balance:null,due:null,fvSickOnly:true,_asOfUnknown:['нет расчёта CRM']});known.add(tid);}}
       state.rows = snapshot.rows;
       state.updated = snapshot.updated_at;
       state.source = snapshot.source;
@@ -10141,6 +10168,7 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
       <div><dt>${row.skips ? "Начислено по отчёту" : "Начислено за свои занятия"}${state.updated ? '<span class="payroll-sub">' + row.own_count + " зан. · " + payrollMoney(row.own_people) + " чел.</span>" : ""}</dt><dd>${amount(row.own)}</dd></div>
       <div><dt>Замены${row.replacement_count ? " · " + row.replacement_count + " зан." : ""}</dt><dd class="${changeClass(row.replacements,"payroll-positive")}">${state.updated ? signed(row.replacements, "+") : "—"}</dd></div>
       <div><dt>Пропуски${row.skip_count ? " · " + row.skip_count + " зан." : ""}</dt><dd class="${changeClass(row.skips,"payroll-negative")}">${state.updated ? signed(row.skips, "−") : "—"}</dd></div>
+      ${row.fvSickGross?`<div><dt>Больничные</dt><dd>${fvSickCell(row.fvSickGross,row.fvSickNet)}</dd></div>`:""}${row.fvSickExtra?`<div><dt>Больничные выплачены отдельно</dt><dd>−${fvMoney(row.fvSickExtra)}</dd></div>`:""}
       <div><dt>Авансы</dt><dd class="payroll-negative">${signed(row.advance, "−")}</dd></div>
       <div><dt>Остаток</dt><dd>${amount(row.balance)}</dd></div>
       <div class="payroll-calc-total"><dt>${state.cutoff ? "Предварительно к выдаче" : "К выдаче"}</dt><dd>${amount(row.due)}${state.updated && payrollFinite(row.due) ? " BYN" : ""}</dd></div>
@@ -10175,7 +10203,7 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
     rateNotice.textContent=missingRates?`Для ${missingRates} замен не хватает данных о ставке, длительности или посещаемости из ImpulseCRM.`:
       ratesMismatch?`${payrollPaymentMoney(ratesTotal/100)} BYN по настройкам тренера · ${payrollMoney(row.replacements)} BYN в отчёте ImpulseCRM.`:"";
     rateNotice.hidden=!rateNotice.textContent;
-    const message = state.updated && (!state.cutoff || !row._asOfUnknown?.length)
+    const message = state.updated && !row.fvSickOnly && (!state.cutoff || !row._asOfUnknown?.length)
       ? payrollMessage(row, state.period, state.view, row.branch ? studioName(row.branch) : "филиал не выбран",
         state.cutoff, state.fromDate, state.rangeStart, state.rangeEnd) : null;
     get(".payroll-preview").textContent = message || (state.cutoff && row._asOfUnknown?.length
@@ -11963,16 +11991,69 @@ async function renderEmployees(body){
    У руководителя обе зарплаты, сотрудникам с делегированным доступом —
    только зарплата тренеров. RPC по-прежнему выполняют серверную проверку прав.
 */
+/* FV · Суммы пособий отдельно от импорта CRM. */
+function fvSickSum(rows,id,period,from,to){
+  const cents=(v)=>Math.round(Number(v||0)*100);
+  const r={gross:0,net:0,extra:0};
+  for(const x of rows||[]){if(String(x.employee_id)!==String(id))continue;
+    if(from&&to&&x.pay_half){const anchor=period+(Number(x.pay_half)===1?'-01':'-16');if(anchor<from||anchor>to)continue;}
+    r.gross+=cents(x.gross);r.net+=cents(x.net);r.extra+=cents(x.extra_paid);
+  }
+  return {gross:r.gross/100,net:r.net/100,extra:r.extra/100};
+}
+function fvMoney(v){return Number(v||0).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' BYN';}
+function fvSickCell(g,n){return g?escapeHtml(fvMoney(n))+(Math.abs(g-n)>.001?`<small class="fv-sick-sub">Начислено ${escapeHtml(fvMoney(g))}</small>`:''):'—';}
+let FV_SICK_MONTH='';
+async function renderFvSick(host){
+  if(session?.role!=='owner')return;
+  const esc=escapeHtml;let month=FV_SICK_MONTH||fadFpMonth(),rows=[],employees=[],options={},busy=false,ticket=0;
+  const call=(name,args)=>rpc(name,{p_token:TOKEN,...args});
+  const branchName=id=>STUDIOS.find(x=>x.id===id)?.name||id;
+  const paid=x=>Number(x.paid_amount||0), net=x=>Number(x.net||0);
+  const date=v=>String(v||'').slice(0,10).split('-').reverse().join('.');
+  const sum=k=>rows.reduce((s,x)=>s+Math.round(Number(x[k]||0)*100),0)/100;
+  function draw(){if(!host.isConnected)return;
+    host.innerHTML=`<div class="fv-sick-page"><div class="fv-sick-head"><div><h2>Больничные</h2><p>Готовые суммы по расчёту бухгалтера. Не изменяют часы, занятия и план.</p></div><label>Месяц начисления<input type="month" data-fv-month value="${esc(month)}" min="2026-11"></label><button class="btn btn-primary" data-fv-act="add">+ Добавить больничный</button></div><div class="fv-sick-kpis"><div><small>Начислено</small><b>${fvMoney(sum('gross'))}</b></div><div><small>К выплате (нетто)</small><b>${fvMoney(sum('net'))}</b></div><div><small>Подтверждено</small><b>${fvMoney(sum('paid_amount'))}</b></div><div><small>Осталось</small><b>${fvMoney(Math.max(0,sum('net')-sum('paid_amount')))}</b></div></div><div class="fv-sick-list">${rows.length?rows.map(x=>{const done=paid(x)>=net(x)-.001;const locked=x.closed||x.paid_mode!=='unpaid';return `<article class="fv-sick-card"><div><b>${esc(x.employee_name)}</b><small>${x.employee_type==='trainer'?'Тренер':'Администратор'} · ${esc(branchName(x.unit))} · ${esc(options.payers?.find(p=>p.id===x.legal_entity)?.name||x.legal_entity)}</small><small>${date(x.sick_from)} — ${date(x.sick_to)}${x.pay_half?' · '+(Number(x.pay_half)===1?'1–15':'16–конец месяца'):''}</small>${x.comment?`<small class="fv-sick-comment">${esc(x.comment)}</small>`:''}</div><div><b>${fvMoney(x.gross)}</b><small>К выдаче ${fvMoney(x.net)}</small><small class="${done?'fv-sick-ok':''}">${done?(net(x)===0?'К выплате нет':'Выплачено'):x.paid_mode!=='unpaid'?'Сверить выплату':'Ожидает выплаты'}${x.closed?' · закрыто':''}</small></div><div class="fv-sick-actions">${!locked?`<button class="btn btn-sm" data-fv-act="edit" data-id="${esc(x.id)}">Изменить</button><button class="btn btn-sm" data-fv-act="delete" data-id="${esc(x.id)}">Удалить</button>${net(x)>0?`<button class="btn btn-sm btn-primary" data-fv-act="pay" data-id="${esc(x.id)}">Подтвердить выплату</button>`:''}`:!x.closed?`<button class="btn btn-sm" data-fv-act="undo" data-id="${esc(x.id)}">Снять подтверждение</button>`:''}</div></article>`;}).join(''):'<div class="empty">Нет больничных за выбранный месяц.</div>'}</div></div>`;
+    host.querySelector('[data-fv-month]').onchange=e=>{if(!e.target.value||e.target.value<'2026-11'){draw();return;}month=FV_SICK_MONTH=e.target.value;void load();};
+    host.querySelectorAll('[data-fv-act]').forEach(b=>b.onclick=()=>{const x=rows.find(y=>y.id===b.dataset.id);if(b.dataset.fvAct==='add'||b.dataset.fvAct==='edit')form(x);else action(b.dataset.fvAct,x);});
+  }
+  async function load(){const seq=++ticket;busy=true;host.innerHTML='<div class="empty">Загружаем больничные…</div>';try{const [r,e,o]=await Promise.all([call('app_fv_sick_read',{p_period:month,p_scope:'all'}),apiListEmployees(),call('app_fv_sick_options',{p_period:month})]);if(!host.isConnected||seq!==ticket)return;if(!Array.isArray(r)||!Array.isArray(e)||!Array.isArray(o?.payers))throw Error('Не получен реестр больничных');rows=r;employees=e.filter(x=>['trainer','admin'].includes(x.employee_type));options=o;draw();}catch(e){if(host.isConnected&&seq===ticket){host.innerHTML='<div class="empty">Не удалось загрузить больничные. Проверьте SQL FV и права доступа.</div>';handleErr(e);}}finally{if(seq===ticket)busy=false;}}
+  function dialog(title,html,save,label='Сохранить'){
+    const reason='fv-sick-'+crypto.randomUUID();let saving=false,dirty=false,ov;
+    const close=()=>{clearAppDirty(reason);document.removeEventListener('keydown',key);closeModal(ov);};
+    const request=()=>{if(saving)return;if(!dirty){close();return;}ov.querySelector('[data-fv-confirm]').hidden=false;};
+    const key=e=>{if(e.key==='Escape'&&ov.isConnected){e.preventDefault();e.stopImmediatePropagation();request();}};
+    ov=modal(`<div class="fv-sick-dialog"><h3>${esc(title)}</h3><form novalidate>${html}<div class="fv-sick-error" role="alert"></div><div data-fv-confirm hidden class="fv-sick-confirm">Отменить несохранённые изменения? <button type="button" class="btn btn-sm" data-fv-drop>Да</button> <button type="button" class="btn btn-sm" data-fv-keep>Продолжить</button></div><div class="actions"><button class="btn" type="button" data-fv-cancel>Отмена</button><button class="btn btn-primary" type="submit">${esc(label)}</button></div></form></div>`,request);
+    ov.querySelector('.modal').style.maxWidth='540px';const f=ov.querySelector('form');markAppDirty(reason);document.addEventListener('keydown',key,true);
+    f.addEventListener('input',()=>{dirty=true;});f.addEventListener('change',()=>{dirty=true;});
+    ov.querySelector('[data-fv-cancel]').onclick=request;ov.querySelector('[data-fv-drop]').onclick=close;ov.querySelector('[data-fv-keep]').onclick=()=>ov.querySelector('[data-fv-confirm]').hidden=true;
+    f.onsubmit=async e=>{e.preventDefault();if(saving)return;if(!f.reportValidity())return;saving=true;const btn=f.querySelector('[type=submit]');btn.disabled=true;f.querySelector('.fv-sick-error').textContent='';try{await save(f);close();toast('Сохранено');await load();}catch(err){f.querySelector('.fv-sick-error').textContent=String(err?.message||err);handleErr(err);}finally{saving=false;btn.disabled=false;}};
+    return f;
+  }
+  function form(x){const id=x?.id||crypto.randomUUID(),today=payrollToday();const opt=(v,label,sel)=>`<option value="${esc(String(v))}" ${String(v)===String(sel)?'selected':''}>${esc(String(label))}</option>`;
+    const f=dialog(x?'Изменить больничный':'Новый больничный',`<div class="fv-sick-fields"><label class="fv-full">Сотрудник *<select name="employee_id" required><option value="">Выберите сотрудника</option>${['trainer','admin'].map(t=>`<optgroup label="${t==='trainer'?'Тренеры':'Администраторы'}">${employees.filter(e=>e.employee_type===t).sort((a,b)=>a.full_name.localeCompare(b.full_name,'ru')).map(e=>opt(e.id,e.full_name+(e.is_active===false?' · архив':''),x?.employee_id)).join('')}</optgroup>`).join('')}</select></label><label>Начало *<input type="date" name="sick_from" value="${esc(x?.sick_from||today)}" required></label><label>Окончание *<input type="date" name="sick_to" value="${esc(x?.sick_to||today)}" required></label><label>Месяц начисления *<input type="month" name="period" min="2026-11" value="${esc(x?.period?.slice(0,7)||month)}" required></label><label data-fv-half>Период выплаты тренеру<select name="pay_half"><option value="1" ${x?.pay_half===1?'selected':''}>1–15 число</option><option value="2" ${x?.pay_half!==1?'selected':''}>16–конец месяца</option></select></label><label>Начислено бухгалтером, BYN *<input name="gross" inputmode="decimal" value="${esc(x?.gross??'')}" required></label><label>К выдаче (нетто), BYN *<input name="net" inputmode="decimal" value="${esc(x?.net??'')}" required></label><label>Юрлицо *<select name="legal_entity" required><option value="">Выберите</option>${options.payers.map(p=>opt(p.id,p.name,x?.legal_entity)).join('')}</select></label><label>Филиал *<select name="unit" required><option value="">Выберите</option>${STUDIOS.map(s=>opt(s.id,s.name,x?.unit)).join('')}</select></label><label class="fv-full">Комментарий / номер документа<textarea name="comment" maxlength="500" rows="2">${esc(x?.comment||'')}</textarea></label></div><p class="fv-sick-sub">Суммы вводятся по расчёту бухгалтера. Если удержаний нет, обе суммы одинаковы. Диагноз не нужен.</p>`,async f=>{const v=Object.fromEntries(new FormData(f));const e=employees.find(y=>String(y.id)===v.employee_id);if(!e)throw Error('Выберите сотрудника');const parse=s=>{const q=String(s).trim().replace(/\s/g,'').replace(',','.');if(!/^\d+(?:\.\d{1,2})?$/.test(q))throw Error('Введите сумму с точностью до копейки');return Number(q);};v.gross=parse(v.gross);v.net=parse(v.net);if(v.gross<=0||v.net<0||v.net>v.gross)throw Error('Проверьте начисление и сумму к выдаче');if(v.sick_to<v.sick_from)throw Error('Дата окончания раньше начала');v.pay_half=e.employee_type==='trainer'?Number(v.pay_half):0;await call('app_fv_sick_write',{p_action:x?'edit':'add',p_id:id,p_item:v});FV_SICK_MONTH=month=v.period;});
+    const sync=()=>{const e=employees.find(y=>String(y.id)===f.elements.employee_id.value);f.querySelector('[data-fv-half]').hidden=e?.employee_type!=='trainer';};f.elements.employee_id.onchange=()=>{sync();const e=employees.find(y=>String(y.id)===f.elements.employee_id.value);if(STUDIOS.some(s=>s.id===e?.primary_studio))f.elements.unit.value=e.primary_studio;};sync();let netEdited=!!x;f.elements.net.oninput=()=>netEdited=true;f.elements.gross.oninput=()=>{if(!netEdited)f.elements.net.value=f.elements.gross.value;};
+  }
+  function action(act,x){if(!x)return;if(act==='delete'||act==='undo'){dialog(act==='delete'?'Удалить больничный?':'Снять подтверждение?',`<p>${esc(x.employee_name)} · ${fvMoney(x.gross)}.</p><p>${act==='delete'?'Начисление будет исключено из расчёта.':'Связанная выплата останется в финансовом журнале. Изменится только отметка больничного.'}</p>`,()=>call('app_fv_sick_write',{p_action:act,p_id:x.id,p_item:{}}),act==='delete'?'Удалить':'Подтвердить');return;}
+    const legacy=month==='2026-11',payments=(options.payments||[]).filter(p=>String(p.employee_id)===String(x.employee_id)&&Number(p.available)>=net(x));
+    if(!legacy&&!payments.length){dialog('Нет подтверждённой выплаты','<p>Сначала утвердите фактическую выплату сотруднику в разделе «Баланс → На проверке», затем привяжите её к больничному.</p>',async()=>{},'Понятно');return;}
+    dialog('Подтвердить выплату',`<p>${esc(x.employee_name)} · ${fvMoney(x.net)} к выдаче.</p>${legacy?`<label class="fv-full">Учёт выплаты<select name="mode"><option value="separate">Отдельно, ещё не учтена в зарплате</option><option value="included">Уже учтена в авансах</option></select></label><label>Фактическая дата<input type="date" name="paid_date" value="${payrollToday()}" max="${payrollToday()}" required></label>`:`<label>Подтверждённая выплата<select name="payout_id" required>${payments.map(p=>`<option value="${esc(p.id)}">${date(p.date)} · доступно ${fvMoney(p.available)}</option>`).join('')}</select></label>`}<p class="fv-sick-sub">Подтверждайте только фактически выданные деньги. Повторная расходная операция не создаётся.</p>`,async f=>{const v=Object.fromEntries(new FormData(f));if(!legacy){v.mode='linked';v.paid_date=payments.find(p=>p.id===v.payout_id)?.date;}await call('app_fv_sick_write',{p_action:'pay',p_id:x.id,p_item:v});},'Подтвердить');
+  }
+  host._fpRefresh=async()=>{if(busy)return false;await load();return true;};host._fpBusy=()=>busy;await load();
+}
+
 let SALARIES_VIEW='trainer';
 async function renderSalaries(body){
   const canTrainers=session?.role==='owner'||session?.payrollAccess===true;
   const canAdmins=session?.role==='owner'||session?.adminPayrollAccess===true;
   if(!canTrainers&&!canAdmins){body.innerHTML='<div class="empty">Нет доступа к зарплатам.</div>';return;}
+  if(SALARIES_VIEW==='sick'&&session?.role!=='owner')SALARIES_VIEW=canTrainers?'trainer':'admin';
   if(SALARIES_VIEW==='admin'&&!canAdmins)SALARIES_VIEW='trainer';
   if(SALARIES_VIEW==='trainer'&&!canTrainers)SALARIES_VIEW='admin';
   body.innerHTML=`<div class="subtabs" role="tablist" aria-label="Разделы зарплаты">
     ${canTrainers?`<button type="button" class="subtab${SALARIES_VIEW==='trainer'?' on':''}" data-salary="trainer" role="tab" aria-selected="${SALARIES_VIEW==='trainer'}">Зарплата тренеров</button>`:''}
     ${canAdmins?`<button type="button" class="subtab${SALARIES_VIEW==='admin'?' on':''}" data-salary="admin" role="tab" aria-selected="${SALARIES_VIEW==='admin'}">Зарплата администраторов</button>`:''}
+    ${session?.role==='owner'?`<button type="button" class="subtab${SALARIES_VIEW==='sick'?' on':''}" data-salary="sick" role="tab" aria-selected="${SALARIES_VIEW==='sick'}">Больничные</button>`:''}
   </div><div id="salaryPanel"></div>`;
   const panel=body.querySelector('#salaryPanel');
   body._fpRefresh=()=>typeof panel._fpRefresh==='function'?panel._fpRefresh():false;
@@ -11982,6 +12063,7 @@ async function renderSalaries(body){
   async function draw(){
     const ticket=++request,view=SALARIES_VIEW;
     panel._fpRefresh=null;panel._fpTarget=null;panel._fpBusy=null;panel.replaceChildren();
+    if(view==='sick'){await renderFvSick(panel);return;}
     if(view==='admin'){
       if(!canAdmins){panel.innerHTML='<div class="empty">Нет доступа к зарплате администраторов.</div>';return;}
       renderAdminPayroll(panel);return;
@@ -14550,7 +14632,7 @@ function bonusRenderHtml(model){const owner=model.owner,branches=model.branches;
     <div class="bp-table-scroll"><table class="bp-table"><thead><tr><th>Администратор</th><th>Филиал</th><th class="bp-num">Факт</th><th class="bp-num">Доля филиала</th><th class="bp-num">Бонус Flexico</th><th class="bp-num">Качество, ${bonusMoney(model.settings.quality_amount)}</th><th class="bp-num">Итого</th></tr></thead>
      <tbody>${model.staff.map(s=>{const b=BONUS_BRANCHES.find(x=>x.id===s.studio)||BONUS_BRANCHES[0];return `<tr><td class="bp-name">${bonusHtml(s.name)}</td><td><span class="bp-branch-tag">${bonusLabel(b)}</span></td>
       <td class="bp-num"><span class="bp-admin-count">${bonusFormat(s.count)}</span><span class="bp-admin-places">(${s.physicalSummary.length?s.physicalSummary.map(f=>bonusHtml((BONUS_BRANCHES.find(b=>b.id===f.studio)||{}).name||'Неизвестный филиал')+' '+bonusFormat(f.count)).join(' · '):'нет продаж'})</span></td><td class="bp-num"><span class="bp-small-muted">${Math.round(s.share)}%</span></td><td class="bp-num">${bonusMoney(s.flexico)}</td>
-      <td><div class="bp-toggle-container"><span>${s.quality?'Платить':'Не платить'}</span><button type="button" class="bp-toggle" role="switch" aria-label="Качество: ${bonusHtml(s.name)}" aria-checked="${s.quality}" ${owner?`data-bp-quality="${s.id}"`:'disabled'}></button></div></td><td class="bp-num"><b>${bonusMoney(s.total)}</b></td></tr>`}).join('')}
+      <td><div class="bp-toggle-container"><span>${s.fvQualityLocked?'Закрыто · '+bonusMoney(s.qualityBonus):s.quality?'Платить':'Не платить'}</span><button type="button" class="bp-toggle" role="switch" aria-label="Качество: ${bonusHtml(s.name)}" aria-checked="${s.quality}" ${owner&&!s.fvQualityLocked?`data-bp-quality="${s.id}"`:'disabled'}></button></div></td><td class="bp-num"><b>${bonusMoney(s.total)}</b></td></tr>`}).join('')}
      <tr class="bp-total-row"><td colspan="2">${model.viewAll?'Всего':'Итого по филиалу'}</td><td class="bp-num">${bonusFormat(model.factTotal)}</td><td></td><td class="bp-num">${bonusMoney(model.flexicoTotal)}</td><td class="bp-num">${bonusMoney(model.qualityTotal)}</td><td class="bp-num">${bonusMoney(model.payout)}</td></tr></tbody></table></div>
     <div class="bp-footer-head"><h2 class="bp-section-title" style="margin:0">${owner?`<button class="bp-settings-trigger" id="bp-settings-trigger" type="button" title="Настроить бонусы">Шкала бонуса Flexico</button>`:'Шкала бонуса Flexico'}</h2><div class="bp-table-hint">Выплата за выполнение плана своего филиала. Ниже 90% бонус не начисляется.</div></div>
     <div class="bp-tier-list">${model.tiers.map(t=>{
@@ -15477,6 +15559,12 @@ async function renderBonusDashboard(body){
       }
     }
     const model=calcBonuses(month,snapshot);
+    if(session?.role==='owner'&&month>='2026-11'){
+      const locks=await rpc('app_fv_quality_status',{p_token:TOKEN,p_period:month});if(!stillCurrent())return;
+      if(!Array.isArray(locks))throw Error('Не получен статус закрытия зарплат');const byId=new Map(locks.map(x=>[String(x.employee_id),x]));
+      for(const row of model.staff){const lock=byId.get(String(row.id));if(lock){row.fvQualityLocked=true;row.qualityBonus=Number(lock.amount);row.quality=row.qualityBonus>0;row.total=row.flexico+row.qualityBonus;}}
+      model.qualityTotal=model.staff.reduce((n,x)=>n+x.qualityBonus,0);model.payout=model.flexicoTotal+model.qualityTotal;
+    }
     body.innerHTML=bonusRenderHtml(model);
     bonusPlanBindSubtabs(body,model);
     if(bonusForecastAccess(model))bonusForecastMount(body,model);
@@ -15652,15 +15740,17 @@ function renderAdminPayroll(host){
   const legacyMonthAdjustment=s=>num(record(s).hours_adjustment);
   const advanceFromImpulse=s=>{const t=source(s);return t?.advance_source==null?null:num(t.advance_source);};
   const branch=s=>state.model.branches.find(b=>b.id===s.studio)||null;
-  const autoQuality=s=>{const checks=record(s).quality_checks||{};return criteria().length>0&&criteria().every(c=>checks[c.key]===true)?num(state.model.settings.quality_amount):0;};
+  const legacyQuality=s=>{const checks=record(s).quality_checks||{};return criteria().length>0&&criteria().every(c=>checks[c.key]===true)?num(state.model.settings.quality_amount):0;};
+  const autoQuality=s=>state.month<'2026-11'?legacyQuality(s):s.quality===true?num(state.model.settings.quality_amount):0;
+  const qualityControl=(s,c)=>{const r=record(s);if(state.month<'2026-11'||r.paid===true||s.fvSickOnly)return money(c.bq)+(r.paid===true?'<small class="fv-sick-sub">Закрыто</small>':'');return `<label class="fv-quality-switch"><input type="checkbox" role="switch" aria-label="Бонус качества: ${esc(s.name)}" data-fv-quality data-id="${s.id}" ${s.quality?'checked':''} ${isPayrollOwner?'':'disabled'}>${money(c.bq)}</label>`;};
   // Бонус старшего начисляется от ДРУГИХ администраторов: без рекурсивного включения себя.
   // База настраивается: общие начисления до авансов (по умолчанию) либо только оплата смен.
   function seniorId(){return String(cfg().senior_admin_id||'');}
   function basic(s){
     const r=record(s),ds=days(s),hi=round4(ds.reduce((v,d)=>v+num(d.hours_impulse),0)),hExact=ds.reduce((v,d)=>v+dayWorkingHours(d)+legacyAdditionalHours(d),0)+legacyMonthAdjustment(s),h=round4(hExact),adj=round4(hExact-hi);
-    const acc=round2(hExact*rate()),br=branch(s),autoFil=br&&br.target?num(br.bonus):0,autoQ=autoQuality(s);
+    const acc=round2(hExact*rate()),br=branch(s),autoFil=!s.fvSickOnly&&br&&br.target?num(br.bonus):0,autoQ=autoQuality(s);
     const bf=r.bonus_filial_override==null?autoFil:num(r.bonus_filial_override);
-    const bq=r.bonus_quality_override==null?autoQ:num(r.bonus_quality_override);
+    const bq=state.month>='2026-11'?(r.paid===true?num(r.fv_quality_locked??r.bonus_quality_override??legacyQuality(s)):autoQ):(r.bonus_quality_override==null?autoQ:num(r.bonus_quality_override));
     const fine=num(r.fine),advance=advanceFromImpulse(s)??0,before=round2(acc+bf+bq-fine);
     return {hi,adj,h,acc,autoFil,autoQ,bf,bq,fine,advance,before,percent:br?.pct||0};
   }
@@ -15671,10 +15761,11 @@ function renderAdminPayroll(host){
     const senior=isSenior?round2(seniorBase*num(cfg().senior_bonus_percent)/100):0;
     // Equipment supplements are independent: never enter the senior bonus base.
     const equipment=round2(num(state.equipmentById.get(String(s.id))?.amount));
-    const total=round2(b.before+senior+equipment),rest=round2(total-b.advance);
-    return {...b,seniorBase,senior,equipment,total,rest,pay:ceil5(rest)};
+    const sick=fvSickSum(state.sickRows,s.id);
+    const total=round2(b.before+senior+equipment+sick.net),rest=round2(total-b.advance-sick.extra);
+    return {...b,seniorBase,senior,equipment,sickGross:sick.gross,sickNet:sick.net,sickExtra:sick.extra,total,rest,pay:ceil5(rest)};
   }
-  function totals(selected){return selected.reduce((o,s)=>{const c=calc(s);for(const k of ['h','adj','acc','bf','bq','senior','equipment','fine','advance','total','rest','pay'])o[k]=(k==='h'||k==='adj'?round4(o[k]+c[k]):round2(o[k]+c[k]));o.sales+=num(s.count);o.paid+=record(s).paid===true?1:0;return o;},{h:0,adj:0,acc:0,bf:0,bq:0,senior:0,equipment:0,fine:0,advance:0,total:0,rest:0,pay:0,sales:0,paid:0});}
+  function totals(selected){return selected.reduce((o,s)=>{const c=calc(s);for(const k of ['h','adj','acc','bf','bq','senior','equipment','sickGross','sickNet','sickExtra','fine','advance','total','rest','pay'])o[k]=(k==='h'||k==='adj'?round4(o[k]+c[k]):round2(o[k]+c[k]));o.sales+=num(s.count);o.paid+=record(s).paid===true?1:0;return o;},{h:0,adj:0,acc:0,bf:0,bq:0,senior:0,equipment:0,sickGross:0,sickNet:0,sickExtra:0,fine:0,advance:0,total:0,rest:0,pay:0,sales:0,paid:0});}
   const shiftLabel=d=>d.shift_label||d.shift_start&&d.shift_end?String(d.shift_label||`${d.shift_start}–${d.shift_end}`):'';
   function dayText(s){
     const c=calc(s),r=record(s),list=[`${s.name.split(' ')[1]||'Здравствуйте'}, ${(()=>{const hr=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Minsk',hour:'2-digit',hourCycle:'h23'}).format(new Date()));return hr>=5&&hr<12?'доброе утро':hr>=12&&hr<18?'добрый день':'добрый вечер';})()} 🌼`,'',
@@ -15696,7 +15787,9 @@ function renderAdminPayroll(host){
     if(c.senior)list.push(`Бонус старшего администратора: +${money(c.senior)}`);
     if(c.equipment)list.push(`Обслуживание оборудования: +${money(c.equipment)}`);
     if(c.fine)list.push(`Штрафы: −${money(c.fine)}${r.fine_comment?' ('+r.fine_comment+')':''}`);
-    list.push(`Итого начислено: ${money(c.total)}`,`Авансы: ${c.advance?'−'+money(c.advance):'нет'}`);
+    if(c.sickGross)list.push(`Больничные: +${money(c.sickNet)} к выдаче${c.sickGross!==c.sickNet?' (начислено '+money(c.sickGross)+')':''}`);
+    if(c.sickExtra)list.push(`Больничные выплачены отдельно: −${money(c.sickExtra)}`);
+    list.push(`Итого к расчёту: ${money(c.total)}`,`Авансы: ${c.advance?'−'+money(c.advance):'нет'}`);
     const payments=advanceDetails(s);
     if(c.advance>0&&payments.length&&round2(payments.reduce((sum,x)=>sum+num(x.amount),0))===round2(c.advance)){
       for(const item of payments)list.push(`  • ${money(item.amount)} — ${dateLabel(item.payment_date)}`);
@@ -15790,7 +15883,7 @@ function renderAdminPayroll(host){
   },true);
   function renderCards(){const x=state.model,all=rows(),selected=all.filter(s=>state.filter==='all'||s.studio===state.filter),t=totals(selected);
     const card=(label,value,sub,main=false)=>`<div class="adpay-kpi"><small>${esc(label)}</small><b class="${main?'adpay-pos':''}">${esc(value)}</b><small>${esc(sub)}</small></div>`;
-    const kpis=card('К выдаче (округл.)',money(t.pay),`${t.paid} из ${selected.length} выдано`,true)+card('Начислено за смены',money(t.acc),`${fmt(t.h)} ч`)+card('Бонусы и доплаты','+'+money(t.bf+t.bq+t.senior+t.equipment),`филиала ${fmt(t.bf)} · качества ${fmt(t.bq)} · оборудование ${fmt(t.equipment)}`)+card('Штрафы',money(t.fine),'вычитаются из итога')+card('Авансы выданы',money(t.advance),`остаток ${money(t.rest)}`);
+    const kpis=card('К выдаче (округл.)',money(t.pay),`${t.paid} из ${selected.length} выдано`,true)+card('Начислено за смены',money(t.acc),`${fmt(t.h)} ч`)+card('Бонусы и доплаты','+'+money(t.bf+t.bq+t.senior+t.equipment),`филиала ${fmt(t.bf)} · качества ${fmt(t.bq)} · оборудование ${fmt(t.equipment)}`)+card('Больничные',money(t.sickNet),'начислено '+money(t.sickGross))+card('Штрафы',money(t.fine),'вычитаются из итога')+card('Авансы выданы',money(t.advance),`остаток ${money(t.rest)}`);
     const branches=x.branches.map(b=>{
       const stages=x.tiers.map(t=>`<span class="${b.pct!=null&&b.pct+1e-8>=t.pct?'hit':''}">${t.pct}%</span>`).join('');
       const progress=b.pct==null?0:Math.max(0,Math.min(100,(b.pct-85)/30*100));
@@ -15827,11 +15920,11 @@ function renderAdminPayroll(host){
       <textarea data-id="${s.id}" data-date="${date}" data-day-field="hours_comment" ${canPayrollEdit()?'':'disabled'} placeholder="Причина корректировки за этот день">${esc(d.hours_comment||'')}</textarea>
       </div>`;
     };
-    return `<tr class="adpay-details"><td colspan="15"><div class="adpay-days"><div class="adpay-days-head"><div><h4>Отработанные дни · данные Impulse${isPartial()?' · выделены '+dateRangeText():''}</h4><div class="adpay-muted">${ds.length} дней · ${fmt(c.hi)} ч по данным Impulse · ${signed(c.adj)} ч корректировки · итого ${fmt(c.h)} ч</div></div>${isPayrollOwner?`<button type="button" class="btn btn-sm adpay-reset-manual" data-action="reset-manual-one" data-id="${s.id}" ${state.busy||state.resetting?'disabled':''}>Сбросить все правки администратора</button>`:''}</div>
+    return `<tr class="adpay-details"><td colspan="16"><div class="adpay-days"><div class="adpay-days-head"><div><h4>Отработанные дни · данные Impulse${isPartial()?' · выделены '+dateRangeText():''}</h4><div class="adpay-muted">${ds.length} дней · ${fmt(c.hi)} ч по данным Impulse · ${signed(c.adj)} ч корректировки · итого ${fmt(c.h)} ч</div></div>${isPayrollOwner?`<button type="button" class="btn btn-sm adpay-reset-manual" data-action="reset-manual-one" data-id="${s.id}" ${state.busy||state.resetting?'disabled':''}>Сбросить все правки администратора</button>`:''}</div>
     ${legacyMonthAdjustment(s)?`<div class="adpay-note adpay-source-warning">Сохранена историческая месячная корректировка ${signed(legacyMonthAdjustment(s))} ч. Новые корректировки вносятся только по дням; историческая сумма сохранена, чтобы не потерять начисления.</div>`:''}
     <div class="adpay-daygrid">${ds.length?ds.map(dayCard).join(''):'<div class="adpay-day">Данные Impulse ещё не синхронизированы</div>'}</div></div>
-    ${r.updated_by?`<div class="adpay-muted" style="padding:5px 18px">Последнее изменение: ${esc(r.updated_by)}${r.updated_at?' · '+esc(new Date(r.updated_at).toLocaleString('ru-RU',{timeZone:'Europe/Minsk'})):''}</div>`:''}<div class="adpay-detail-cols"><div><h4>Расчётный листок</h4>${line(`${fmt(c.hi)} ч по сменам × ${fmt(rate())} BYN`,money(c.hi*rate()))}${source(s)?.accrued_source!=null?line('Начислено в Impulse (сверка)',money(source(s).accrued_source)):''}${line(`Корректировки по дням: ${signed(c.adj)} ч`,signed(round2(c.adj*rate()))+' BYN',c.adj<0?'adpay-neg':'adpay-pos')}${line(`Бонус Flexico · ${fmt(c.percent)}% плана`,'+'+money(c.bf),'adpay-pos')}${line('Бонус за качество','+'+money(c.bq),'adpay-pos')}${line('Доплата за оборудование','+'+money(c.equipment),'adpay-pos')}${c.senior?line(`Старший · ${fmt(num(cfg().senior_bonus_percent))}% от ${money(c.seniorBase)}`,'+'+money(c.senior),'adpay-pos'):''}${line('Штрафы','−'+money(c.fine),'adpay-neg')}<div class="adpay-line strong"><span>Итого</span><span>${money(c.total)}</span></div>${line('Авансы','−'+money(c.advance))}${advanceDetails(s).length?advanceDetails(s).map(a=>line('  • '+dateLabel(a.payment_date),money(a.amount))).join(''):(c.advance>0?'<p class="adpay-muted">Даты авансов ещё не подтверждены журналом Impulse. Обновите расчёт для сверки.</p>':'')}<div class="adpay-line strong"><span>К выдаче</span><span class="${c.pay<0?'adpay-neg':''}">${money(c.pay)}</span></div></div>
-    <div><h4>Качество работы · ${money(state.model.settings.quality_amount)}</h4>${criteria().map(q=>`<label class="adpay-check"><input type="checkbox" data-id="${s.id}" data-quality="${esc(q.key)}" ${checks[q.key]===true?'checked':''} ${canPayrollEdit()?'':'disabled'}><span>${esc(q.label)}</span></label>`).join('')}<div class="adpay-muted">Бонус начисляется при выполнении всех критериев</div><h4 style="margin-top:12px">Штраф / комментарий</h4><textarea class="adpay-comment" data-id="${s.id}" data-field="fine_comment" ${canPayrollEdit()?'':'disabled'} placeholder="Причина штрафа (попадёт в расчёт)">${esc(r.fine_comment||'')}</textarea></div>
+    ${r.updated_by?`<div class="adpay-muted" style="padding:5px 18px">Последнее изменение: ${esc(r.updated_by)}${r.updated_at?' · '+esc(new Date(r.updated_at).toLocaleString('ru-RU',{timeZone:'Europe/Minsk'})):''}</div>`:''}<div class="adpay-detail-cols"><div><h4>Расчётный листок</h4>${line(`${fmt(c.hi)} ч по сменам × ${fmt(rate())} BYN`,money(c.hi*rate()))}${source(s)?.accrued_source!=null?line('Начислено в Impulse (сверка)',money(source(s).accrued_source)):''}${line(`Корректировки по дням: ${signed(c.adj)} ч`,signed(round2(c.adj*rate()))+' BYN',c.adj<0?'adpay-neg':'adpay-pos')}${line(`Бонус Flexico · ${fmt(c.percent)}% плана`,'+'+money(c.bf),'adpay-pos')}${line('Бонус за качество','+'+money(c.bq),'adpay-pos')}${c.sickGross?line('Больничные · начислено',money(c.sickGross))+line('Больничные · к выдаче','+'+money(c.sickNet),'adpay-pos'):''}${c.sickExtra?line('Больничные · выплачено отдельно','−'+money(c.sickExtra),'adpay-neg'):''}${line('Доплата за оборудование','+'+money(c.equipment),'adpay-pos')}${c.senior?line(`Старший · ${fmt(num(cfg().senior_bonus_percent))}% от ${money(c.seniorBase)}`,'+'+money(c.senior),'adpay-pos'):''}${line('Штрафы','−'+money(c.fine),'adpay-neg')}<div class="adpay-line strong"><span>Итого</span><span>${money(c.total)}</span></div>${line('Авансы','−'+money(c.advance))}${advanceDetails(s).length?advanceDetails(s).map(a=>line('  • '+dateLabel(a.payment_date),money(a.amount))).join(''):(c.advance>0?'<p class="adpay-muted">Даты авансов ещё не подтверждены журналом Impulse. Обновите расчёт для сверки.</p>':'')}<div class="adpay-line strong"><span>К выдаче</span><span class="${c.pay<0?'adpay-neg':''}">${money(c.pay)}</span></div></div>
+    <div><h4>Качество работы · ${money(state.model.settings.quality_amount)}</h4>${criteria().map(q=>`<label class="adpay-check"><input type="checkbox" data-id="${s.id}" data-quality="${esc(q.key)}" ${checks[q.key]===true?'checked':''} ${canPayrollEdit()?'':'disabled'}><span>${esc(q.label)}</span></label>`).join('')}<div class="adpay-muted">${state.month<'2026-11'?'Исторический расчёт по критериям':'Критерии — чек-лист. Начисление определяется переключателем «Платить» в Плане или Зарплатах.'}</div><h4 style="margin-top:12px">Штраф / комментарий</h4><textarea class="adpay-comment" data-id="${s.id}" data-field="fine_comment" ${canPayrollEdit()?'':'disabled'} placeholder="Причина штрафа (попадёт в расчёт)">${esc(r.fine_comment||'')}</textarea></div>
     <div><h4>Сообщение в Telegram</h4><pre class="adpay-preview">${esc(dayText(s))}</pre><div class="adpay-muted">Ник Telegram</div>${isPayrollOwner?`<input class="adpay-nick" type="text" data-id="${s.id}" data-telegram-nick value="${esc(s.username||'')}" placeholder="@nickname" aria-label="Ник Telegram ${esc(s.name)}" style="max-width:215px">`:`<div class="adpay-muted">${esc(s.username?'@'+String(s.username).replace(/^@/,''):'не указан')}</div>`}<div class="adpay-actions" style="margin-top:9px"><button type="button" class="btn btn-primary btn-sm" data-action="preview" data-id="${s.id}">Скопировать / Telegram</button>${(state.month<'2026-01'||state.month==='2026-11')?`<label class="adpay-paid-check"><input data-id="${s.id}" data-field="paid" type="checkbox" ${r.paid===true?'checked':''} ${(canPayrollEdit()&&!state.equipmentError)?'':'disabled'}> Выдано</label>`:'<span class="adpay-muted">Выплаты подтверждаются в Балансе</span>'}</div></div></div></td></tr>`;
   }
 
@@ -15935,10 +16028,10 @@ function renderAdminPayroll(host){
     <div class="paytech-holder" id="paytechAdmin"></div>
     <div class="adpay-kpis">${kpis}</div><div class="adpay-branches">${branches}</div>
     <div class="adpay-toolbar">${[{id:'all',name:'Все'},...BONUS_BRANCHES].map(b=>`<button type="button" class="adpay-chip${state.filter===b.id?' on':''}" data-action="filter" data-id="${b.id}">${b.id==='all'?'':`<i class="adpay-dot" style="background:${b.color}"></i>`}${esc(b.name)}</button>`).join('')}<span class="grow"></span><button type="button" class="btn btn-sm" data-action="summary">Сводка руководителю</button><button type="button" class="btn btn-sm btn-primary" data-action="all">Расчёты для копирования</button></div>
-    <div class="adpay-scroll"><table class="adpay-table"><thead><tr><th>Администратор</th><th>Часы</th><th>± по дням</th><th>Продажи</th><th>Начислено</th><th>Бонус филиала</th><th>Бонус качества</th><th>Оборудование</th><th title="Бонус старшего администратора: процент от начислений остальных">Старший %</th><th>Штрафы</th><th>Итого</th><th>Авансы</th><th>Остаток</th><th>К выдаче</th><th>Telegram</th></tr></thead>
+    <div class="adpay-scroll"><table class="adpay-table"><thead><tr><th>Администратор</th><th>Часы</th><th>± по дням</th><th>Продажи</th><th>Начислено</th><th>Бонус филиала</th><th>Бонус качества</th><th>Больничные</th><th>Оборудование</th><th title="Бонус старшего администратора: процент от начислений остальных">Старший %</th><th>Штрафы</th><th>Итого</th><th>Авансы</th><th>Остаток</th><th>К выдаче</th><th>Telegram</th></tr></thead>
     <tbody>${selected.map(s=>{const c=calc(s),r=record(s);
-    return `<tr class="adpay-row${(state.month<'2026-01'||state.month==='2026-11')&&r.paid===true?' adpay-paid':''}${state.paytechHighlightIds.includes(String(s.id))?' paytech-row-highlight':''}" data-open-id="${s.id}"><td class="adpay-name"><i class="adpay-dot" style="background:${studioColor(s.studio)}"></i>${esc(s.name)}${String(s.id)===seniorId()?'<span class="adpay-senior-tag">старший</span>':''}<small>${esc(studioName(s.studio))}${c.adj?' · ✎ часы скорректированы':''}</small></td><td>${fmt(c.h)}${c.adj?`<span class="adpay-hint">Impulse ${fmt(c.hi)}</span>`:''}</td><td class="${c.adj?'adpay-adjusted-cell':''}">${signed(c.adj)}</td><td>${fmt(s.count)}</td><td>${money(c.acc)}${badRateIds.has(String(s.id))?paytechMarker('Начисление отличается от отчёта Impulse, открыть панель предупреждений'):""}</td><td>${numeric(s,'bonus_filial_override',c.bf,{override:true,auto:c.autoFil,min:0})}</td><td>${numeric(s,'bonus_quality_override',c.bq,{override:true,auto:c.autoQ,min:0})}</td><td class="adpay-pos">${c.equipment?money(c.equipment):'—'}</td><td class="adpay-pos">${c.senior?money(c.senior):'—'}</td><td>${numeric(s,'fine',c.fine,{min:0,step:.01})}</td><td><b>${money(c.total)}</b></td><td class="adpay-advance-readonly">${source(s)?.advance_source==null?'—':money(c.advance)}${badAdvanceIds.has(String(s.id))?paytechMarker('Даты авансов не сопоставлены, открыть панель предупреждений'):''}</td><td class="${c.rest<0?'adpay-neg':''}">${money(c.rest)}</td><td class="adpay-big ${c.pay<0?'adpay-neg':''}">${money(c.pay)}</td><td><button type="button" class="adpay-tg" data-action="preview" data-id="${s.id}" aria-label="Telegram ${esc(s.name)}">✈</button></td></tr>${state.open===String(s.id)?rowDetail(s):''}`;}).join('')}</tbody>
-    <tfoot><tr><td>Итого</td><td>${fmt(t.h)}</td><td>${signed(t.adj)}</td><td>${fmt(t.sales)}</td><td>${money(t.acc)}</td><td>${money(t.bf)}</td><td>${money(t.bq)}</td><td>${money(t.equipment)}</td><td>${money(t.senior)}</td><td>${money(t.fine)}</td><td>${money(t.total)}</td><td>${money(t.advance)}</td><td>${money(t.rest)}</td><td class="adpay-big ${t.pay<0?'adpay-neg':''}">${money(t.pay)}</td><td></td></tr></tfoot></table></div>
+    return `<tr class="adpay-row${(state.month<'2026-01'||state.month==='2026-11')&&r.paid===true?' adpay-paid':''}${state.paytechHighlightIds.includes(String(s.id))?' paytech-row-highlight':''}" data-open-id="${s.id}"><td class="adpay-name"><i class="adpay-dot" style="background:${studioColor(s.studio)}"></i>${esc(s.name)}${String(s.id)===seniorId()?'<span class="adpay-senior-tag">старший</span>':''}<small>${esc(studioName(s.studio))}${c.adj?' · ✎ часы скорректированы':''}</small></td><td>${fmt(c.h)}${c.adj?`<span class="adpay-hint">Impulse ${fmt(c.hi)}</span>`:''}</td><td class="${c.adj?'adpay-adjusted-cell':''}">${signed(c.adj)}</td><td>${fmt(s.count)}</td><td>${money(c.acc)}${badRateIds.has(String(s.id))?paytechMarker('Начисление отличается от отчёта Impulse, открыть панель предупреждений'):""}</td><td>${numeric(s,'bonus_filial_override',c.bf,{override:true,auto:c.autoFil,min:0})}</td><td>${qualityControl(s,c)}</td><td>${fvSickCell(c.sickGross,c.sickNet)}${c.sickExtra?`<small class="fv-sick-sub">Отдельно выплачено ${money(c.sickExtra)}</small>`:""}</td><td class="adpay-pos">${c.equipment?money(c.equipment):'—'}</td><td class="adpay-pos">${c.senior?money(c.senior):'—'}</td><td>${numeric(s,'fine',c.fine,{min:0,step:.01})}</td><td><b>${money(c.total)}</b></td><td class="adpay-advance-readonly">${source(s)?.advance_source==null?'—':money(c.advance)}${badAdvanceIds.has(String(s.id))?paytechMarker('Даты авансов не сопоставлены, открыть панель предупреждений'):''}</td><td class="${c.rest<0?'adpay-neg':''}">${money(c.rest)}</td><td class="adpay-big ${c.pay<0?'adpay-neg':''}">${money(c.pay)}</td><td><button type="button" class="adpay-tg" data-action="preview" data-id="${s.id}" aria-label="Telegram ${esc(s.name)}">✈</button></td></tr>${state.open===String(s.id)?rowDetail(s):''}`;}).join('')}</tbody>
+    <tfoot><tr><td>Итого</td><td>${fmt(t.h)}</td><td>${signed(t.adj)}</td><td>${fmt(t.sales)}</td><td>${money(t.acc)}</td><td>${money(t.bf)}</td><td>${money(t.bq)}</td><td>${fvSickCell(t.sickGross,t.sickNet)}</td><td>${money(t.equipment)}</td><td>${money(t.senior)}</td><td>${money(t.fine)}</td><td>${money(t.total)}</td><td>${money(t.advance)}</td><td>${money(t.rest)}</td><td class="adpay-big ${t.pay<0?'adpay-neg':''}">${money(t.pay)}</td><td></td></tr></tfoot></table></div>
     `;
     renderAdminTech();
   }
@@ -15962,12 +16055,15 @@ function renderAdminPayroll(host){
       state.advanceDetails=Array.isArray(advances)?advances:[];
       state.advanceDiagnostics=Array.isArray(diagnostics)?diagnostics:[];
       if(!payload?.bonus||(isPayrollOwner?payload.bonus.owner!==true:typeof payload.can_edit!=='boolean'))throw Error('Недостаточно прав для просмотра зарплаты администраторов');
+      state.sickRows=await rpc('app_fv_sick_read',{p_token:TOKEN,p_period:pageMonth,p_scope:'admin'});
+      if(seq!==state.ticket||!page.isConnected)return;if(!Array.isArray(state.sickRows))throw Error('Не удалось проверить больничные');
       const model=calcBonuses(pageMonth,payload.bonus);model.bonus=payload.bonus;model.can_edit=isPayrollOwner||payload.can_edit===true;model.payrollConfig=payload.config||{};model.receivedAt=payload.hours_updated_at;
       const seen=new Set(model.staff.map(s=>String(s.id)));
       for(const a of payload.staff||[]){if(!BONUS_BRANCHES.some(b=>b.id===(a.home||a.studio)))continue;
         if(!seen.has(String(a.id))){model.staff.push({id:a.id,name:a.name,studio:a.home||a.studio,count:0});seen.add(String(a.id));}
         const row=model.staff.find(s=>String(s.id)===String(a.id));if(row)row.username=a.username||'';
       }
+      for(const x of state.sickRows){if(!seen.has(String(x.employee_id))){model.staff.push({id:x.employee_id,name:x.employee_name,studio:x.unit,count:0,quality:false,fvSickOnly:true});seen.add(String(x.employee_id));}}
       model.staff.sort((a,b)=>BONUS_BRANCHES.findIndex(x=>x.id===a.studio)-BONUS_BRANCHES.findIndex(x=>x.id===b.studio)||String(a.name).localeCompare(String(b.name),'ru'));
       const totalsById=new Map((payload.source_totals||[]).map(t=>[String(t.admin_id),t]));
       if(pageMonth>='2026-01'&&pageMonth!=='2026-11'){
@@ -16005,7 +16101,7 @@ function renderAdminPayroll(host){
     }catch(e){if(seq!==state.ticket||!page.isConnected)return;page.innerHTML=`<div class="adpay-note error">Не удалось загрузить зарплату администраторов. Проверьте миграцию SQL и права доступа.<div class="adpay-muted">${esc(e.message||String(e))}</div></div><button class="btn" data-action="reload">Повторить</button>`;handleErr(e);}
   }
   function summaryText(){const lines=[`Сводка по зарплате администраторов — ${per()}`,''];
-    for(const b of state.model.branches){const staff=rows().filter(s=>s.studio===b.id),t=totals(staff);lines.push(`${b.name}: план ${b.target??'—'}, факт ${fmt(b.fact)}${b.pct==null?'':' ('+bonusPct(b.pct)+')'}`,`Начислено ${money(t.acc)}, бонусы ${money(t.bf+t.bq)}, доплата за оборудование ${money(t.equipment)}, старшему ${money(t.senior)}, штрафы ${money(t.fine)}, авансы ${money(t.advance)}`,`К выдаче: ${money(t.pay)}`,'');}
+    for(const b of state.model.branches){const staff=rows().filter(s=>s.studio===b.id),t=totals(staff);lines.push(`${b.name}: план ${b.target??'—'}, факт ${fmt(b.fact)}${b.pct==null?'':' ('+bonusPct(b.pct)+')'}`,`Начислено ${money(t.acc)}, бонусы ${money(t.bf+t.bq)}, больничные к выдаче ${money(t.sickNet)} (начислено ${money(t.sickGross)}), отдельно выплачено ${money(t.sickExtra)}, доплата за оборудование ${money(t.equipment)}, старшему ${money(t.senior)}, штрафы ${money(t.fine)}, авансы ${money(t.advance)}`,`К выдаче: ${money(t.pay)}`,'');}
     lines.push(`Всего к выдаче: ${money(totals(rows()).pay)}`);return lines.join('\n');}
   // Ручной Telegram: сообщение только копируется в буфер; отправка происходит пользователем в Telegram.
   function previewManual(title,msg,s){
@@ -16155,6 +16251,7 @@ function renderAdminPayroll(host){
       if(nickname&&!/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(nickname)){toast('Ник Telegram: начинается с буквы, 5–32 символа (латиница, цифры, _)',true);draw();return;}
       try{await rpc('app_admin_payroll_set_telegram',{p_token:TOKEN,p_admin_id:Number(s.id),p_username:nickname});s.username=nickname;draw();toast('Ник Telegram сохранён');}catch(e){handleErr(e);draw();}return;
     }
+    if(el.dataset.fvQuality!==undefined){if(!isPayrollOwner||record(s).paid===true){draw();return;}el.disabled=true;try{await rpc('app_bonus_set_quality',{p_token:TOKEN,p_period:state.month,p_employee_id:Number(s.id),p_payable:el.checked});await load();toast('Бонус качества сохранён');}catch(err){handleErr(err);draw();}return;}
     if(el.dataset.quality){if(!canPayrollEdit()){toast('Редактирование зарплат отключено руководителем',true);draw();return;}const checks={...(record(s).quality_checks||{}),[el.dataset.quality]:el.checked};try{await save(s,{quality_checks:checks});}catch(_){}return;}
     const key=el.dataset.field;if(!key)return;
     if(!canPayrollEdit()){toast('Редактирование зарплат отключено руководителем',true);draw();return;}
