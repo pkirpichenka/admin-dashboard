@@ -4983,6 +4983,16 @@ input[type="date"]::-webkit-calendar-picker-indicator,input[type="month"]::-webk
 @media(max-width:1100px){.fo-view .fo-overview,.fo-view .fo-vending{grid-template-columns:1fr}.fo-view .fo-coffee{grid-template-columns:repeat(2,minmax(0,1fr))}.fo-view .fo-coffee .fo-stack{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}}
 @media(max-width:767px){.fo-switch{width:100%;max-width:100%;margin-bottom:12px}.fo-switch button{padding:0 12px}.fo-long{display:none}.fo-short{display:inline}.fad-main #tabbody.page .fo-view .fo-kpis,.fo-view .fo-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.fad-main #tabbody.page .fo-view .fo-tile{padding:12px;min-height:104px}.fo-view .fo-tile .cn-val{font-size:20px}.fo-view .fo-tile .cn-name{font-size:12px}.fo-view .fo-open{display:none}.fo-view .fo-columns,.fo-view .fo-coffee .fo-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:0}.fo-view .fo-panel .card-body{padding:12px}.fo-view .fo-table,.fo-view .fo-table tbody,.fo-view .fo-table tr{display:block;width:100%;min-width:0}.fo-view .fo-table thead{display:none}.fo-view .fo-table tr{padding:8px 0;border-bottom:1px solid var(--line)}.fo-view .fo-table th,.fo-view .fo-table td{display:flex;justify-content:space-between;align-items:center;text-align:right;gap:8px;border:0;padding:4px 0;min-width:0}.fo-view .fo-table th:first-child{font-size:14px;text-align:left}.fo-view .fo-table td:before{content:attr(data-label);color:var(--ink-soft);font-weight:500;text-align:left}.fo-view .fo-table-link{min-height:44px}.fo-view .fo-report .kv{grid-template-columns:repeat(2,minmax(0,1fr))}.fo-view .fo-report .day-head{gap:8px}.fo-view .fo-report .day-by{width:100%;text-align:left;margin:0}.fo-view .fo-tile .cn-note{font-size:11px}}
 
+/* FR — isolated expense editor */
+.fr-form .fb-action{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;font-family:inherit;font-size:13px;font-weight:700;padding:8px 14px;cursor:pointer;white-space:nowrap}.fr-form .fb-action.primary{background:#1b6b4b;border-color:#1b6b4b;color:#fff}.fr-form .fb-action:disabled{opacity:.55;cursor:wait}.fr-form .fb-action:hover:not(:disabled){filter:brightness(.96)}.fr-form .fb-chip{border:1px solid var(--line);border-radius:999px;padding:5px 10px;background:var(--surface);color:var(--ink);font-family:inherit;font-weight:650;cursor:pointer}.fr-form .fb-em-link{background:none;border:0;color:#1b6b4b;font-family:inherit;font-weight:700;cursor:pointer;padding:4px 0}.fr-form .fr-head .fb-action{padding:4px 9px}
+
+.overlay.fr-overlay{align-items:center;justify-items:center;padding:12px;overflow:hidden}
+.overlay.fr-overlay>.modal{width:min(520px,100%);max-width:520px;max-height:calc(100dvh - 24px);padding:0;overflow:hidden;border-radius:16px;background:var(--surface);color:var(--ink)}
+.fr-form{display:flex;flex-direction:column;max-height:calc(100dvh - 24px);min-width:0;margin:0;font:inherit}
+.fr-form [hidden]{display:none!important}.fr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:15px 18px;border-bottom:1px solid var(--line);flex:none}.fr-head h3{margin:0;font-size:18px}.fr-head button{min-width:38px;min-height:38px;font-size:20px}
+.fr-scroll{padding:12px 18px;overflow-y:auto;overflow-x:hidden;min-height:0;overscroll-behavior:contain}.fr-section{border-top:1px solid var(--line);margin-top:12px;padding-top:11px}.fr-section h4{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-soft);margin:0 0 8px}.fr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:7px}.fr-grid>*{min-width:0}.fr-label{display:block;color:var(--ink-soft);font-size:11.5px;font-weight:700;min-width:0;margin:0 0 5px}.fr-label :is(input,select,textarea){display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px 10px;margin-top:4px;background:var(--surface);color:var(--ink);font-weight:500;font-family:inherit;font-size:14px;min-height:38px}.fr-label textarea{resize:vertical}.fr-label [aria-invalid=true]{border-color:#b3261e!important;background:#fff2f1!important}.fr-seg{display:flex;gap:3px;padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:11px;margin-top:4px;min-width:0}.fr-seg button{flex:1;min-width:0;border:0;background:transparent;color:var(--ink-soft);padding:7px 5px;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;border-radius:8px;white-space:normal;line-height:1.3;min-height:34px}.fr-seg button[aria-pressed=true]{background:#1b6b4b;color:#fff}.fr-seg button:disabled{cursor:default;opacity:.7}.fr-hint{margin:4px 0 7px;color:var(--ink-soft);font-size:11.5px;line-height:1.45}.fr-recipient{grid-template-columns:minmax(0,125px) minmax(0,1fr)}.fr-chips{display:flex;flex-wrap:wrap;gap:5px}.fr-chips button{font-size:11px;white-space:normal;overflow-wrap:anywhere;min-height:30px}.fr-amt{display:block;position:relative}.fr-amt input{padding-right:48px;font-variant-numeric:tabular-nums}.fr-amt>span{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:11px;pointer-events:none}.fr-months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin:7px 0}.fr-months>span{padding:5px 1px;text-align:center;font-size:10px;border:1px solid var(--line);border-radius:7px;color:var(--ink-soft)}.fr-months>span.on{background:#1b6b4b;color:white;border-color:#1b6b4b}.fr-months small{display:block;font-size:9px}.fr-footer{padding:12px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:none;border-top:1px solid var(--line);background:var(--surface)}.fr-summary{flex:1;min-width:130px;font-variant-numeric:tabular-nums}.fr-summary strong{display:block;font-size:15px}.fr-summary small{display:block;color:var(--ink-soft);font-size:11px}.fr-buttons{display:flex;gap:6px;justify-content:flex-end}.fr-buttons button{min-height:40px}.fr-discard{width:100%;border:1px solid var(--line);padding:10px;border-radius:10px;display:grid;gap:8px}.fr-error{color:#b3261e;font-size:12px;overflow-wrap:anywhere}.fr-form :is(button,input,select,textarea):focus-visible{outline:2px solid #1b6b4b;outline-offset:2px}.fr-comment-line{font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;display:block}.fr-flash td{animation:fr-flash 1.6s ease-out}@keyframes fr-flash{from{background:#cfe9da}to{background:transparent}}@media(prefers-reduced-motion:reduce){.fr-flash td{animation:none}}
+@media(max-width:600px){.overlay.fr-overlay{padding:0;align-items:stretch;justify-items:stretch}.overlay.fr-overlay>.modal{width:100%;max-width:none;max-height:100dvh;height:100dvh;border-radius:0}.fr-form{height:100%;max-height:100%;}.fr-head{padding:12px 14px}.fr-scroll{flex:1;padding:10px 14px}.fr-footer{padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))}.fr-footer .fr-summary{flex:1 0 100%}.fr-buttons{width:100%}.fr-buttons button{flex:1;min-height:44px}.fr-label :is(input,select,textarea){font-size:16px;min-height:44px}.fr-seg button{min-height:44px}.fr-grid{gap:6px}.fr-months{grid-template-columns:repeat(6,minmax(0,1fr))}.fr-recipient{grid-template-columns:minmax(0,110px) minmax(0,1fr)}}
+
 </style>
 
 <style id="fad-fp-refresh-style">
@@ -5009,7 +5019,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '25.11.2026-fq'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
+const APP_VERSION = '30.11.2026-fr'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
 const APP_UPDATE_INTERVAL_MS = 5*60*1000;
@@ -6223,7 +6233,7 @@ async function fadRefreshBalanceBadge(){
  if(!button||!TOKEN||!session||session.role!=='owner')return;
  try{
   const period=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Minsk',year:'numeric',month:'2-digit'}).format(new Date());
-  const info=await rpc('app_balance_em_read',{p_token:TOKEN,p_period:period});
+  const info=await rpc('app_balance_fr_read',{p_token:TOKEN,p_period:period});
   if(!button.isConnected)return;
   button.querySelector('.fad-balance-count')?.remove();
   const count=Number(info?.count||0);
@@ -6563,7 +6573,7 @@ async function renderBalance(body){
   const monthTitle=k=>{const[y,m]=k.split('-').map(Number);return (['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'][m-1]||'Месяц')+' '+y;};
   const monthToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Minsk',year:'numeric',month:'2-digit'}).format(new Date());
   const dateToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Minsk',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-  const months=Array.from({length:36},(_,i)=>{const [y,m]=monthToday().split('-').map(Number);return new Date(Date.UTC(y,m-1+i-16,1)).toISOString().slice(0,7);});
+  const months=Array.from({length:77},(_,i)=>{const [y,m]=monthToday().split('-').map(Number);return new Date(Date.UTC(y,m-1+i-16,1)).toISOString().slice(0,7);});
   const state={period:monthToday(),bill:null,snap:null,review:null,filter:'all',busy:false,error:'',status:'',incomeAudit:null,
     dateStart:null,dateEnd:null,dateAwaitEnd:false,dateOpen:false};
   const shell=document.createElement('section');shell.className='fad-balance fad-balance-em fade-in';body.replaceChildren(shell);
@@ -6583,12 +6593,12 @@ async function renderBalance(body){
   function calc(){
     const manual=rows(),auto=allAuto(),income=data().income||[],revenue=income.reduce((s,x)=>s+n(x.amount),0);
     const hasIncome=income.length>0 && state.period<=monthToday();
-    let fixed=0,vr=0,paid=0,unknown=0;
+    let fixed=0,vr=0,paid=0,unknown=0,paymentTotal=0,oneoffAccrued=0;
     for(const x of manual){const a=billAmount(x);if(a==null){unknown++;continue;}
       if(x.kind==='fixed')fixed+=a;else vr+=a;
-      paid+=Math.min(a,Math.max(0,n(x.paid_amount)));
+      if(x.fr_kind==='oneoff'){oneoffAccrued+=a;if(!x.fr_share){paymentTotal+=n(x.fr_amount);paid+=Math.min(n(x.fr_amount),Math.max(0,n(x.paid_amount)));}}else{paymentTotal+=a;paid+=Math.min(a,Math.max(0,n(x.paid_amount)));}
     }
-    for(const x of auto){if(x.kind==='fixed')fixed+=x.amount;else vr+=x.amount;paid+=x.paid_amount;}
+    for(const x of auto){if(x.kind==='fixed')fixed+=x.amount;else vr+=x.amount;paid+=x.paid_amount;paymentTotal+=x.amount;}
     const total=fixed+vr,elapsed=state.period===monthToday()?Math.min(Number(curDate().slice(8)),Number(new Date(Date.UTC(+state.period.slice(0,4),+state.period.slice(5),0)).getUTCDate())):
       (state.period<monthToday()?new Date(Date.UTC(+state.period.slice(0,4),+state.period.slice(5),0)).getUTCDate():0);
     const days=new Date(Date.UTC(+state.period.slice(0,4),+state.period.slice(5),0)).getUTCDate();
@@ -6598,8 +6608,8 @@ async function renderBalance(body){
     const be=margin!=null&&margin>0&&manual.some(x=>x.kind==='fixed'&&billAmount(x)!=null)?fixed/margin:null;
     const base=data().scenarios?.base||{};
     const forecast=hasIncome&&state.period===monthToday()&&elapsed>0&&base.forecast_revenue!=null?n(base.forecast_revenue):null;
-    const forecastCosts=forecast!=null?fixed+(revenue>0?vr/revenue*forecast:vr):null;
-    return {manual,auto,income,revenue,hasIncome,paid,fixed,vr,total,unknown,remaining:Math.max(0,total-paid),
+    const forecastCosts=forecast!=null?fixed+oneoffAccrued+(revenue>0?(vr-oneoffAccrued)/revenue*forecast:vr-oneoffAccrued):null;
+    return {manual,auto,income,revenue,hasIncome,paid,fixed,vr,total,paymentTotal,unknown,remaining:Math.max(0,paymentTotal-paid),
       elapsed,days,profit,margin,be,safety:hasIncome&&be!=null&&revenue>0?(revenue-be)/revenue:null,
       forecast,forecastCosts,forecastProfit:forecastCosts!=null?forecast-forecastCosts:null,base};
   }
@@ -6667,7 +6677,7 @@ async function renderBalance(body){
     return `<div class="fb-em-status"><span class="fb-em-status-dot ${data().stale?'warn':'ok'}"></span>Impulse · ${esc(when)} · ${esc(coverage)}
       ${isOwner?'<button type="button" class="fb-em-link" id="fb-audit">Сверить выручку</button>':''}
       ${state.error?`<span class="fb-em-inline-error">Ошибка: ${esc(state.error)}</span>`:''}</div>`;}
-  function attention(){const list=Array.isArray(state.bill?.actions)?state.bill.actions:[],missing=rows().filter(x=>x.due_day==null).length;
+  function attention(){const list=Array.isArray(state.bill?.actions)?state.bill.actions:[],missing=rows().filter(x=>x.due_day==null&&x.fr_kind!=='oneoff').length;
     const notice=missing?`<div class="fb-em-hint">Для ${missing} ранее внесённых ${missing===1?'статьи':'статей'} не задан срок оплаты. Укажите его в «Изменить», чтобы включить напоминания.</div>`:'';
     return `<section class="fb-panel"><div class="fb-em-head"><h2>Требует действий</h2><span class="fb-em-muted">${list.length?list.length+' платежей или уточнений':'На сегодня всё проверено'}</span></div>
       ${list.length?list.map(x=>{
@@ -6686,7 +6696,7 @@ async function renderBalance(body){
       ['Прибыль на сегодня',c.profit!=null?money(c.profit):'—',c.profit!=null?'Рентабельность '+perc(c.revenue>0?c.profit/c.revenue:null)+' · постоянные по дням':'Нет фактической выручки'],
       ['Безубыточность',c.be!=null?money(c.be):'—',c.be==null?'Нужны постоянные расходы и положительная маржинальность':c.revenue>=c.be?'Достигнута · запас '+perc(c.safety):'До точки '+money(c.be-c.revenue)]
     ];
-    return `<div class="fb-em-kpis">${records.map((x,i)=>`<article class="fb-panel fb-em-kpi"><div class="fb-em-kpi-label">${x[0]}</div><div class="fb-em-kpi-value${i===2&&c.profit>=0&&c.profit!=null?' good':''}">${x[1]}</div>${i===1&&c.total>0?`<div class="fb-progress"><span style="width:${Math.max(0,Math.min(100,100*c.paid/c.total))}%"></span></div>`:''}<div class="fb-em-small">${x[2]}</div></article>`).join('')}</div>`;
+    return `<div class="fb-em-kpis">${records.map((x,i)=>`<article class="fb-panel fb-em-kpi"><div class="fb-em-kpi-label">${x[0]}</div><div class="fb-em-kpi-value${i===2&&c.profit>=0&&c.profit!=null?' good':''}">${x[1]}</div>${i===1&&c.paymentTotal>0?`<div class="fb-progress"><span style="width:${Math.max(0,Math.min(100,100*c.paid/c.paymentTotal))}%"></span></div>`:''}<div class="fb-em-small">${x[2]}</div></article>`).join('')}</div>`;
   }
   function revenues(c){if(!c.hasIncome)return `<div class="fb-panel fb-em-muted">Выручка за ${esc(monthTitle(state.period))} пока не поступала. Постоянные расходы уже перенесены на этот месяц.</div>`;
     const source=new Map(),branches=new Map(),pays=new Map(),entities=new Map();
@@ -6724,32 +6734,32 @@ async function renderBalance(body){
   const dateDelta=(date,today)=>date?Math.round((Date.parse(date+'T12:00:00Z')-Date.parse(today+'T12:00:00Z'))/86400000):null;
   function expRows(c){
     return [...c.manual.map(x=>({...x,isAuto:false,source:'manual'})),...c.auto].map(x=>{
-      const auto=x.isAuto,paid=auto?x.paid_amount>=x.amount:x.paid===true,
-        diff=auto?null:dateDelta(x.due_date,curDate()),amount=x.amount==null?null:n(x.amount),
-        pending=auto?Math.max(0,amount-n(x.paid_amount)):paid?0:Math.max(0,amount||0),
-        paidMoney=auto?n(x.paid_amount):paid?n(x.paid_amount):Math.min(amount||0,n(x.paid_amount));
-      let group=auto?'auto':paid?'paid':diff==null?'later':diff<0?'overdue':diff===0?'today':diff<=7?'soon':'later';
-      let status=auto?(x.source==='impulse'
+      const auto=x.isAuto,share=x.fr_share===true,paid=auto?x.paid_amount>=x.amount:x.paid===true,
+        diff=auto?null:dateDelta(x.due_date,curDate()),amount=x.amount==null?null:n(x.fr_kind==='oneoff'&&!share?x.fr_amount:x.amount),
+        pending=share?0:auto?Math.max(0,amount-n(x.paid_amount)):paid?0:Math.max(0,amount||0),
+        paidMoney=share?0:auto?n(x.paid_amount):paid?n(x.paid_amount):Math.min(amount||0,n(x.paid_amount));
+      let group=share?'share':auto?'auto':paid?'paid':diff==null?'later':diff<0?'overdue':diff===0?'today':diff<=7?'soon':'later';
+      let status=share?pill('Начисление · без оплаты','neutral'):auto?(x.source==='impulse'
         ?pill(paid?'Проведено в Impulse':'Учтено в Impulse: '+money(x.paid_amount),paid?'ok':'warn')
         :pill(paid?'Выплачено':'Выплачено '+money(x.paid_amount),paid?'ok':'warn')):
         pill(dueInfo(x).s,dueInfo(x).cls);
-      const attention=!auto&&!paid&&diff!=null&&((amount==null&&diff<=0)||(amount!=null&&diff<=7));
-      return {x,id:String(x.id),auto,paid,amount,paidMoney,pending,diff,group,status,attention,
+      const attention=!share&&!auto&&!paid&&diff!=null&&((amount==null&&diff<=0)||(amount!=null&&diff<=7));
+      return {x,id:String(x.id),auto,share,paid,amount,paidMoney,pending,diff,group,status,attention,
         title:expTitle(x),category:tagCategory(x),branch:branchName(x),day:diff==null?null:Number(x.due_date.slice(8,10))};
     });
   }
-  const expSelectAllowed=r=>isOwner&&!r.auto&&!r.paid&&r.amount!=null&&!fiLinkedArticle(r.id);
+  const expSelectAllowed=r=>isOwner&&!r.auto&&!r.paid&&!r.share&&r.x.fr_kind!=='oneoff'&&r.amount!=null&&!fiLinkedArticle(r.id);
   function expHasFilters(){const v=expView;return !!(v.query||v.category||v.unit||v.legal||v.kind||v.day!=null||v.chip!=='all');}
   function expMatch(r){const v=expView,x=r.x;
-    if(v.query&&!([r.title,r.category,r.branch,E[x.legal_entity]||'',x.source,x.name].join(' ').toLocaleLowerCase('ru-RU').includes(v.query.toLocaleLowerCase('ru-RU'))))return false;
+    if(v.query&&!([r.title,r.category,r.branch,E[x.legal_entity]||'',x.source,x.name,x.fr_recipient_name,x.fr_comment].join(' ').toLocaleLowerCase('ru-RU').includes(v.query.toLocaleLowerCase('ru-RU'))))return false;
     if(v.category&&r.category!==v.category)return false;
     if(v.unit&&String(x.unit||'all')!==v.unit)return false;
     if(v.legal&&x.legal_entity!==v.legal)return false;
     if(v.kind&&x.kind!==v.kind)return false;
     if(v.day!=null&&r.day!==v.day)return false;
     if(v.chip==='attn'&&!r.attention)return false;
-    if(v.chip==='pending'&&(r.auto||r.paid))return false;
-    if(v.chip==='paid'&&(r.auto||!r.paid))return false;
+    if(v.chip==='pending'&&(r.auto||r.paid||r.share))return false;
+    if(v.chip==='paid'&&(r.auto||!r.paid||r.share))return false;
     if(v.chip==='auto'&&!r.auto)return false;
     return true;
   }
@@ -6764,7 +6774,7 @@ async function renderBalance(body){
     if(v.group==='none')return [{id:'all',label:'Все статьи',rows:filtered,flat:true}];
     if(v.group==='due')return [
       ['overdue','Просрочено','bad'],['today','Сегодня','warn'],['soon','В ближайшие 7 дней','warn'],
-      ['later','Позже в месяце','neutral'],['paid','Оплачено','ok'],['auto','Автоматические · Impulse и FAD','neutral']]
+      ['later','Позже в месяце','neutral'],['share','Распределённые расходы · без оплаты','neutral'],['paid','Оплачено','ok'],['auto','Автоматические · Impulse и FAD','neutral']]
       .map(([id,label,tone])=>({id,label,tone,rows:filtered.filter(r=>r.group===id)})).filter(g=>g.rows.length);
     const key=r=>v.group==='category'?r.category:v.group==='branch'?r.branch:(E[r.x.legal_entity]||'Юрлицо не указано');
     const groups=new Map();for(const r of filtered){const label=key(r);if(!groups.has(label))groups.set(label,[]);groups.get(label).push(r);}
@@ -6775,36 +6785,36 @@ async function renderBalance(body){
   const expOpened=g=>expView.collapse[g.id]!=null?!expView.collapse[g.id]:(expHasFilters()?true:!(g.id==='paid'||g.id==='auto'));
   function expLine(r){const x=r.x,auto=r.auto;const amount=r.amount;
     const newRate=!auto&&x.kind==='fixed'&&x.rate_from===state.period&&x.rate_from!==String(x.start_month).slice(0,7);
-    const paidNote=!auto&&!x.paid&&n(x.paid_amount)>0?`<div class="fb-em-small">Выплачено ${money(x.paid_amount)} из ${money(amount)} · дата не указана</div>${amount>0?`<div class="fb-m-partial"><span style="width:${Math.min(100,100*n(x.paid_amount)/amount)}%"></span></div>`:''}`:'';
+    const paidNote=!auto&&!r.share&&x.fr_kind!=='oneoff'&&!x.paid&&n(x.paid_amount)>0?`<div class="fb-em-small">Выплачено ${money(x.paid_amount)} из ${money(amount)} · дата не указана</div>${amount>0?`<div class="fb-m-partial"><span style="width:${Math.min(100,100*n(x.paid_amount)/amount)}%"></span></div>`:''}`:'';
     const date=x.due_date?`${x.due_date.slice(8)}.${x.due_date.slice(5,7)}.${x.due_date.slice(0,4)}`:'Не установлен';
     const rel=r.diff==null?'':r.paid?'':r.diff<0?(-r.diff)+' дн. назад':r.diff===0?'сегодня':'через '+r.diff+' дн.';
     let actions='—';
     if(auto){actions=x.source==='fad'?'<button class="fb-em-link" type="button" data-em="salary">Зарплаты →</button>':'—';}
     else if(isOwner&&fiLinkedArticle(x.id)){actions=`<div class="fb-em-actions"><button class="fb-action" type="button" data-em="fi-edit" data-id="${esc(x.id)}">Изменить</button><button class="fb-action fb-en-danger" type="button" data-em="delete" data-id="${esc(x.id)}">Удалить</button></div>`;}
-    else if(isOwner){const cmd=dueInfo(x).action;actions=`<div class="fb-em-actions">${cmd==='undo'?
+    else if(isOwner&&r.share){actions=`<div class="fb-em-actions"><button class="fb-action" type="button" data-em="edit" data-id="${esc(x.id)}">Изменить</button><button class="fb-action fb-en-danger" type="button" data-em="delete" data-id="${esc(x.id)}">Удалить</button></div>`;}else if(isOwner){const cmd=dueInfo(x).action;actions=`<div class="fb-em-actions">${cmd==='undo'?
       `<button class="fb-action" type="button" data-em="undo" data-id="${esc(x.id)}" data-month="${esc(state.period)}">Отменить</button>`:
       `<button class="fb-action${cmd==='pay'?' primary':''}" type="button" data-em="${cmd}" data-id="${esc(x.id)}" data-month="${esc(state.period)}">${cmd==='pay'?'Оплачено':cmd==='edit'?'Указать срок':'Внести сумму'}</button>`}
       <button class="fb-action" type="button" data-em="edit" data-id="${esc(x.id)}">Изменить</button><button class="fb-action fb-en-danger" type="button" data-em="delete" data-id="${esc(x.id)}">Удалить</button></div>`;}
     const checkbox=expSelectAllowed(r)?`<input type="checkbox" data-en-select="${esc(x.id)}" ${expView.selected.has(r.id)?'checked':''} aria-label="Выбрать ${esc(r.title)}">`:'';
     const impulseCode=({refund:'15',additional_expense:'18',goods_purchase:'19'})[x.expense_type]||'не определён';
     const impulseProof=auto&&x.source==='impulse'?`<div class="fb-em-small fb-fd-source">Код ImpulseCRM: ${esc(impulseCode)} · операция ${esc(String(x.external_id||'без ID'))}. Отражена как выплата по кассовой операции CRM, банковская сверка отдельно.</div>`:'';
-    return `<tr class="fb-en-line${expView.selected.has(r.id)?' fb-en-selected':''}"><td class="fb-en-check">${checkbox}</td>
-      <td class="fb-left" data-label="Статья"><b>${esc(r.title)}</b>${newRate?'<span class="fb-em-new">новая сумма</span>':''}
-        <div class="fb-em-small">${esc(r.category)} · ${esc(E[x.legal_entity]||'Юрлицо не указано')} · ${auto?'авто · '+(x.source==='fad'?'FAD':'ImpulseCRM'):esc(K[x.kind]||'Переменная')+' · '+esc(frequencyLabel(x.frequency))+' · вручную'}</div>${impulseProof}</td>
-      <td data-label="Срок оплаты">${auto?'—':`<span>${esc(date)}</span>${rel?`<div class="fb-em-small">${esc(rel)}</div>`:''}`}</td>
+    return `<tr data-fr-row="${esc(r.id)}" class="fb-en-line${frFlash===r.id?' fr-flash':''}${expView.selected.has(r.id)?' fb-en-selected':''}"><td class="fb-en-check">${checkbox}</td>
+      <td class="fb-left" data-label="Статья"><b>${esc(r.title)}</b>${x.fr_kind==='oneoff'?pill(r.share?'доля':'разовый','warn'):''}${newRate?'<span class="fb-em-new">новая сумма</span>':''}
+        <div class="fb-em-small">${esc(r.category)} · ${esc(E[x.legal_entity]||'Юрлицо не указано')} · ${auto?'авто · '+(x.source==='fad'?'FAD':'ImpulseCRM'):x.fr_kind==='oneoff'?'Разовый · вручную':esc(K[x.kind]||'Переменная')+' · '+esc(frequencyLabel(x.frequency))+' · вручную'}</div>${x.fr_recipient_name?`<div class="fb-em-small">${esc(x.fr_recipient_name)}</div>`:''}${x.fr_comment?`<div class="fb-em-small fr-comment-line" title="${esc(x.fr_comment)}">${esc(x.fr_comment.split(/\r?\n/)[0])}</div>`:''}${x.fr_kind==='oneoff'&&x.fr_accrual==='spread'?`<div class="fb-em-small">Начисление ${money(x.amount)} · ${x.fr_spread_months} мес.</div>`:''}${impulseProof}</td>
+      <td data-label="Срок оплаты">${auto||r.share?'—':`<span>${esc(date)}</span>${rel?`<div class="fb-em-small">${esc(rel)}</div>`:''}`}</td>
       <td class="fb-en-money" data-label="Сумма"><b>${money(amount)}</b></td><td data-label="Статус">${r.status}${paidNote}</td><td class="fb-m-card-actions" data-label="Действия">${actions}</td></tr>`;
   }
   function table(c){
     const all=expRows(c),v=expView;
     for(const id of [...v.selected]){const row=all.find(r=>r.id===id);if(!row||!expSelectAllowed(row))v.selected.delete(id);}
-    const manual=all.filter(r=>!r.auto);const overdue=manual.filter(r=>!r.paid&&r.diff!=null&&r.diff<0).length;
+    const manual=all.filter(r=>!r.auto&&!r.share);const overdue=manual.filter(r=>!r.paid&&r.diff!=null&&r.diff<0).length;
     const upcoming=manual.filter(r=>!r.paid&&r.amount!=null&&r.diff!=null&&r.diff>=0&&r.diff<=7).length;
     const enter=manual.filter(r=>!r.paid&&r.amount==null&&r.diff!=null&&r.diff<=0).length;
     const counts={attn:all.filter(r=>r.attention).length,pending:manual.filter(r=>!r.paid).length,
       paid:manual.filter(r=>r.paid).length,auto:all.filter(r=>r.auto).length,all:all.length};
     const selectedSum=all.filter(r=>v.selected.has(r.id)).reduce((s,r)=>s+(r.amount||0),0);
-    const summary=`<div class="fb-en-summary"><div><strong>Оплачено ${money(c.paid)}</strong> <span class="fb-em-muted">из ${money(c.total)} · осталось <b>${money(c.remaining)}</b></span></div>
-      <div class="fb-progress fb-en-progress"><span style="width:${c.total?Math.max(0,Math.min(100,100*c.paid/c.total)):0}%"></span></div>
+    const summary=`<div class="fb-en-summary"><div><strong>Оплачено ${money(c.paid)}</strong> <span class="fb-em-muted">из ${money(c.paymentTotal)} · осталось <b>${money(c.remaining)}</b></span></div>
+      <div class="fb-progress fb-en-progress"><span style="width:${c.paymentTotal?Math.max(0,Math.min(100,100*c.paid/c.paymentTotal)):0}%"></span></div>
       <div class="fb-en-pills">${pill('Просрочено '+overdue,overdue?'bad':'neutral')}${pill('Ближайшие 7 дней '+upcoming,upcoming?'warn':'neutral')}
       ${pill('Внести сумму '+enter,enter?'warn':'neutral')}${pill('Сумм ожидается '+c.unknown,'neutral')}</div></div>`;
     const [y,m]=state.period.split('-').map(Number);const days=new Date(Date.UTC(y,m,0)).getUTCDate();
@@ -6840,21 +6850,21 @@ async function renderBalance(body){
     const headings=[['name','Статья'],['due','Срок'],['amount','Сумма'],['status','Статус']];
     const th=(k,label)=>`<button type="button" class="fb-en-sort" data-en-sort="${k}">${label}${v.sort===k?(v.direction===1?' ▲':' ▼'):''}</button>`;
     const filtered=all.filter(expMatch).sort(expSort), groups=expGroups(filtered);let body='';
-    for(const g of groups){const open=g.flat||expOpened(g),amt=g.rows.reduce((s,r)=>s+(r.amount||0),0),
+    for(const g of groups){const open=g.flat||expOpened(g)||g.rows.some(r=>r.id===frFlash),amt=g.rows.reduce((s,r)=>s+(r.amount||0),0),
       groupPaid=g.rows.reduce((s,r)=>s+r.paidMoney,0),left=g.rows.reduce((s,r)=>s+r.pending,0);
       let right=g.progress?`<div class="fb-progress"><span style="width:${amt?Math.min(100,100*groupPaid/amt):0}%"></span></div>Оплачено ${money(groupPaid)} из ${money(amt)}`:
-        g.id==='paid'?money(amt):g.id==='auto'?`${money(amt)} · выплачено ${money(groupPaid)}`:`Осталось ${money(left)}`;
+        g.id==='share'?money(amt)+' · без оплаты':g.id==='paid'?money(amt):g.id==='auto'?`${money(amt)} · выплачено ${money(groupPaid)}`:`Осталось ${money(left)}`;
       const canChoose=isOwner&&g.rows.some(expSelectAllowed);
       if(!g.flat)body+=`<tr class="fb-en-group" data-en-row-toggle="${esc(g.id)}"><td colspan="6"><div class="fb-en-group-head">
         <button type="button" class="fb-en-group-toggle" data-en-toggle="${esc(g.id)}" aria-expanded="${open}"><span class="fb-en-chevron" aria-hidden="true">${open?'▾':'▸'}</span><span class="fb-en-group-label">${esc(g.label)}</span><span class="fb-em-pill ${g.tone||'neutral'}">${g.rows.length}</span></button>
         <span class="fb-en-group-meta">${open&&canChoose?`<button type="button" class="fb-em-link" data-en-selectgroup="${esc(g.id)}">Выбрать все</button>`:''}${right}</span></div></td></tr>`;
       if(!open)continue;
-      const limit=v.query||v.day!=null||v.expanded[g.id]?Infinity:8;
+      const limit=v.query||v.day!=null||v.expanded[g.id]||g.rows.some(r=>r.id===frFlash)?Infinity:8;
       for(const r of g.rows.slice(0,limit))body+=expLine(r);
       if(g.rows.length>limit)body+=`<tr class="fb-en-more"><td colspan="6"><button class="fb-action" type="button" data-en-more="${esc(g.id)}">Показать ещё ${g.rows.length-limit}</button></td></tr>`;
     }
     if(!filtered.length)body='<tr><td colspan="6" class="fb-em-muted fb-en-empty">Ничего не найдено. Измените поиск или фильтры.</td></tr>';
-    const footer=`<tr><td></td><td class="fb-left"><b>Итого за месяц · ${all.length} статей</b></td><td></td><td><b>${money(c.total)}</b></td>
+    const footer=`<tr><td></td><td class="fb-left"><b>Начислено за месяц · ${all.length} статей</b></td><td></td><td><b>${money(c.total)}</b></td>
       <td colspan="2">Оплачено <b>${money(c.paid)}</b> · осталось <b>${money(c.remaining)}</b></td></tr>`;
     const bulk=v.selected.size&&isOwner?`<div class="fb-en-bulk" role="region" aria-label="Массовое подтверждение оплат">
       <b>Выбрано ${v.selected.size} · ${money(selectedSum)}</b><button type="button" class="fb-action primary" data-en-bulk="pay">Подтвердить оплату</button>
@@ -7013,7 +7023,7 @@ async function renderBalance(body){
   async function load(){if(!live())return;state.busy=true;state.error='';render();const period=state.period;
     try{const [s,b,review]=await Promise.all([
       rpc(isOwner?'app_balance_snapshot':'app_balance_em_snapshot',{p_token:TOKEN,p_period:period,p_scope:'studio',p_scenario:1}),
-      rpc('app_balance_em_read',{p_token:TOKEN,p_period:period}),
+      rpc(isOwner?'app_balance_fr_read':'app_balance_em_read',{p_token:TOKEN,p_period:period}),
       isOwner?rpc('app_financial_fk_read',{p_token:TOKEN,p_period:period}).catch(e=>({error:String(e?.message||e)})):Promise.resolve(null)]);
       if(!live()||period!==state.period)return;
       state.snap=s;state.bill=b;state.review=review;state.status='ok';
@@ -7195,7 +7205,7 @@ async function renderBalance(body){
   }
   const field=(label,id,type,value='',extra='')=>`<label class="fb-em-field"><span>${esc(label)}</span><input id="${id}" type="${type}" value="${esc(String(value??''))}" ${extra}></label>`;
   const select=(label,id,v,values)=>`<label class="fb-em-field"><span>${esc(label)}</span><select id="${id}">${opts(values,v)}</select></label>`;
-  const legalOpts=[['','Выберите юрлицо'],['ooo','ООО Флексико'],['ip','ИП Кирпиченко']];
+  const legalOpts=[['','Выберите юрлицо'],...Object.entries(E)];
   const unitOpts=[['','Все филиалы'],...Object.entries(U)];
   const kindOpts=[['fixed','Постоянная — известная сумма'],['var','Переменная — сумма по расчёту']];
   const frequencyOpts=[['monthly','Ежемесячно'],['quarterly','Раз в квартал (каждые 3 месяца)'],['yearly','Раз в год (каждые 12 месяцев)']];
@@ -7206,58 +7216,89 @@ async function renderBalance(body){
   const value=v=>String(v||'').trim().replace(',','.');
   const goodAmount=v=>/^\d+(?:\.\d{1,2})?$/.test(v)&&Number.isFinite(Number(v))&&Number(v)<=100000000;
   async function saveAction(action,item){return rpc('app_balance_fb_write',{p_token:TOKEN,p_action:action,p_item:item});}
-  function newArticle(){const html=field('Название','fb-n','text','','required maxlength="160" list="fj-article-list"')+'<datalist id="fj-article-list">'+fiDict('article',state.review).map(x=>'<option value="'+esc(x.name)+'"></option>').join('')+'</datalist>'+
-    field('Категория','fb-cat-new','text','','list="fb-en-cat-list" required maxlength="80"')+catSuggest()+
-    select('Тип статьи','fb-kind','fixed',kindOpts)+select('Периодичность','fb-frequency','monthly',frequencyOpts)+field('Сумма за один платёж, BYN (для постоянной)','fb-s','text','','inputmode="decimal"')+
-    field('Число оплаты в месяце','fb-d','number',5,'required min="1" max="31"')+select('Юрлицо','fb-e','',legalOpts)+select('Филиал','fb-u','',unitOpts);
-    const overlay=dlg('Новая статья','Квартальные и годовые расходы появляются только в месяцы очередной оплаты. Отсчёт начинается с выбранного месяца.',html,'Добавить',async form=>{
-      const name=form.querySelector('#fb-n').value.trim(),kind=form.querySelector('#fb-kind').value,frequency=form.querySelector('#fb-frequency').value,
-        amount=value(form.querySelector('#fb-s').value),day=form.querySelector('#fb-d').value,legal=form.querySelector('#fb-e').value;
-      const category=form.querySelector('#fb-cat-new').value.trim();
-      if(fkArchiveConflict('article',name)||fkArchiveConflict('category',category)){toast('Это значение удалено из справочника. Восстановите его или выберите другое.',true);return false;}
-      if(!name||!legal||!category||category.length>80||!(+day>=1&&+day<=31)||(kind==='fixed'&&!goodAmount(amount))){toast('Проверьте название, сумму, день оплаты и юрлицо',true);return false;}
-      await saveAction('add',{name,kind,amount:kind==='fixed'?amount:null,day,legal_entity:legal,unit:form.querySelector('#fb-u').value,category,period:state.period,frequency});toast('Статья добавлена');
-    });
-    const f=overlay.querySelector('#fb-em-form'),kind=f.querySelector('#fb-kind'),moneyField=f.querySelector('#fb-s').closest('label');
-    const update=()=>{moneyField.hidden=kind.value==='var';};kind.onchange=update;update();f.querySelector('#fb-n').addEventListener('change',e=>{const a=fiDict('article',state.review).find(x=>x.name===e.target.value);if(a?.category&&catChoices().includes(a.category))f.querySelector('#fb-cat-new').value=a.category;});
-  }
-  function editArticle(x){const html=field('Название','fb-n','text',x.name,'required maxlength="160"')+
-    field('Категория','fb-cat-edit','text',x.category||'Прочее','list="fb-en-cat-list" required maxlength="80"')+catSuggest()+
-    field('Число оплаты в месяце','fb-d','number',x.due_day||5,'required min="1" max="31"')+
-    select('Периодичность','fb-frequency',x.frequency||'monthly',frequencyOpts)+
-    select('Применять периодичность с месяца','fb-frequency-from',state.period,months.filter(m=>m>=String(x.start_month).slice(0,7)).map(k=>[k,monthTitle(k)]))+
-    select('Юрлицо','fb-e',x.legal_entity||'',legalOpts)+select('Филиал','fb-u',x.unit||'',unitOpts)+
-    (x.kind==='fixed'?field('Сумма в месяц, BYN','fb-s','text',x.rate_amount==null?'':num(x.rate_amount,2).replace(/\s/g,'').replace(',','.'),'inputmode="decimal"')+
-      select('Применить с месяца','fb-from',state.period,months.filter(m=>m>=String(x.start_month).slice(0,7)).map(k=>[k,monthTitle(k)]))+
-      `<div class="fb-em-muted">История ставок: ${(x.hist||[]).map(h=>esc(h.from)+' — '+money(h.amount)).join(' · ')||'нет записей'}</div>`:'');
-    const overlay=dlg('Изменить статью','Периодичность и сумма меняются с выбранного месяца. Прошлые и подтверждённые оплаты сохраняются.',html,'Сохранить',async f=>{
-      const name=f.querySelector('#fb-n').value.trim(),legal=f.querySelector('#fb-e').value,day=f.querySelector('#fb-d').value;
-      const category=f.querySelector('#fb-cat-edit').value.trim();
-      if(fkArchiveConflict('article',name,x.name)||fkArchiveConflict('category',category,x.category)){toast('Это значение удалено из справочника. Восстановите его или выберите другое.',true);return false;}
-      if(!name||!legal||!category||category.length>80||!(+day>=1&&+day<=31)){toast('Укажите название, категорию, юрлицо и день оплаты',true);return false;}
-      const item={id:x.id,name,day,kind:x.kind,category,legal_entity:legal,unit:f.querySelector('#fb-u').value,frequency:f.querySelector('#fb-frequency').value,frequency_from:f.querySelector('#fb-frequency-from').value};
-      if(x.kind==='fixed'){const amount=value(f.querySelector('#fb-s').value);if(!goodAmount(amount)){toast('Введите корректную сумму',true);return false;}
-        // Do not append a rate revision if only name/day/legal was updated.
-        const from=f.querySelector('#fb-from').value;if(n(x.rate_amount)!==Number(amount)){
-          item.amount=amount;item.from=from;
-        }
-      }
-      await saveAction('edit',item);toast('Изменения сохранены');
-    });
-    if(isOwner){const actions=overlay.querySelector('.fb-em-modal-actions');const remove=document.createElement('button');remove.type='button';remove.className='fb-action fb-en-danger';remove.textContent='Удалить';actions.prepend(remove);remove.onclick=()=>{closeModal(overlay);deleteArticle(x);};}
+  let frFlash=null;
+  function newArticle(){frExpenseForm(null);}
+  function editArticle(x){frExpenseForm(x);}
+  function frExpenseForm(x){
+    if(!isOwner)return;
+    const origin=document.activeElement,period=state.period,editing=!!x,one=x?.fr_kind==='oneoff',requestId=crypto.randomUUID();
+    const initial={kind:one?'oneoff':'recurring',amountType:x?.kind==='var'?'var':'fixed',frequency:x?.frequency||'monthly',status:x?.fr_status||'planned',accrual:x?.fr_accrual||'month'};
+    const mode={...initial};
+    const recipients=Array.isArray(state.bill?.recipients)?state.bill.recipients:[];
+    const payers=Array.isArray(state.bill?.payers)?state.bill.payers:[];
+    const legalChoices=[['','Выберите юрлицо'],...payers.map(p=>[String(p.id),String(p.name)])];
+    if(x?.legal_entity&&!legalChoices.some(p=>p[0]===x.legal_entity))legalChoices.push([x.legal_entity,E[x.legal_entity]||x.legal_entity]);
+    const seg=(key,label,choices,locked=false)=>`<div class="fr-label">${esc(label)}<div class="fr-seg" role="group" aria-label="${esc(label)}">${choices.map(([v,t])=>`<button type="button" data-fr-key="${key}" data-fr-value="${v}" aria-pressed="${mode[key]===v}" ${locked?'disabled':''}>${esc(t)}</button>`).join('')}</div></div>`;
+    const inp=(id,label,val='',attrs='')=>`<label class="fr-label" for="${id}">${esc(label)}<input id="${id}" value="${esc(String(val??''))}" ${attrs}></label>`;
+    const amt=(id,label,val)=>`<label class="fr-label" for="${id}">${esc(label)}<span class="fr-amt"><input id="${id}" inputmode="decimal" value="${esc(String(val??''))}" placeholder="0,00"><span>BYN</span></span></label>`;
+    const sel=(id,label,val,options)=>`<label class="fr-label" for="${id}">${esc(label)}<select id="${id}">${opts(options,val)}</select></label>`;
+    const list=(id,items)=>`<datalist id="${id}">${[...new Set(items.filter(Boolean))].map(v=>`<option value="${esc(v)}"></option>`).join('')}</datalist>`;
+    const futureDate=period===monthToday()?curDate():period+'-01';
+    const ov=modal(`<form class="fr-form" id="fr-form" lang="ru" novalidate autocomplete="off" aria-labelledby="fr-title"><header class="fr-head"><h3 id="fr-title">${editing?'Изменить расход':'Новый расход'}</h3><button type="button" class="fb-action" id="fr-close" aria-label="Закрыть">×</button></header><div class="fr-scroll">
+      ${seg('kind','Вид расхода',[['recurring','Регулярный платёж'],['oneoff','Разовый платёж']],editing)}<p class="fr-hint" id="fr-kind-hint"></p>
+      <section class="fr-section"><h4>Что и кому</h4><div class="fr-grid">${inp('fr-name','Название *',x?.name,'maxlength="160" list="fr-titles"')}${inp('fr-cat','Категория *',x?.category,'maxlength="80" list="fr-cats"')}</div>${list('fr-titles',fiDict('article',state.review).map(a=>a.name))}${list('fr-cats',catChoices())}
+      <div class="fr-grid fr-recipient">${sel('fr-rt','Тип получателя',x?.fr_recipient_type||'legal',[['legal','Юрлицо'],['shop','Магазин'],['person','Физлицо'],['other','Другое']])}${inp('fr-rn','Получатель',x?.fr_recipient_name,'maxlength="200" list="fr-recips" placeholder="Кому платим"')}</div>${list('fr-recips',recipients.map(r=>r.name))}<div class="fr-chips">${recipients.slice(0,5).map((r,i)=>`<button type="button" class="fb-chip" data-fr-rec="${i}">${esc(r.name)}</button>`).join('')}</div></section>
+      <section class="fr-section"><h4>Сумма и срок</h4><div id="fr-recurring"><div class="fr-grid">${seg('amountType','Тип суммы',[['fixed','Постоянная'],['var','По расчёту']],editing)}${seg('frequency','Периодичность',[['monthly','Месяц'],['quarterly','Квартал'],['yearly','Год']])}</div><div class="fr-grid"><div id="fr-fixed">${amt('fr-fixed-amount','Сумма платежа *',x?.rate_amount)}</div>${inp('fr-day','Платить, числа',x?.due_day||5,'type="number" min="1" max="31" step="1"')}<div id="fr-start-wrap">${inp('fr-start',editing?'Периодичность с месяца':'Первый платёж',period,'type="month"')}</div>${editing?`<div id="fr-rate-wrap">${inp('fr-rate-from','Сумма с месяца',period,'type="month"')}</div>`:''}</div><p class="fr-hint" id="fr-variable-hint">Сумму внесёте после расчёта. Статья получит статус «Внести сумму».</p><div class="fr-months" id="fr-months" aria-label="Месяцы платежей"></div>${editing&&x?.hist?.length?`<p class="fr-hint">История ставок: ${x.hist.map(h=>esc(h.from)+' — '+money(h.amount)).join(' · ')}</p>`:''}</div>
+      <div id="fr-oneoff"><div class="fr-grid">${inp('fr-date','Дата платежа *',x?.fr_payment_date||futureDate,'type="date"')}${amt('fr-amount','Сумма *',x?.fr_amount)}</div>${seg('status','Статус',[['paid','Оплачено'],['planned','Ждёт']])}${seg('accrual','Как учесть в прибыли',[['month','В месяц платежа'],['spread','Равномерно на несколько месяцев']])}<div id="fr-spread" class="fr-grid">${inp('fr-count','На сколько месяцев',x?.fr_spread_months>1?x.fr_spread_months:12,'type="number" min="2" max="60" step="1"')}<p class="fr-hint" id="fr-spread-hint"></p></div></div></section>
+      <section class="fr-section"><h4>Учёт</h4><div class="fr-grid">${sel('fr-legal','Плательщик (юрлицо) *',x?.legal_entity||'',legalChoices)}${sel('fr-unit','Филиал',x?.unit||'',unitOpts)}</div><button type="button" class="fb-em-link" id="fr-add-comment" ${x?.fr_comment?'hidden':''}>+ Добавить комментарий</button><label class="fr-label" id="fr-comment-wrap" ${x?.fr_comment?'':'hidden'}>Комментарий<textarea id="fr-comment" maxlength="500" rows="2">${esc(x?.fr_comment||'')}</textarea></label></section>
+      <p class="fr-error" id="fr-error" role="alert" hidden></p></div>
+      <footer class="fr-footer"><div class="fr-summary"><strong id="fr-sum">—</strong><small id="fr-sum-note"></small></div><div class="fr-buttons"><button type="button" class="fb-action" id="fr-cancel">Отмена</button><button type="submit" class="fb-action primary" id="fr-save">${editing?'Сохранить':'Добавить'}</button></div><div class="fr-discard" id="fr-discard" hidden><b>Закрыть без сохранения?</b><div class="fr-buttons"><button type="button" class="fb-action" id="fr-stay">Продолжить</button><button type="button" class="fb-action" id="fr-discard-yes">Не сохранять</button></div></div></footer></form>`);
+    ov.classList.add('fr-overlay');const modalBox=ov.querySelector('.modal');modalBox.setAttribute('role','dialog');modalBox.setAttribute('aria-modal','true');modalBox.setAttribute('aria-labelledby','fr-title');
+    const f=ov.querySelector('form'),q=id=>f.querySelector('#'+id),v=id=>q(id)?.value??'', show=(id,on)=>q(id).hidden=!on;
+    const cleanAmount=s=>String(s).trim().replace(/[\s\u00a0\u202f]/g,'').replace(',','.');
+    const validAmount=a=>goodAmount(a)&&Number(a)>0;
+    const monthOK=m=>/^20\d\d-(0[1-9]|1[0-2])$/.test(m);
+    const monthAdd=(m,i)=>{if(!monthOK(m))return '';const [y,z]=m.split('-').map(Number);return new Date(Date.UTC(y,z-1+i,1)).toISOString().slice(0,7);};
+    const fingerprint=()=>JSON.stringify([mode,...Array.from(f.querySelectorAll('input,select,textarea')).map(e=>e.value)]);
+    const first=fingerprint();let saving=false;
+    const close=()=>{closeModal(ov);if(origin?.isConnected)origin.focus({preventScroll:true});};
+    const tryClose=()=>{if(saving)return;if(fingerprint()===first)close();else{show('fr-discard',true);q('fr-stay').focus();}};
+    ov.addEventListener('click',e=>{if(e.target===ov){e.stopImmediatePropagation();tryClose();}},true);
+    f.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();tryClose();}if(e.key==='Tab'){const els=[...f.querySelectorAll('button,input,select,textarea')].filter(el=>!el.disabled&&el.getClientRects().length);if(e.shiftKey&&document.activeElement===els[0]){e.preventDefault();els.at(-1)?.focus();}else if(!e.shiftKey&&document.activeElement===els.at(-1)){e.preventDefault();els[0]?.focus();}}});
+    q('fr-close').onclick=q('fr-cancel').onclick=tryClose;q('fr-discard-yes').onclick=close;q('fr-stay').onclick=()=>{show('fr-discard',false);q('fr-name').focus();};
+    q('fr-add-comment').onclick=()=>{show('fr-comment-wrap',true);show('fr-add-comment',false);q('fr-comment').focus();};
+    function draw(){const on=mode.kind==='oneoff',fixed=mode.amountType==='fixed',spread=mode.accrual==='spread';
+      f.querySelectorAll('[data-fr-key]').forEach(b=>b.setAttribute('aria-pressed',String(mode[b.dataset.frKey]===b.dataset.frValue)));
+      show('fr-recurring',!on);show('fr-oneoff',on);show('fr-fixed',fixed);show('fr-variable-hint',!fixed);show('fr-start-wrap',editing||mode.frequency!=='monthly');if(editing)show('fr-rate-wrap',fixed);show('fr-spread',spread);
+      q('fr-rn').setAttribute('aria-required',String(on));q('fr-rn').closest('label').firstChild.nodeValue=on?'Получатель *':'Получатель';q('fr-kind-hint').textContent=on?'Один платёж на выбранную дату. Начисление и факт оплаты учитываются отдельно.':'Повторяется каждый месяц, квартал или год. Сумма переносится по действующим правилам.';
+      const amount=cleanAmount(v(on?'fr-amount':'fr-fixed-amount')),count=Number(v('fr-count')),start=editing||mode.frequency!=='monthly'?v('fr-start'):period;
+      const step=mode.frequency==='monthly'?1:mode.frequency==='quarterly'?3:12;
+      q('fr-months').innerHTML=Array.from({length:12},(_,i)=>{const k=monthAdd(start,i);return `<span class="${i%step===0?'on':''}">${esc(k?monthTitle(k).split(' ')[0].slice(0,3):'—')}<small>${esc(k.slice(2,4))}</small></span>`;}).join('');
+      q('fr-sum').textContent=!on&&!fixed?'Сумма по расчёту':validAmount(amount)?money(+amount):'—';
+      q('fr-sum-note').textContent=on?'Разово · '+(v('fr-date')?new Date(v('fr-date')+'T12:00:00Z').toLocaleDateString('ru-RU',{day:'numeric',month:'short',timeZone:'UTC'}):'дата не выбрана')+(spread?' · '+count+' мес.':''):(step===1?'Каждый месяц':step===3?'Раз в квартал':'Раз в год')+' · '+v('fr-day')+'-го числа';
+      q('fr-spread-hint').textContent=validAmount(amount)&&count>=2&&count<=60?'≈ '+money(+amount/count)+' в месяц. Остаток — в последнем месяце.':'';
+    }
+    f.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.frKey){mode[b.dataset.frKey]=b.dataset.frValue;draw();}if(b.dataset.frRec!=null){const r=recipients[+b.dataset.frRec];q('fr-rn').value=r.name;q('fr-rt').value=r.type||'other';}});
+    f.addEventListener('input',e=>{e.target.removeAttribute('aria-invalid');draw();});f.addEventListener('change',draw);
+    q('fr-name').addEventListener('change',()=>{const a=fiDict('article',state.review).find(a=>a.name===v('fr-name'));if(a?.category&&!v('fr-cat'))q('fr-cat').value=a.category;});
+    q('fr-rn').addEventListener('change',()=>{const r=recipients.find(r=>r.name===v('fr-rn'));if(r)q('fr-rt').value=r.type||'other';});
+    f.onsubmit=async e=>{e.preventDefault();if(saving)return;const bad=[];const chk=(id,ok)=>{if(!ok){q(id).setAttribute('aria-invalid','true');bad.push(q(id));}};f.querySelectorAll('[aria-invalid]').forEach(a=>a.removeAttribute('aria-invalid'));const on=mode.kind==='oneoff',name=v('fr-name').trim(),category=v('fr-cat').trim(),amount=cleanAmount(v(on?'fr-amount':'fr-fixed-amount')),count=Number(v('fr-count')),day=Number(v('fr-day')),start=editing||mode.frequency!=='monthly'?v('fr-start'):period;
+      chk('fr-name',!!name&&name.length<=160&&!fkArchiveConflict('article',name,x?.name));chk('fr-cat',!!category&&category.length<=80&&!fkArchiveConflict('category',category,x?.category));chk('fr-rn',(!on||!!v('fr-rn').trim())&&v('fr-rn').length<=200);
+      if(on){chk('fr-date',/^20\d\d-\d\d-\d\d$/.test(v('fr-date'))&&(mode.status!=='paid'||v('fr-date')<=curDate()));chk('fr-amount',validAmount(amount));if(mode.accrual==='spread')chk('fr-count',Number.isInteger(count)&&count>=2&&count<=60);}
+      else{if(mode.amountType==='fixed')chk('fr-fixed-amount',validAmount(amount));chk('fr-day',Number.isInteger(day)&&day>=1&&day<=31);if(editing||mode.frequency!=='monthly')chk('fr-start',monthOK(start)&&(!editing||start>=String(x.start_month).slice(0,7)));if(editing&&mode.amountType==='fixed')chk('fr-rate-from',monthOK(v('fr-rate-from'))&&v('fr-rate-from')>=String(x.start_month).slice(0,7));}
+      chk('fr-legal',legalChoices.some(p=>p[0]===v('fr-legal')&&p[0]));
+      const err=t=>{q('fr-error').textContent=t;show('fr-error',true);};if(bad.length){err('Проверьте выделенные поля. Для оплаченного расхода дата не может быть в будущем.');bad[0].focus();return;}
+      const item={request_id:requestId,id:x?.id,fr_kind:mode.kind,name,category,recipient_type:v('fr-rt'),recipient_name:v('fr-rn').trim(),comment:v('fr-comment').trim(),legal_entity:v('fr-legal'),unit:v('fr-unit'),kind:mode.amountType,day,frequency:mode.frequency,period:start,frequency_from:start};
+      if(on)Object.assign(item,{amount,payment_date:v('fr-date'),status:mode.status,accrual:mode.accrual,spread_months:count});else if(mode.amountType==='fixed'&&(!editing||Number(amount)!==n(x.rate_amount))){item.amount=amount;if(editing)item.from=v('fr-rate-from');}
+      saving=true;q('fr-save').disabled=true;q('fr-cancel').disabled=true;q('fr-close').disabled=true;show('fr-error',false);
+      try{const result=await rpc('app_balance_fr_write',{p_token:TOKEN,p_action:editing?'edit':'add',p_item:item});frFlash=String(result.id);close();const dest=on?item.payment_date.slice(0,7):editing?period:start;if(months.includes(dest)){state.period=dest;state.dateStart=state.dateEnd=null;state.dateAwaitEnd=false;state.dateOpen=false;}expView.chip='all';expView.query=expView.category=expView.unit=expView.legal=expView.kind='';expView.day=null;expView.collapse={paid:false};expView.expanded={};expView.selected.clear();await load();const row=Array.from(shell.querySelectorAll('[data-fr-row]')).find(a=>a.dataset.frRow===frFlash);row?.scrollIntoView({block:'nearest'});setTimeout(()=>{row?.classList.remove('fr-flash');frFlash=null;},1700);toast(editing?'Изменения сохранены':'Добавлено');}
+      catch(e){err(({fr_history_protected:'Сначала восстановите исключённые месяцы или проверьте историю банковской сверки.',fr_kind_change_not_allowed:'Тип существующего расхода изменить нельзя.',fr_invalid_oneoff:'Проверьте дату, сумму и срок распределения.',fr_invalid_fields:'Проверьте получателя, плательщика и название.'})[e.message]||String(e.message||e));q('fr-error').scrollIntoView({block:'nearest'});}
+      finally{saving=false;q('fr-save').disabled=false;q('fr-cancel').disabled=false;q('fr-close').disabled=false;}
+    };draw();q('fr-name').focus();
   }
   function deleteArticle(x){if(!isOwner)return;const period=state.period,linked=fiLinkedArticle(x.id);
     const choices=linked?[['all','Удалить утверждённую разовую операцию']]:[['month','Только за '+monthTitle(period)],['future','С '+monthTitle(period)+' и на будущее'],['all','Полностью, за все месяцы']];
     const html=`<div class="fk-delete-details"><b>${esc(x.name)}</b><span>${money(x.amount)} · ${esc(monthTitle(period))}</span></div>${select('Период удаления','fk-delete-scope',choices[0][0],choices)}<label class="fb-em-check"><input type="checkbox" id="fk-delete-confirm" required> Подтверждаю удаление расхода и связанных отметок оплаты в выбранном периоде.</label>`;
     dlg('Удалить расход','Расход и оплаты в выбранном периоде перестанут влиять на Баланс. Связанные банковские строки вернутся на проверку. История других статей не изменится.',html,'Удалить',async form=>{await rpc('app_balance_fk_delete',{p_token:TOKEN,p_id:x.id,p_period:period,p_scope:form.querySelector('#fk-delete-scope').value});expView.selected.delete(String(x.id));toast('Расход удалён из выбранного периода');});
   }
-  function payArticle(x,period){const amount=x.amount==null?'':num(x.amount,2).replace(/\s/g,'').replace(',','.');
+  function payArticle(x,period){const amount=x.amount==null?'':num(x.fr_kind==='oneoff'?x.fr_amount:x.amount,2).replace(/\s/g,'').replace(',','.');
     const html=field('Фактическая сумма, BYN','fb-amount','text',amount,'required inputmode="decimal"')+
-      field('Дата оплаты','fb-date','date',curDate(),'required');
+      field('Дата оплаты','fb-date','date',x.fr_kind==='oneoff'?x.fr_payment_date:curDate(),'required');
     dlg('Подтвердить оплату',`${x.name} · ${monthTitle(period)}. Фактическая выплата будет зафиксирована отдельно от начисления.`,html,'Подтвердить',async f=>{
       const a=value(f.querySelector('#fb-amount').value),date=f.querySelector('#fb-date').value;
       if(!goodAmount(a)||!/^\d{4}-\d{2}-\d{2}$/.test(date)){toast('Введите сумму и дату оплаты',true);return false;}
-      await saveAction('pay',{id:x.id,period,amount:a,date});toast('Оплата подтверждена');
+      if(x.fr_kind==='oneoff'&&(Number(a)!==n(x.fr_amount)||date.slice(0,7)!==period||date>curDate())){toast('Для разового расхода подтвердите полную сумму и дату в месяце платежа. Другой месяц укажите через «Изменить».',true);return false;}
+      if(x.fr_kind==='oneoff')await rpc('app_balance_fr_write',{p_token:TOKEN,p_action:'pay',p_item:{id:x.id,period,amount:a,date}});else await saveAction('pay',{id:x.id,period,amount:a,date});toast('Оплата подтверждена');
     });
   }
   function amountArticle(x,period){const html=field('Сумма по расчёту, BYN','fb-amount','text',x.amount??'','required inputmode="decimal"')+
@@ -7445,7 +7486,7 @@ async function renderBalance(body){
     <div class="fb-eu-review" id="fb-eu-review"></div>
     </div>`;}
   async function euRead(){
-    const info=await rpc('app_balance_eu_read',{p_token:TOKEN,p_limit:1500});
+    const info=await rpc('app_balance_fr_bank_read',{p_token:TOKEN,p_limit:1500});
     bankState.rows=Array.isArray(info.rows)?info.rows:[];
     bankState.articles=Array.isArray(info.articles)?info.articles:[];
     bankState.counts=info.counts||{};
@@ -7591,7 +7632,7 @@ async function renderBalance(body){
 
   function undoArticle(x,period){dlg('Отменить оплату',`Подтверждение оплаты «${x.name}» за ${monthTitle(period)} будет снято. Статья снова ожидает оплаты.`,
     `<div class="fb-em-muted" style="padding:12px 0">Начисление и история ставок сохранятся.</div>`,'Отменить оплату',async()=>{
-      await saveAction('undo',{id:x.id,period});toast('Подтверждение оплаты отменено');
+      if(x.fr_kind==='oneoff')await rpc('app_balance_fr_write',{p_token:TOKEN,p_action:'undo',p_item:{id:x.id,period}});else await saveAction('undo',{id:x.id,period});toast('Подтверждение оплаты отменено');
     });
   }
   /* Delegated events survive table re-render; no database writes for UI-only filters. */
@@ -7621,7 +7662,7 @@ async function renderBalance(body){
       else requestAnimationFrame(()=>el('fb-en-expenses')?.querySelector('.fb-m-filters-trigger')?.focus());return;}
     if(Object.prototype.hasOwnProperty.call(d,'euImport')){if(isOwner)void openBankImport();return;}
     if(Object.prototype.hasOwnProperty.call(d,'fkDictionary')){if(isOwner)void fkOpenDictionary();return;}
-    if(d.enMobileAdd){if(isOwner)newArticle();return;}
+    if(Object.prototype.hasOwnProperty.call(d,'enMobileAdd')){if(isOwner)newArticle();return;}
     if(d.enChip){v.chip=d.enChip;v.collapse={};rerenderExpenseList();return;}
     if(d.enDay){const day=Number(d.enDay);v.day=v.day===day?null:day;v.collapse={};rerenderExpenseList();return;}
     if(d.enToggle){v.collapse[d.enToggle]=expOpened({id:d.enToggle});rerenderExpenseList();return;}
@@ -7636,7 +7677,7 @@ async function renderBalance(body){
     if(d.em){const cmd=d.em;
       if(cmd==='salary'){document.querySelector('#fadSidebarNav [data-tab="salaries"]')?.click();return;}
       if(cmd==='discover'){if(isOwner)void discoverImpulseCodes();return;}
-      const id=d.id,period=d.month||state.period,article=rows().find(x=>x.id===id);
+      const id=d.id,period=d.month||state.period;let article=rows().find(x=>x.id===id);if(cmd==='pay'&&(!article||period!==state.period)){const due=state.bill?.actions?.find(x=>x.id===id&&x.period===period&&x.fr_kind==='oneoff');if(due)article={...due,fr_amount:due.amount,fr_payment_date:due.due_date};}
       if(!isOwner)return;
       if(!article){toast('Статья не найдена · обновите данные',true);return;}
       if(cmd==='delete'){deleteArticle(article);return;}
