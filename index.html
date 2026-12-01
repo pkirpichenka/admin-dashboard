@@ -5135,7 +5135,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '01.12.2026-gf-r3'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
+const APP_VERSION = '01.12.2026-gf-r4'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
 const APP_UPDATE_INTERVAL_MS = 5*60*1000;
@@ -14058,15 +14058,15 @@ function equipGrid(roster,n,today){
 function equipDrawGraph(el,host){
  const roster=equipMonthRoster(),n=schDaysIn(SCH.y,SCH.m),today=equipToday(),thisMonth=monthKey(SCH.y,SCH.m)===today.slice(0,7),
  current=equipTask(today),rate=equipRate();
- host.innerHTML=`<div class="dl-section"><div class="dl-flex-head do-graph-head"><div><b>График · Обслуживание оборудования</b><p class="eq-hint">${equipOwner()?'Нажмите на день сотрудника: назначено → выполнено → снято. Изменения сохраняются сразу.':'Просмотр всего графика. Изменения доступны только при включённом праве «Управлять графиком и ставкой» в разделе «Роли».'}</p></div>
+ host.innerHTML=`<div class="dl-section"><div class="dl-flex-head do-graph-head"><div><b>График · Обслуживание оборудования</b><p class="eq-hint">${equipOwner()?'Нажмите на день сотрудника: назначено → выполнено → снято. Изменения сохраняются сразу.':'График на весь месяц · только просмотр. Отметить можно только своё сегодняшнее задание.'}</p></div>
  <div class="dl-actions"><span class="do-rate">Ставка: <b>${equipPrice(rate)}</b> за выполненное</span>${equipOwner()?'<button type="button" class="btn btn-sm" data-do-auto>Заполнить по очереди</button><button type="button" class="btn btn-sm" data-do-clear>Снять будущие</button>':''}</div></div>
  <div class="dl-legend"><span><i class="dl-leg-shift"></i>смена</span><span><i class="dl-leg-assign"></i>назначено</span><span><i class="dl-leg-done"></i>выполнено</span><span><i class="dl-leg-late"></i>не отмечено</span><span><i class="dl-leg-free"></i>нет смены</span></div>
  <div class="dl-scroll" id="doGrid">${equipGrid(roster,n,today)}</div>
- <div class="do-status" id="doStatus" role="status">${escapeHtml(EQUIPMENT_STATUS||(equipOwner()?'Выберите ячейку в графике. Выполненное задание нельзя передать другому сотруднику.':'Режим просмотра: назначения и выплаты доступны без изменения данных.'))}</div></div>
+ <div class="do-status" id="doStatus" role="status">${escapeHtml(EQUIPMENT_STATUS||(equipOwner()?'Выберите ячейку в графике. Выполненное задание нельзя передать другому сотруднику.':'Только просмотр. Для отметки своего задания используйте блок «Сегодня».'))}</div></div>
  <div class="do-below"><div class="dl-section"><div class="dl-flex-head"><b>Кто выполняет</b>${equipOwner()?'<button type="button" class="btn btn-sm" data-do-add>+ Добавить сотрудника</button>':''}</div><div class="dl-chips">${roster.map(p=>`<span class="dl-chip"><b>${escapeHtml(fadPersonName(p.login,p.name,true))}</b><small>${equipIsOwnerPerson(p.login)?'Руководитель · без доплаты':p.manual?'Добавлен вручную':'Машерова · по смене'}</small>${p.manual&&equipOwner()?`<button type="button" data-do-remove="${escapeHtml(p.login)}" aria-label="Убрать ${escapeHtml(p.name)}">×</button>`:''}</span>`).join('')||'<span class="eq-hint">Нет сотрудников в графике.</span>'}</div></div>
- <div class="dl-section"><b>Сегодня · ${new Date(today+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',timeZone:'Europe/Minsk'})}</b>${thisMonth?`<div class="dl-today-row"><span><b>Обслуживание оборудования</b><small>${current?equipShort(current.login):'Исполнителя назначает руководитель'}</small></span><span class="dl-status ${current?.done?'done':current?'assigned':'missing'}">${current?.done?'✓ Выполнено':current?'Назначено':'Нет исполнителя'}</span>${current&&!current.done&&(equipOwner()||current.login===session.login)?`<button type="button" class="btn btn-sm" data-do-complete ${rate<=0?'disabled title="Сначала установите ставку"':''}>Выполнено</button>`:''}</div>`:'<p class="eq-hint">Для текущих назначений откройте этот месяц.</p>'}</div></div>
+ <div class="dl-section"><b>Сегодня · ${new Date(today+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',timeZone:'Europe/Minsk'})}</b>${thisMonth?`<div class="dl-today-row"><span><b>Обслуживание оборудования</b><small>${current?equipShort(current.login):'Исполнителя назначает руководитель'}</small></span><span class="dl-status ${current?.done?'done':current?'assigned':'missing'}">${current?.done?'✓ Выполнено':current?.missed?'Пропуск':current?'Назначено':'Нет исполнителя'}</span>${current&&!current.done&&(equipOwner()||current.login===session.login)?`<button type="button" class="btn btn-sm" data-do-complete ${rate<=0?'disabled title="Сначала установите ставку"':''}>Выполнено</button>${!equipOwner()&&!current.missed?'<button type="button" class="btn btn-sm" data-do-self-missed>Пропуск</button>':''}`:''}</div>`:'<p class="eq-hint">Для текущих назначений откройте этот месяц.</p>'}</div></div>
  <div class="dl-section dl-rules"><b>Правила графика</b><p>Одно задание и один исполнитель на день. Назначает руководитель или сотрудник с правом управления. Администратору — только на смену Машерова; добавленному вручную — любой день. Исполнитель отмечает только своё сегодняшнее задание, управляющий может отметить прошедший день. Будущую дату выполнить нельзя. При ставке 0 отметка заблокирована. Руководителю доплата не начисляется. Ставка сохраняется при выполнении, прежние начисления не пересчитываются.</p></div>`;
- host.querySelectorAll('[data-eq-day]').forEach(b=>b.onclick=()=>void equipQuickClick(el,b.dataset.eqDay,b.dataset.eqLogin));
+ if(equipOwner())host.querySelectorAll('[data-eq-day]').forEach(b=>b.onclick=()=>void equipQuickClick(el,b.dataset.eqDay,b.dataset.eqLogin));
  if(equipOwner()&&EQUIPMENT_PICK){const x=equipTask(EQUIPMENT_PICK.date);if(x?.login===EQUIPMENT_PICK.login&&!x.done){
    const skip=document.createElement('button');skip.type='button';skip.className='btn btn-sm';skip.textContent='Пропуск · '+EQUIPMENT_PICK.date;
    skip.onclick=()=>void equipSetMissed(el,EQUIPMENT_PICK.date);host.querySelector('#doStatus')?.append(' ',skip);
@@ -14076,6 +14076,7 @@ function equipDrawGraph(el,host){
  const add=host.querySelector('[data-do-add]');if(add)add.onclick=()=>equipAddModal(el,roster);
  host.querySelectorAll('[data-do-remove]').forEach(b=>b.onclick=()=>equipParticipant(el,b.dataset.doRemove,false));
  const complete=host.querySelector('[data-do-complete]');if(complete)complete.onclick=()=>void equipComplete(el,today);
+ host.querySelector('[data-do-self-missed]')?.addEventListener('click',()=>void equipSetMissed(el,today));
  if(EQUIPMENT_PICK){host.querySelector('[data-eq-day].chosen')?.scrollIntoView({block:'nearest',inline:'nearest'});}
 }
 /* Mobile coffee view is only an alternative renderer over the same RPC operations. */
@@ -14092,24 +14093,26 @@ function equipDrawManagerMobile(el,host){
  const strip=weekDays.map(d=>{const date=schIso(SCH.y,SCH.m,d),w=(new Date(date+'T12:00:00Z').getUTCDay()+6)%7,t=equipTask(date);
   const tone=t?.done?'done':t?.missed?'missed':t?'assigned':'none';
   return `<button type="button" class="eq-m-day ${selected===date?'on':''}" data-eq-m-date="${date}" aria-pressed="${selected===date}"><span>${shortDow[w]}</span><b>${d}</b><i class="${tone}" aria-hidden="true"></i></button>`;}).join('');
- const employee=roster.map(p=>{const chosen=task?.login===p.login,allowed=equipCanAssign(p.login,selected),owner=equipIsOwnerPerson(p.login),canChange=equipOwner()&&(allowed||chosen),canComplete=chosen&&!task.done&&(equipOwner()||task.login===session?.login);
+ const employee=roster.map(p=>{const chosen=task?.login===p.login,allowed=equipCanAssign(p.login,selected),owner=equipIsOwnerPerson(p.login),canChange=equipOwner()&&(allowed||chosen),canComplete=chosen&&!task.done&&selected===today&&task.login===session?.login;
   const status=chosen?(task.done?'✓ Выполнено':task.missed?'Пропуск':'Назначено'):allowed?'Свободен':'Нет смены';
-  const action=canChange?`<button type="button" class="eq-m-person-action${chosen&&!task.done?' primary':''}" data-eq-m-action="${escapeHtml(p.login)}">${chosen?(task.done?'Снять':'Выполнено'):'Назначить'}</button>${chosen&&!task.done?`<button type="button" class="eq-m-person-action" data-eq-m-skip="${escapeHtml(p.login)}">Пропуск</button>`:''}`:chosen&&!task.done&&p.login===session?.login?`<button type="button" class="eq-m-person-action" data-eq-m-skip="${escapeHtml(p.login)}">Пропуск</button>`:'';
+  const action=canChange?`<button type="button" class="eq-m-person-action${chosen&&!task.done?' primary':''}" data-eq-m-action="${escapeHtml(p.login)}">${chosen?(task.done?'Снять':'Выполнено'):'Назначить'}</button>${chosen&&!task.done?`<button type="button" class="eq-m-person-action" data-eq-m-skip="${escapeHtml(p.login)}">Пропуск</button>`:''}`:canComplete?`<button type="button" class="eq-m-person-action primary" data-eq-m-complete ${rate<=0?'disabled title="Руководитель должен задать ставку"':''}>Выполнено</button>${!task.missed?`<button type="button" class="eq-m-person-action" data-eq-m-skip="${escapeHtml(p.login)}">Пропуск</button>`:''}`:'';
   const initial=escapeHtml((p.name||'С').split(' ').map(v=>v[0]||'').slice(0,2).join('').toUpperCase());
   return `<article class="eq-m-person"><span class="eq-m-avatar">${initial}</span><div class="eq-m-name"><b>${escapeHtml(p.name)}</b><span>${status}${owner?' · руководитель, без доплаты':''}</span></div>${action}</article>`;}).join('');
  const dates=weekDays.map(d=>schIso(SCH.y,SCH.m,d));
  const heads=dates.map(date=>`<span class="${date===today?'today':''}">${Number(date.slice(8))}</span>`).join('');
  const matRows=roster.map(p=>`<div class="eq-m-matrix-row"><span title="${escapeHtml(p.name)}">${escapeHtml(fadPersonName(p.login,p.name,true))}</span>${dates.map(date=>{const t=equipTask(date),own=t?.login===p.login,shift=equipCanAssign(p.login,date),tone=own?(t.done?'done':t.missed?'late':date<today?'late':'assigned'):shift?'shift':'none';return `<button type="button" class="${tone} ${date===today?'today':''}" data-eq-m-date="${date}" data-eq-m-login="${escapeHtml(p.login)}" aria-label="${escapeHtml(p.name)} · ${date} · ${own?(t.done?'выполнено':t.missed?'пропуск':'назначено'):'без назначения'}">${own?(t.done?'✓':t.missed?'×':'·'):''}</button>`;}).join('')}</div>`).join('');
  host.innerHTML=`<section class="eq-m-manager"><div class="eq-m-rate">График обслуживания · ставка <b>${equipPrice(rate)}</b> за выполненное</div>
-   <section class="eq-m-surface"><b>Выберите день</b><div class="eq-m-week">${strip}</div></section>
+   <section class="eq-m-surface"><div class="eq-m-day-heading"><b>Выберите день</b><div style="display:flex;gap:6px"><button type="button" class="btn btn-sm" data-eq-m-week="-1" aria-label="Предыдущая неделя" ${weekDays[0]===1?'disabled':''}>‹</button><button type="button" class="btn btn-sm" data-eq-m-week="1" aria-label="Следующая неделя" ${weekDays[weekDays.length-1]===monthDays?'disabled':''}>›</button></div></div><div class="eq-m-week">${strip}</div></section>
    <section class="eq-m-surface"><div class="eq-m-day-heading"><b>${new Date(selected+'T12:00:00Z').toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'})}</b>${selected===today?'<span>Сегодня</span>':''}</div>
-   <div class="eq-m-people">${employee||'<p>Нет исполнителей на этот месяц.</p>'}</div><p class="eq-hint">Выполненное задание нельзя передать другому сотруднику. Изменения сохраняются сразу.</p></section>
+   <div class="eq-m-people">${employee||'<p>Нет исполнителей на этот месяц.</p>'}</div><p class="eq-hint">${equipOwner()?'Выполненное задание нельзя передать другому сотруднику. Изменения сохраняются сразу.':'График только для просмотра. Отметить можно только своё сегодняшнее задание.'}</p></section>
    <section class="eq-m-surface"><b>Неделя · ${weekDays[0]}–${weekDays[weekDays.length-1]} ${MON2[SCH.m].toLowerCase()}</b><div class="eq-m-matrix"><div class="eq-m-matrix-row eq-m-matrix-head"><span>Исполнитель</span>${heads}</div>${matRows}</div><div class="eq-m-key">🟩 выполнено · 🟨 назначено · ⬜ смена</div></section>
    ${equipOwner()?`<section class="eq-m-surface"><b>Автозаполнение</b><div class="eq-m-actions"><button type="button" data-eq-m-auto>Заполнить по очереди</button><button type="button" data-eq-m-clear>Снять будущие</button></div></section>`:''}
    <section class="eq-m-surface"><div class="eq-m-day-heading"><b>Кто выполняет</b>${equipOwner()?'<button type="button" data-eq-m-add>+ Сотрудник</button>':''}</div>${roster.map(p=>`<div class="eq-m-who">${escapeHtml(p.name)}${equipIsOwnerPerson(p.login)?' · без доплаты':''}</div>`).join('')||'<p>Сотрудники ещё не добавлены.</p>'}</section>
    <div class="do-status" role="status">${escapeHtml(EQUIPMENT_STATUS)}</div></section>`;
  host.querySelectorAll('[data-eq-m-date]').forEach(b=>b.onclick=()=>{EQUIPMENT_MOBILE_DAY=b.dataset.eqMDate;
     if(b.dataset.eqMLogin)EQUIPMENT_PICK={date:b.dataset.eqMDate,login:b.dataset.eqMLogin};equipDraw(el);});
+ host.querySelectorAll('[data-eq-m-week]').forEach(b=>b.onclick=()=>{const next=Number(b.dataset.eqMWeek)<0?weekDays[0]-1:weekDays[weekDays.length-1]+1;if(next<1||next>monthDays)return;EQUIPMENT_MOBILE_DAY=schIso(SCH.y,SCH.m,next);equipDraw(el);});
+ host.querySelector('[data-eq-m-complete]')?.addEventListener('click',()=>void equipComplete(el,selected));
  host.querySelectorAll('[data-eq-m-action]').forEach(b=>b.onclick=()=>void equipQuickClick(el,selected,b.dataset.eqMAction));
  host.querySelectorAll('[data-eq-m-skip]').forEach(b=>b.onclick=()=>void equipSetMissed(el,selected));
  host.querySelector('[data-eq-m-auto]')?.addEventListener('click',()=>equipAutofill(el));
@@ -14120,7 +14123,7 @@ function equipActionLabel(action){return ({assign:'назначено',replace:'
 async function equipSetMissed(el,date){
  if(EQUIPMENT_BUSY)return;
  const task=equipTask(date);if(!task||task.done)return;
- if(!equipOwner()&&task.login!==session?.login){toast('Только назначенный исполнитель может отметить пропуск',true);return;}
+ if(!equipOwner()&&(task.login!==session?.login||date!==equipToday())){toast('Можно отметить пропуск только своего сегодняшнего задания',true);return;}
  const m=modal(`<h3>Обслуживание кофе не выполнено?</h3><p>За ${escapeHtml(date)} будет отмечен «Пропуск». Доплата не начисляется.</p><div class="actions"><button class="btn" data-x>Отмена</button><button class="btn btn-primary" data-coffee-miss>Подтвердить пропуск</button></div>`);
  m.querySelector('[data-coffee-miss]').onclick=async()=>{closeModal(m);EQUIPMENT_BUSY=true;
   try{await rpc('app_coffee_ey_mark',{p_token:TOKEN,p_date:date,p_decision:'missed'});toast('Пропуск отмечен');await equipReload(el);}
