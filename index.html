@@ -5135,7 +5135,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '01.12.2026-gc'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
+const APP_VERSION = '01.12.2026-gd'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
 const APP_UPDATE_INTERVAL_MS = 5*60*1000;
@@ -5149,6 +5149,37 @@ const fadFpRequests=new Map();
 const fadFqTrainerResults=new Map();
 let fadFpBootToken=null, fadFpCycle=null, fadFpStatus={text:'Обновить данные',tone:'idle'}, fadFpRpcWrites=0;
 const fadFpMonth=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Minsk',year:'numeric',month:'2-digit'}).format(new Date());
+// GD: separate an explicitly empty current first-day response from successful imports.
+function fadGdFirstDay(month,now=new Date()){
+ const d=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Minsk',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+ return d===month+'-01';
+}
+function fadGdWaiting(job,month,error,stage=''){
+ if(!fadGdFirstDay(month))return '';
+ if(job==='admin'&&error==='impulse_report_has_no_shifts'&&stage==='admin_parse')return 'ImpulseCRM пока вернул отчёт без смен; прежние данные сохранены';
+ if(job==='balance'&&/^provider_import_failed:P0001:balance_gd_no_transactions_yet$/.test(error))return 'В новом месяце пока нет операций; сохранённые данные не изменены';
+ return '';
+}
+// Both salary calendars remain inside their original event delegation tree.
+function fadGdPositionPayrollCalendar(popup){
+ if(!popup||popup.hidden||!popup.isConnected)return;
+ const anchor=popup.parentElement?.querySelector('.payroll-range-trigger');if(!anchor)return;
+ const r=anchor.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=window.innerHeight,pad=8,gap=6;
+ popup.style.maxHeight=Math.max(80,vh-2*pad)+'px';
+ popup.style.left='0px';popup.style.top='0px';
+ const w=popup.getBoundingClientRect().width,h=popup.scrollHeight+2;
+ const below=vh-r.bottom-gap-pad,above=r.top-gap-pad;
+ const down=below>=h||below>=above;
+ const available=Math.max(80,down?below:above);
+ popup.style.maxHeight=Math.min(vh-2*pad,available)+'px';
+ const actual=popup.getBoundingClientRect().height;
+ popup.style.left=Math.max(pad,Math.min(vw-w-pad,r.right-w))+'px';
+ popup.style.top=Math.max(pad,Math.min(vh-actual-pad,down?r.bottom+gap:r.top-gap-actual))+'px';
+}
+function fadGdRepositionPayrollCalendars(e){if(e?.type==='scroll'&&e.target?.closest?.('#payrollRangeCalendar,#adpay-range-calendar'))return;for(const p of document.querySelectorAll('#payrollRangeCalendar:not([hidden]),#adpay-range-calendar:not([hidden])'))fadGdPositionPayrollCalendar(p);}
+window.addEventListener('resize',fadGdRepositionPayrollCalendars);
+window.addEventListener('scroll',fadGdRepositionPayrollCalendars,true);
+
 function fadFpReplyValid(url,p,j){
  if(!j?.ok)return false;
  if(url.endsWith('/fad-bonus-sync'))return j.saved===true&&j.month===p.month;
@@ -5203,7 +5234,7 @@ async function fadFpImport(job,token,month,force){
  for(let attempt=0;attempt<4;attempt++){
    r=await fadFpSyncFetch(url,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+SUPABASE_ANON_KEY},body:JSON.stringify(payload),signal:AbortSignal.timeout(120000)});
    j=await r.json().catch(()=>null);
-   if(!r.ok||!j?.ok)throw Error(String(j?.error||j?.message||'HTTP '+r.status).slice(0,120)+(j?.stage?' · этап: '+String(j.stage).slice(0,60):''));
+   if(!r.ok||!j?.ok){const waiting=fadGdWaiting(job.id,month,String(j?.error||''),String(j?.stage||''));if(waiting)return {waiting};throw Error(String(j?.error||j?.message||'HTTP '+r.status).slice(0,120)+(j?.stage?' · этап: '+String(j.stage).slice(0,60):''));}
    if(job.id!=='trainer'||j.status!=='running'||attempt===3)break;
    if(TOKEN!==token)throw Error('Сессия завершена');
    await new Promise(resolve=>setTimeout(resolve,5000));
@@ -5247,12 +5278,12 @@ async function fadFpRefresh(reason='manual',redraw){
  }
  fadFpSetStatus('Обновляем данные…','busy');
  const work=(async()=>{
-   const errors=[],warnings=[];
+   const errors=[],warnings=[],waiting=[];
    // Import sequentially to avoid simultaneous writes to financial/payroll source tables.
    for(let i=0;i<jobs.length;i++){
      if(!live())return;
      const job=jobs[i];fadFpSetStatus('Impulse · '+(i+1)+'/'+jobs.length,'busy',job.label);
-     try{const notes=await fadFpImport(job,token,job.month||month,reason!=='entry');for(const note of notes)warnings.push(job.label+': '+note);}catch(e){errors.push(job.label+': '+String(e?.message||e).slice(0,150));}
+     try{const notes=await fadFpImport(job,token,job.month||month,reason!=='entry');if(notes?.waiting)waiting.push(job.label+': '+notes.waiting);else for(const note of notes)warnings.push(job.label+': '+note);}catch(e){errors.push(job.label+': '+String(e?.message||e).slice(0,150));}
    }
    if(!live())return;
    fadFpSetStatus('Данные FAD…','busy');
@@ -5268,9 +5299,10 @@ async function fadFpRefresh(reason='manual',redraw){
    if(!deferred&&redraw){try{deferred=(await redraw())===false;}catch(e){errors.push('Экран: '+String(e?.message||e).slice(0,120));}}
    if(!live())return;
    const stamp=new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Minsk',hour:'2-digit',minute:'2-digit'}).format(new Date());
-   if(errors.length){fadFpSetStatus('Частичное обновление','warn',[...errors,...warnings].join(' · ')+(deferred?' · экран не перерисован':''));toast('Не всё обновилось: '+errors.join(' · ').slice(0,220),true);}
+   if(errors.length){fadFpSetStatus('Частичное обновление','warn',[...errors,...warnings,...waiting].join(' · ')+(deferred?' · экран не перерисован':''));toast('Не всё обновилось: '+errors.join(' · ').slice(0,220),true);}
+   else if(waiting.length){fadFpSetStatus('Ожидаем данные CRM','warn',[...waiting,...warnings,...(deferred?['Экран не перерисован: открыта форма']:[])].join(' · '));if(reason!=='entry')toast('Новый месяц: ожидаем первые данные ImpulseCRM. Остальные доступные данные обновлены.');}
    else if(deferred){fadFpSetStatus('Данные получены','warn',['Экран не обновлён: открыта форма или идёт сохранение',...warnings].join(' · '));if(reason!=='entry')toast('Данные получены. Экран сохранён, чтобы не потерять изменения.');}
-   else if(warnings.length){fadFpSetStatus('Обновлено · сверка','warn','Обновлено '+stamp+' · '+warnings.join(' · '));if(reason!=='entry')toast('Данные обновлены. Зарплата тренеров: есть уточнения для сверки.');}
+   else if(warnings.length){fadFpSetStatus('Обновлено · сверка','warn','Обновлено '+stamp+' · '+warnings.join(' · '));if(reason!=='entry')toast('Данные обновлены. Есть уточнения для сверки.');}
    else{fadFpSetStatus('Обновлено · '+stamp,'ok',jobs.length?'ImpulseCRM и FAD, текущий месяц':'Данные FAD из Supabase');if(reason!=='entry')toast(jobs.length?'Данные FAD и ImpulseCRM обновлены':'Данные FAD обновлены');}
  })().catch(e=>{if(live())fadFpSetStatus('Ошибка обновления','warn',String(e?.message||e));});
  fadFpCycle=work;
@@ -7211,7 +7243,7 @@ async function renderBalance(body){
     try{const response=await fadFpSyncFetch(SUPABASE_URL+'/functions/v1/fad-balance-sync',{
       method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+SUPABASE_ANON_KEY},
       body:JSON.stringify({token:TOKEN,source:'impulse',month:state.period,mode:'sync'}),signal:AbortSignal.timeout(120000)});
-      const j=await response.json().catch(()=>({}));if(!response.ok||!j.ok)throw Error(String(j.error||'Ошибка импорта ImpulseCRM'));
+      const j=await response.json().catch(()=>({}));if(!response.ok||!j.ok){const waiting=fadGdWaiting('balance',state.period,String(j.error||''));if(waiting){toast(waiting);return;}throw Error(String(j.error||'Ошибка импорта ImpulseCRM'));}
       toast('Выручка обновлена. Расходы направлены на проверку.');
       if(j.payroll_review?.status==='incomplete')setTimeout(()=>toast('⚠ Журнал выплат не полностью прочитан. Повторите обновление или проверьте ImpulseCRM.',true),2800);
     }catch(e){toast('ImpulseCRM: '+String(e.message||e),true);}finally{state.busy=false;await load();}
@@ -9568,6 +9600,7 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
               </div>
               <div class="payroll-range-weekdays" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
               <div class="payroll-range-days" role="group" aria-label="Выбрать начало и конец периода"></div>
+              <div class="gd-month-footer"><span>Выберите две даты</span><button type="button" data-payroll-action="range-month">Весь месяц</button></div>
             </div>
           </div>
         </div>
@@ -10109,6 +10142,8 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
         aria-label="${payrollAdvanceDate(date)}" aria-pressed="${highlighted}">${day}</button>`);
     }
     rangeCalendar.querySelector(".payroll-range-days").innerHTML=buttons.join("");
+    rangeCalendar.querySelector('[data-payroll-action="range-month"]').disabled=calendarPeriod+"-01">max;
+    if(rangeOpen)fadGdPositionPayrollCalendar(rangeCalendar);
   }
   const changeCalendarPeriod = () => {
     calendarPeriod=calendarYear.value+"-"+calendarMonth.value;
@@ -10560,23 +10595,25 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
         applyBusy();
         get('[data-payroll-action="filter"][aria-pressed="true"]').focus();
         break;
+      case "range-month":
       case "range-day": {
-        const day=action.dataset.day;
+        const whole=action.dataset.payrollAction==="range-month";
+        const day=whole?maxAvailableDay(calendarPeriod):action.dataset.day;
         if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!day.startsWith(calendarPeriod+"-")||day>maxAvailableDay(calendarPeriod))break;
-        if(!draftStart){
+        if(!whole&&!draftStart){
           draftStart=day;
           updateRangeCalendar();
           break;
         }
-        const beginning=day<draftStart?day:draftStart;
-        const ending=day<draftStart?draftStart:day;
+        const beginning=whole?calendarPeriod+"-01":day<draftStart?day:draftStart;
+        const ending=whole?day:day<draftStart?draftStart:day;
         draftStart=null;
         const period=beginning.slice(0,7);
         const periodChanged=period!==state.period;
         state.period=period;
         if(periodChanged)state.paytechResult=null;
-        state.fromDate=beginning;
-        state.cutoff=ending;
+        state.fromDate=whole?null:beginning;
+        state.cutoff=whole?null:ending;
         PAYROLL_SELECTED_MONTH=period;
         state.showInactive=false;
         if(dialog.open)dialog.close();
@@ -15894,7 +15931,7 @@ function renderAdminPayroll(host){
       const selected=!state.draftDate&&p===state.month&&d>=lower&&d<=upper||d===state.draftDate;
       buttons.push(`<button type="button" class="payroll-range-day${selected?' in-range':''}${d===lower&&p===state.month?' range-start':''}${d===upper&&p===state.month?' range-end':''}${d===state.draftDate?' range-draft':''}" data-action="calendar-day" data-day="${d}" ${blocked?'disabled':''} aria-pressed="${!!selected}" aria-label="${dateLabel(d)}">${i}</button>`);
     }
-    return `<div class="payroll-range-field adpay-period-field"><span class="payroll-range-label">Период</span><div class="payroll-range-wrap"><button type="button" class="payroll-range-trigger" data-action="calendar-toggle" aria-expanded="${state.calendarOpen}" aria-controls="adpay-range-calendar" aria-label="Выбрать начало и конец периода"><span>${dateRangeText()}</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg></button><div class="payroll-range-popover" id="adpay-range-calendar" role="dialog" aria-label="Выбор периода" ${state.calendarOpen?'':'hidden'}><div class="payroll-range-header"><select id="adpay-calendar-month" aria-label="Месяц календаря">${PAYROLL_MONTHS.map((n,i)=>`<option value="${String(i+1).padStart(2,'0')}" ${i+1===m?'selected':''}>${n[0].toUpperCase()+n.slice(1)}</option>`).join('')}</select><select id="adpay-calendar-year" aria-label="Год календаря">${Array.from({length:100},(_,i)=>2000+i).map(n=>`<option value="${n}" ${n===y?'selected':''}>${n}</option>`).join('')}</select></div><div class="payroll-range-weekdays" aria-hidden="true">${days}</div><div class="payroll-range-days" role="group" aria-label="Выберите две даты">${buttons.join('')}</div></div></div></div>`;
+    return `<div class="payroll-range-field adpay-period-field"><span class="payroll-range-label">Период</span><div class="payroll-range-wrap"><button type="button" class="payroll-range-trigger" data-action="calendar-toggle" aria-expanded="${state.calendarOpen}" aria-controls="adpay-range-calendar" aria-label="Выбрать начало и конец периода"><span>${dateRangeText()}</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg></button><div class="payroll-range-popover" id="adpay-range-calendar" role="dialog" aria-label="Выбор периода" ${state.calendarOpen?'':'hidden'}><div class="payroll-range-header"><select id="adpay-calendar-month" aria-label="Месяц календаря">${PAYROLL_MONTHS.map((n,i)=>`<option value="${String(i+1).padStart(2,'0')}" ${i+1===m?'selected':''}>${n[0].toUpperCase()+n.slice(1)}</option>`).join('')}</select><select id="adpay-calendar-year" aria-label="Год календаря">${Array.from({length:100},(_,i)=>2000+i).map(n=>`<option value="${n}" ${n===y?'selected':''}>${n}</option>`).join('')}</select></div><div class="payroll-range-weekdays" aria-hidden="true">${days}</div><div class="payroll-range-days" role="group" aria-label="Выберите две даты">${buttons.join('')}</div><div class="gd-month-footer"><span>Выберите две даты</span><button type="button" data-action="calendar-month" ${p+'-01'>limit?'disabled':''}>Весь месяц</button></div></div></div></div>`;
   };
   const fmt=x=>Number(x||0).toLocaleString('ru-RU',{maximumFractionDigits:2});
   const signed=x=>(x>0?'+':x<0?'−':'')+fmt(Math.abs(x));
@@ -16277,7 +16314,7 @@ function renderAdminPayroll(host){
     page.innerHTML=`<div class="adpay-head"><div><h1>Зарплата администраторов</h1><div class="adpay-muted">Часы по дням — Impulse · план и продажи — «План»</div></div><div class="adpay-controls"><label>Ставка, BYN/ч ${isPayrollOwner?`<input id="adpay-rate" type="number" step="0.5" min="0" value="${rate()}">`:`<strong class="adpay-readonly-rate">${fmt(rate())}</strong>`}</label>${calendarMarkup()}${isPayrollOwner?'<button type="button" class="icon-btn" data-action="settings" aria-label="Настройки зарплаты администраторов" title="Настройки"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06A1.65 1.65 0 0 0 15 19.4a1.65 1.65 0 0 0-1 .6 1.65 1.65 0 0 0-.33 1V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82-.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-.6-1 1.65 1.65 0 0 0-1-.33H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.6-1 1.65 1.65 0 0 0-.33-1l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.6c.39-.18.67-.55.67-1V3a2 2 0 0 1 4 0v.09c0 .45.26.85.67 1 .4.17.86.1 1.15-.18l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06c-.28.29-.35.75-.18 1.15.15.41.55.67 1 .67H21a2 2 0 0 1 0 4h-.09c-.45 0-.85.26-1 .67-.17.4-.1.86.18 1.15Z"/></svg></button>':''}</div></div>
     ${state.equipmentError?`<div class="adpay-note error" role="alert">Доплаты за оборудование не загружены — итог показан без них. Не выдавайте зарплату до восстановления учёта. ${esc(state.equipmentError)}</div>`:''}
     ${canPayrollEdit()?'':'<div class="adpay-note" role="status">Режим просмотра: руководитель отключил редактирование зарплат. Все расчёты и расшифровки доступны.</div>'}
-    ${state.syncStatusError?`<div class="adpay-note error" role="alert"><b>Ошибка обновления ImpulseCRM</b><div>${esc(state.syncStatus)}</div></div>`:''}
+    ${state.syncStatusError?`<div class="adpay-note error" role="alert"><b>Ошибка обновления ImpulseCRM</b><div>${esc(state.syncStatus)}</div></div>`:state.syncStatus.startsWith('ImpulseCRM пока')?`<div class="adpay-note" role="status">${esc(state.syncStatus)}</div>`:''}
     <div class="paytech-holder" id="paytechAdmin"></div>
     <div class="adpay-kpis">${kpis}</div><div class="adpay-branches">${branches}</div>
     <div class="adpay-toolbar">${[{id:'all',name:'Все'},...BONUS_BRANCHES].map(b=>`<button type="button" class="adpay-chip${state.filter===b.id?' on':''}" data-action="filter" data-id="${b.id}">${b.id==='all'?'':`<i class="adpay-dot" style="background:${b.color}"></i>`}${esc(b.name)}</button>`).join('')}<span class="grow"></span><button type="button" class="btn btn-sm" data-action="summary">Сводка руководителю</button><button type="button" class="btn btn-sm btn-primary" data-action="all">Расчёты для копирования</button></div>
@@ -16287,6 +16324,7 @@ function renderAdminPayroll(host){
     <tfoot><tr><td>Итого</td><td>${fmt(t.h)}</td><td>${signed(t.adj)}</td><td>${fmt(t.sales)}</td><td>${fmt(t.acc)}</td><td>${fmt(t.bf)}</td><td>${fmt(t.bq)}</td><td>${fvSickCell(t.sickGross,t.sickNet)}</td><td>${fmt(t.equipment)}</td><td>${fmt(t.senior)}</td><td>${fmt(t.fine)}</td><td>${fmt(t.total)}</td><td>${fmt(t.advance)}</td><td>${fmt(t.rest)}</td><td class="adpay-big payroll-gb-due ${t.pay<0?'adpay-neg':''}">${fmt(t.pay)}</td><td></td><td></td></tr></tfoot></table></div>
     `;
     renderAdminTech();
+    if(state.calendarOpen)fadGdPositionPayrollCalendar(page.querySelector('#adpay-range-calendar'));
   }
   async function load(){if(!page.isConnected)return;const seq=++state.ticket,pageMonth=state.month;page.innerHTML='<div class="empty">Загружаем зарплату администраторов…</div>';
     try{
@@ -16397,6 +16435,7 @@ function renderAdminPayroll(host){
     }catch(e){
       if(!page.isConnected||state.month!==syncMonth)return;
       const detail=String(e?.message||e);
+      if(e?.gdWaiting){state.syncStatus=e.gdWaiting;state.syncStatusError=false;state.lastError='';if(!automatic)toast(e.gdWaiting);return;}
       state.syncStatus=`Не удалось синхронизировать ImpulseCRM за ${bonusPeriodTitle(syncMonth)}: ${detail}. Прежние смены и ручные правки сохранены.`;
       state.syncStatusError=true;state.lastError='';
       state.paytechOpen='attention';
@@ -16424,7 +16463,7 @@ function renderAdminPayroll(host){
       const server=typeof data?.admin_service==='string'?data.admin_service.slice(0,90):'';
       const versionHint=!isPayrollOwner&&!server?' · сервер не указал admin_service (проверьте Deploy функции BK)':'';
       const mismatch=server&&server!=='fad-admin-payroll-18.11.2026-bk'?' · версия '+server:'';
-      throw Error(`${detail} · HTTP ${res.status} · этап ${stage}${versionHint}${mismatch}`);
+      const error=Error(`${detail} · HTTP ${res.status} · этап ${stage}${versionHint}${mismatch}`);error.gdWaiting=fadGdWaiting('admin',month,detail,stage);throw error;
     }
     return data;
   }
@@ -16480,6 +16519,9 @@ function renderAdminPayroll(host){
         closeModal(ov);toast('Настройки сохранены');await load();}catch(e){button.disabled=false;handleErr(e);}
     };
   }
+  const gdAdminOutside=e=>{if(!page.isConnected){document.removeEventListener('pointerdown',gdAdminOutside,true);return;}if(state.calendarOpen&&!e.target.closest('.adpay-period-field')){state.calendarOpen=false;state.draftDate=null;const p=page.querySelector('#adpay-range-calendar');if(p)p.hidden=true;page.querySelector('[data-action="calendar-toggle"]')?.setAttribute('aria-expanded','false');}};
+  document.addEventListener('pointerdown',gdAdminOutside,true);
+  page.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.calendarOpen){e.preventDefault();state.calendarOpen=false;state.draftDate=null;draw();page.querySelector('[data-action="calendar-toggle"]')?.focus();}});
   page.addEventListener('change',async e=>{if(state.resetting)return;const el=e.target;
     if(el.id==='adpay-calendar-month'||el.id==='adpay-calendar-year'){
       const y=page.querySelector('#adpay-calendar-year')?.value||state.calendarPeriod.slice(0,4),m=page.querySelector('#adpay-calendar-month')?.value||state.calendarPeriod.slice(5,7);
@@ -16526,11 +16568,11 @@ function renderAdminPayroll(host){
     if(!button){const tr=e.target.closest('tr[data-open-id]');if(tr&&!e.target.closest('input,select,textarea,button,a,label')){state.open=state.open===tr.dataset.openId?null:tr.dataset.openId;draw();}return;}
     const action=button.dataset.action,id=button.dataset.id,s=rows().find(x=>String(x.id)===String(id));
     if(action==='reload'){await load();return;}
-    if(action==='calendar-toggle'){state.calendarOpen=!state.calendarOpen;state.draftDate=null;draw();return;}
-    if(action==='calendar-day'){
-      const d=button.dataset.day;if(!/^20\d{2}-(0[1-9]|1[0-2])-([0-2]\d|3[01])$/.test(d)||d>minskToday())return;
-      if(!state.draftDate){state.draftDate=d;state.calendarOpen=true;draw();return;}
-      const first=state.draftDate,last=d;state.draftDate=null;state.calendarOpen=false;
+    if(action==='calendar-toggle'){state.calendarOpen=!state.calendarOpen;state.draftDate=null;if(state.calendarOpen)state.calendarPeriod=state.month;draw();return;}
+    if(action==='calendar-day'||action==='calendar-month'){
+      const whole=action==='calendar-month',d=whole?periodBounds(state.calendarPeriod).to:button.dataset.day;if(whole&&state.calendarPeriod+'-01'>minskToday())return;if(!/^20\d{2}-(0[1-9]|1[0-2])-([0-2]\d|3[01])$/.test(d)||d>minskToday())return;
+      if(!whole&&!state.draftDate){state.draftDate=d;state.calendarOpen=true;draw();return;}
+      const first=whole?state.calendarPeriod+'-01':state.draftDate,last=d;state.draftDate=null;state.calendarOpen=false;
       const month=first.slice(0,7);if(d.slice(0,7)!==month){toast('Начало и конец периода должны быть в одном месяце',true);draw();return;}
       state.rangeFrom=first<last?first:last;state.rangeTo=first>last?first:last;
       if(state.month!==month){state.month=month;state.filter='all';state.syncWarnings=[];state.advanceWarnings=[];state.advanceDiagnostics=[];state.paytechSyncStats=null;state.paytechOpen='';state.paytechHighlightIds=[];state.syncStatus='';state.syncStatusError=false;await load();}
@@ -17746,4 +17788,12 @@ async function renderTeamEvents(body){
 @media(min-width:768px){.fad-balance-em:not(.fb-mobile-view) #fb-en-expenses .fb-en-tools{display:grid;grid-template-columns:1fr;margin:8px 0}.fad-balance-em:not(.fb-mobile-view) #fb-en-expenses .fb-en-query{grid-column:1/-1;width:100%;max-width:560px}.fad-balance-em:not(.fb-mobile-view) #fb-en-expenses .fb-m-filter-sheet{display:grid!important;grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px;align-items:end;position:static;visibility:visible;transform:none}.fad-balance-em:not(.fb-mobile-view) #fb-en-expenses .fb-m-filter-sheet .fb-m-sheet-head,.fad-balance-em:not(.fb-mobile-view) #fb-en-expenses .fb-m-show{display:none!important}.fad-balance-em:not(.fb-mobile-view) #fb-en-expenses .fb-m-filter-sheet .fb-en-filter>span{position:static;width:auto;height:auto;margin:0 0 4px;clip:auto;overflow:visible;font-size:10px;font-weight:650;color:#52665a}.fad-balance-em:not(.fb-mobile-view) #fb-en-expenses .fb-en-table .fb-en-line td:nth-child(6) .fw-actions{gap:4px}}
 .fad-balance-em #fb-en-expenses .fw-bank-note{grid-column:1/-1;color:#805a17}.fad-balance-em #fb-en-expenses .fw-struct-row small{overflow-wrap:anywhere}.fad-balance-em #fb-en-expenses .fw-picked button{max-width:100%;white-space:normal}.fad-balance-em #fb-en-expenses .fb-en-table .fb-en-line td:nth-child(2) .fw-recipient{font-weight:700;color:#304e3e}.fad-balance-em #fb-en-expenses .fw-struct-row:hover{background:#f2f6f3}.fad-balance-em #fb-en-expenses :is(button,input,select):focus-visible{outline:2px solid #2a7954;outline-offset:2px}
 @media(max-width:767px){.fad-balance-em.fb-mobile-view #fb-en-expenses .fb-en-table tfoot{position:sticky;bottom:calc(65px + env(safe-area-inset-bottom,0px));z-index:3;box-shadow:0 -4px 12px #163c2615}.fad-balance-em.fb-mobile-view #fb-en-expenses .fb-en-table tfoot tr{border-radius:12px;background:#edf3ef}.fad-balance-em.fb-mobile-view #fb-en-expenses .fb-en-table .fb-en-line td:nth-child(2){grid-row:2}.fad-balance-em.fb-mobile-view #fb-en-expenses .fb-en-table .fb-en-line td:first-child{grid-row:1}}
+</style>
+<style id="fad-gd-calendar-style">
+#payrollRangeCalendar,#adpay-range-calendar{position:fixed!important;left:auto;right:auto;top:auto;bottom:auto;width:min(296px,calc(100vw - 16px));max-width:calc(100vw - 16px);box-sizing:border-box;overflow-y:auto;z-index:250;padding:14px;}
+#payrollRangeCalendar[hidden],#adpay-range-calendar[hidden]{display:none!important}
+.gd-month-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:11px;color:var(--ink-soft)}
+.gd-month-footer button{font:inherit;font-weight:700;color:var(--accent-deep,#176849);background:var(--surface-2,#edf3ef);border:1px solid var(--line);border-radius:8px;padding:8px 11px;min-height:36px;white-space:nowrap;cursor:pointer}
+.gd-month-footer button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:600px){.gd-month-footer button{min-height:44px}}
 </style>
