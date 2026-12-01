@@ -5135,7 +5135,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '01.12.2026-gd'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
+const APP_VERSION = '01.12.2026-ge'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
 const APP_UPDATE_INTERVAL_MS = 5*60*1000;
@@ -5161,24 +5161,42 @@ function fadGdWaiting(job,month,error,stage=''){
  return '';
 }
 // Both salary calendars remain inside their original event delegation tree.
+function fadGdHidePayrollCalendar(popup){
+ if(!popup)return;
+ try{if(popup.matches(':popover-open'))popup.hidePopover();}catch(_){}
+ popup.hidden=true;
+}
 function fadGdPositionPayrollCalendar(popup){
  if(!popup||popup.hidden||!popup.isConnected)return;
- const anchor=popup.parentElement?.querySelector('.payroll-range-trigger');if(!anchor)return;
- const r=anchor.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=window.innerHeight,pad=8,gap=6;
- popup.style.maxHeight=Math.max(80,vh-2*pad)+'px';
+ const anchor=popup.parentElement?.querySelector('.payroll-range-trigger');if(!anchor||!anchor.getClientRects().length)return;
+ // A native manual popover stays in its original DOM/event tree but is painted in
+ // the browser top layer. Transformed/animated ancestors and scroll containers
+ // therefore cannot offset or clip the fixed-position calendar.
+ if(typeof popup.showPopover==='function'){
+  try{popup.setAttribute('popover','manual');if(!popup.matches(':popover-open'))popup.showPopover();}
+  catch(_){popup.removeAttribute('popover');}
+ }
+ const r=anchor.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=document.documentElement.clientHeight,pad=8,gap=6;
+ popup.style.maxHeight=Math.max(40,vh-2*pad)+'px';
  popup.style.left='0px';popup.style.top='0px';
- const w=popup.getBoundingClientRect().width,h=popup.scrollHeight+2;
+ // In the non-popover fallback fixed positioning may be relative to a transformed
+ // ancestor: measure its actual origin instead of assuming viewport coordinates.
+ const base=popup.getBoundingClientRect(),sx=base.width/(popup.offsetWidth||base.width)||1,sy=base.height/(popup.offsetHeight||base.height)||1;
+ const w=base.width,h=(popup.scrollHeight+2)*sy;
  const below=vh-r.bottom-gap-pad,above=r.top-gap-pad;
  const down=below>=h||below>=above;
- const available=Math.max(80,down?below:above);
- popup.style.maxHeight=Math.min(vh-2*pad,available)+'px';
+ const available=Math.max(40,Math.min(vh-2*pad,down?below:above));
+ popup.style.maxHeight=available/sy+'px';
  const actual=popup.getBoundingClientRect().height;
- popup.style.left=Math.max(pad,Math.min(vw-w-pad,r.right-w))+'px';
- popup.style.top=Math.max(pad,Math.min(vh-actual-pad,down?r.bottom+gap:r.top-gap-actual))+'px';
+ const left=Math.max(pad,Math.min(vw-w-pad,r.right-w));
+ const top=Math.max(pad,Math.min(vh-actual-pad,down?r.bottom+gap:r.top-gap-actual));
+ popup.style.left=(left-base.left)/sx+'px';
+ popup.style.top=(top-base.top)/sy+'px';
 }
 function fadGdRepositionPayrollCalendars(e){if(e?.type==='scroll'&&e.target?.closest?.('#payrollRangeCalendar,#adpay-range-calendar'))return;for(const p of document.querySelectorAll('#payrollRangeCalendar:not([hidden]),#adpay-range-calendar:not([hidden])'))fadGdPositionPayrollCalendar(p);}
 window.addEventListener('resize',fadGdRepositionPayrollCalendars);
 window.addEventListener('scroll',fadGdRepositionPayrollCalendars,true);
+document.addEventListener('animationend',e=>{if(e.target?.matches?.('.payroll,.adpay'))fadGdRepositionPayrollCalendars();},true);
 
 function fadFpReplyValid(url,p,j){
  if(!j?.ok)return false;
@@ -10109,7 +10127,7 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
   };
   const setRangeOpen = opened => {
     rangeOpen = opened && !rangeTrigger.disabled;
-    rangeCalendar.hidden = !rangeOpen;
+    if(rangeOpen)rangeCalendar.hidden=false;else fadGdHidePayrollCalendar(rangeCalendar);
     rangeTrigger.setAttribute("aria-expanded", String(rangeOpen));
     if(rangeOpen){
       calendarPeriod=state.period;
@@ -16519,7 +16537,7 @@ function renderAdminPayroll(host){
         closeModal(ov);toast('Настройки сохранены');await load();}catch(e){button.disabled=false;handleErr(e);}
     };
   }
-  const gdAdminOutside=e=>{if(!page.isConnected){document.removeEventListener('pointerdown',gdAdminOutside,true);return;}if(state.calendarOpen&&!e.target.closest('.adpay-period-field')){state.calendarOpen=false;state.draftDate=null;const p=page.querySelector('#adpay-range-calendar');if(p)p.hidden=true;page.querySelector('[data-action="calendar-toggle"]')?.setAttribute('aria-expanded','false');}};
+  const gdAdminOutside=e=>{if(!page.isConnected){document.removeEventListener('pointerdown',gdAdminOutside,true);return;}if(state.calendarOpen&&!e.target.closest('.adpay-period-field')){state.calendarOpen=false;state.draftDate=null;const p=page.querySelector('#adpay-range-calendar');fadGdHidePayrollCalendar(p);page.querySelector('[data-action="calendar-toggle"]')?.setAttribute('aria-expanded','false');}};
   document.addEventListener('pointerdown',gdAdminOutside,true);
   page.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.calendarOpen){e.preventDefault();state.calendarOpen=false;state.draftDate=null;draw();page.querySelector('[data-action="calendar-toggle"]')?.focus();}});
   page.addEventListener('change',async e=>{if(state.resetting)return;const el=e.target;
@@ -17790,7 +17808,7 @@ async function renderTeamEvents(body){
 @media(max-width:767px){.fad-balance-em.fb-mobile-view #fb-en-expenses .fb-en-table tfoot{position:sticky;bottom:calc(65px + env(safe-area-inset-bottom,0px));z-index:3;box-shadow:0 -4px 12px #163c2615}.fad-balance-em.fb-mobile-view #fb-en-expenses .fb-en-table tfoot tr{border-radius:12px;background:#edf3ef}.fad-balance-em.fb-mobile-view #fb-en-expenses .fb-en-table .fb-en-line td:nth-child(2){grid-row:2}.fad-balance-em.fb-mobile-view #fb-en-expenses .fb-en-table .fb-en-line td:first-child{grid-row:1}}
 </style>
 <style id="fad-gd-calendar-style">
-#payrollRangeCalendar,#adpay-range-calendar{position:fixed!important;left:auto;right:auto;top:auto;bottom:auto;width:min(296px,calc(100vw - 16px));max-width:calc(100vw - 16px);box-sizing:border-box;overflow-y:auto;z-index:250;padding:14px;}
+#payrollRangeCalendar,#adpay-range-calendar{position:fixed!important;inset:auto;margin:0;width:min(296px,calc(100vw - 16px));max-width:calc(100vw - 16px);box-sizing:border-box;overflow-y:auto;z-index:250;padding:14px;text-transform:none;letter-spacing:normal;}
 #payrollRangeCalendar[hidden],#adpay-range-calendar[hidden]{display:none!important}
 .gd-month-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:11px;color:var(--ink-soft)}
 .gd-month-footer button{font:inherit;font-weight:700;color:var(--accent-deep,#176849);background:var(--surface-2,#edf3ef);border:1px solid var(--line);border-radius:8px;padding:8px 11px;min-height:36px;white-space:nowrap;cursor:pointer}
