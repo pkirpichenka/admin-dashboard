@@ -5135,7 +5135,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '01.12.2026-gh'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
+const APP_VERSION = '01.12.2026-gh-r1'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
 const APP_UPDATE_INTERVAL_MS = 5*60*1000;
@@ -6313,6 +6313,14 @@ function fadGgError(e){const s=String(e?.message||e);if(s.includes('fad_gg_incom
 const FAD_GH_LABELS={studio:'Студия',vending:'Торговый аппарат',coffee:'Кофепоинт',shared:'Общий расход'};
 const FAD_GH_TABS={studio:'balance',vending:'vendingExpenses',coffee:'coffeeExpenses',shared:'sharedExpenses'};
 let fadGhPendingExpense=null;
+// One expense entry point regardless of the location of the button.
+function fadGhLocalExpense(context,fallback){
+ if(session?.role!=='owner'||appHasUnsavedWork())return;
+ const add=document.getElementById('fadGhAddExpense');
+ if(add&&!add.hidden){add.click();return;}
+ fallback?.();
+}
+
 function fadGhExpensePicker(context,open){
  if(session?.role!=='owner'||appHasUnsavedWork())return;
  let ov;const close=()=>closeModal(ov);
@@ -6380,8 +6388,21 @@ function fadGgRender(body,business,kind){
   const entryId=r?.id||crypto.randomUUID(),reason='gg-form-'+entryId;
   let ov;const close=()=>{if(saving)return;if(dirty&&!confirm('Закрыть без сохранения?'))return;clearAppDirty(reason);closeModal(ov);};
   const income=kind==='income',payment=mode==='pay';
+  if(income){
   ov=modal(`<div class="gg-modal"><h2>${payment?'Подтвердить оплату':r?'Изменить запись':income?'Новая выручка':'Новый расход'}</h2><p class="gf-note">${esc(title)}${business==='shared'?' · распределение после сохранения':''}</p><form data-gg-form class="gg-form"><label>Дата ${income?'выручки':'учёта'}<input name="entry_day" type="date" min="2000-01-01" max="${income?today:'2100-12-31'}" value="${esc(initialDay)}" required></label><label>Юридическое лицо<select name="legal_entity" required><option value="">Выберите</option>${options(FAD_GG_ENTITIES,r?.legal_entity||'')}</select></label>${!income?`<label>Статья<select name="category" required><option value="">Выберите</option>${options(Object.fromEntries(FAD_GG_CATEGORIES[business].map(x=>[x,x])),r?.category||'')}</select></label>`:''}<label>Сумма, BYN<input type="number" name="amount" step="0.01" min="${income?'0':'0.01'}" max="9999999999.99" value="${esc(r?.amount??'')}" required inputmode="decimal"></label>${!income?`<label>Срок оплаты<input name="due_day" type="date" min="2000-01-01" max="2100-12-31" value="${esc(r?.due_day||initialDay)}" required></label><label>Получатель<input name="recipient" maxlength="200" value="${esc(r?.recipient||'')}"></label><label class="gg-check"><input type="checkbox" name="paid" ${payment||r?.paid_day?'checked':''}> Оплата подтверждена</label><label data-gg-paid-label>Фактическая дата оплаты<input name="paid_day" type="date" min="2000-01-01" max="${today}" value="${esc(r?.paid_day||(payment&&r?.due_day<=today?r.due_day:today))}"></label>`:''}${business==='shared'?`<label>Правило распределения<select name="allocation_rule" required><option value="">Выберите</option>${options(FAD_GG_RULES,r?.allocation_rule||'')}</select></label>`:''}<label class="gg-full">Комментарий<textarea name="comment" maxlength="500">${esc(r?.comment||'')}</textarea></label><p class="gg-full gf-note">${esc(note)}</p><p data-gg-error class="gg-full gg-error" role="alert" hidden></p><div class="gg-full gg-actions"><button type="button" class="btn" data-gg-cancel>Отмена</button><button class="btn btn-primary" type="submit">${payment?'Подтвердить':'Сохранить'}</button></div></form></div>`,close);
+  }else{
+   const color=business==='vending'?'#7c5cd6':business==='coffee'?'#8b5a3c':'#77847c';
+   ov=modal(`<form data-gg-form class="fr-form gh-r1-expense" lang="ru" autocomplete="off" aria-labelledby="gh-r1-title"><header class="fr-head"><h3 id="gh-r1-title">${payment?'Подтвердить оплату':r?'Изменить расход':'Новый расход'}</h3><button type="button" class="fb-action" data-gg-close aria-label="Закрыть">×</button></header><div class="fr-scroll">
+    <div class="gh-r1-context"><span class="gh-r1-dot" style="--gh-r1-color:${color}"></span><div><small>Бизнес</small><strong>${esc(title)}</strong></div><span class="gh-r1-destination">${business==='shared'?'Общие расходы':'Расходы'}</span></div>
+    <div class="fr-label">Вид расхода<div class="fr-seg"><button type="button" aria-pressed="true" disabled>Разовый платёж</button></div></div><p class="fr-hint">Один платёж. Начисление и факт оплаты учитываются отдельно.</p>
+    <section class="fr-section"><h4>Что и кому</h4><label class="fr-label">Статья *<select name="category" required><option value="">Выберите статью</option>${options(Object.fromEntries(FAD_GG_CATEGORIES[business].map(x=>[x,x])),r?.category||'')}</select></label><label class="fr-label">Получатель<input name="recipient" maxlength="200" placeholder="Кому платим" value="${esc(r?.recipient||'')}"></label></section>
+    <section class="fr-section"><h4>Сумма и срок</h4><div class="fr-grid"><label class="fr-label">Сумма *<span class="fr-amt"><input type="number" name="amount" step="0.01" min="0.01" max="9999999999.99" value="${esc(r?.amount??'')}" required inputmode="decimal" placeholder="0,00"><span>BYN</span></span></label><label class="fr-label">Срок оплаты *<input name="due_day" type="date" min="2000-01-01" max="2100-12-31" value="${esc(r?.due_day||initialDay)}" required></label></div><label class="gh-r1-paid"><input type="checkbox" name="paid" ${payment||r?.paid_day?'checked':''}> Оплата подтверждена</label><label class="fr-label" data-gg-paid-label>Фактическая дата оплаты<input name="paid_day" type="date" min="2000-01-01" max="${today}" value="${esc(r?.paid_day||(payment&&r?.due_day<=today?r.due_day:today))}"></label></section>
+    <section class="fr-section"><h4>Учёт</h4><div class="fr-grid"><label class="fr-label">Плательщик (юрлицо) *<select name="legal_entity" required><option value="">Выберите юрлицо</option>${options(FAD_GG_ENTITIES,r?.legal_entity||'')}</select></label><label class="fr-label">Дата учёта *<input name="entry_day" type="date" min="2000-01-01" max="2100-12-31" value="${esc(initialDay)}" required></label></div>${business==='shared'?`<label class="fr-label">Правило распределения *<select name="allocation_rule" required><option value="">Выберите</option>${options(FAD_GG_RULES,r?.allocation_rule||'')}</select></label>`:''}<label class="fr-label">Комментарий<textarea name="comment" maxlength="500" rows="2">${esc(r?.comment||'')}</textarea></label></section>
+    <p class="fr-hint">${esc(note)}</p><p data-gg-error class="fr-error" role="alert" hidden></p></div><footer class="fr-footer"><div class="fr-summary"><strong data-gh-r1-sum>—</strong><small>${business==='shared'?'Распределение после сохранения':'Разовый платёж'}</small></div><div class="fr-buttons"><button type="button" class="fb-action" data-gg-cancel>Отмена</button><button type="submit" class="fb-action primary">${payment?'Подтвердить':'Сохранить'}</button></div></footer></form>`,close);
+   ov.classList.add('fr-overlay');const box=ov.querySelector('.modal');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-labelledby','gh-r1-title');ov.querySelector('[data-gg-close]').onclick=close;
+  }
   ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');const f=ov.querySelector('form'),err=f.querySelector('[data-gg-error]');const fields=()=>new FormData(f);const paidLabel=f.querySelector('[data-gg-paid-label]');const togglePaid=()=>{if(paidLabel){paidLabel.hidden=!f.elements.paid.checked;f.elements.paid_day.required=f.elements.paid.checked;f.elements.paid_day.disabled=!f.elements.paid.checked;}};togglePaid();
+  const summary=f.querySelector('[data-gh-r1-sum]');if(summary){const update=()=>{const v=f.elements.amount.value;summary.textContent=v!==''&&Number.isFinite(Number(v))&&Number(v)>0?fadGgMoney(v):'—';};f.elements.amount.addEventListener('input',update);update();}
   if(payment){for(const name of ['entry_day','legal_entity','category','amount','due_day','recipient','paid','allocation_rule','comment'])if(f.elements[name]){const e=f.elements[name];if(e.tagName==='SELECT'||e.type==='checkbox')e.disabled=true;else e.readOnly=true;}}
   const setDirty=()=>{dirty=true;markAppDirty(reason);};f.addEventListener('input',()=>{setDirty();togglePaid();});f.addEventListener('change',()=>{setDirty();togglePaid();});ov.querySelector('[data-gg-cancel]').onclick=close;ov.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}});setDirty();
   f.onsubmit=async e=>{e.preventDefault();if(saving||!live())return;const fd=fields();const payload=payment?{business,kind,entry_day:r.entry_day,legal_entity:r.legal_entity,category:r.category,amount:String(r.amount),due_day:r.due_day,recipient:r.recipient,comment:r.comment,allocation_rule:r.allocation_rule,paid_day:f.elements.paid_day.value}:{business,kind,entry_day:fd.get('entry_day'),legal_entity:fd.get('legal_entity'),category:income?'Выручка за день':fd.get('category'),amount:fd.get('amount'),due_day:income?null:fd.get('due_day'),paid_day:income?fd.get('entry_day'):f.elements.paid.checked?fd.get('paid_day'):null,recipient:fd.get('recipient')||'',comment:fd.get('comment')||'',allocation_rule:fd.get('allocation_rule')||null};
@@ -6392,7 +6413,7 @@ function fadGgRender(body,business,kind){
  }
  async function voidEntry(r){if(!live()||busy||!confirm('Отменить запись на '+fadGgMoney(r.amount)+'? Она перестанет учитываться, история сохранится.'))return;busy=true;draw();try{await rpc('app_gg_write',{p_token:TOKEN,p_request_id:crypto.randomUUID(),p_id:r.id,p_revision:r.revision,p_action:'void',p_payload:{}});toast('Запись отменена');}catch(e){toast(fadGgError(e),true);}finally{await load();}}
  shell.addEventListener('fad-month-change',e=>{if(!e.target.matches('[data-fad-month-picker="gg"]')||busy)return;const next=e.detail?.month;if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(next)||next<'2000-01'||next>'2100-12'||next===period)return;period=next;body._ggPeriod=period;void load();});
- shell.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy)return;if(b.hasAttribute('data-gg-add')||b.hasAttribute('data-gg-empty-add'))form();else if(b.hasAttribute('data-gg-refresh'))void load();else{const r=rowsOfKind().find(x=>x.id===(b.dataset.ggEdit||b.dataset.ggPay||b.dataset.ggVoid));if(!r)return;if(b.dataset.ggVoid)void voidEntry(r);else form(r,b.dataset.ggPay?'pay':'edit');}});
+ shell.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy)return;if(b.hasAttribute('data-gg-add')||b.hasAttribute('data-gg-empty-add')){if(kind==='expense')fadGhLocalExpense(business,()=>form());else form();}else if(b.hasAttribute('data-gg-refresh'))void load();else{const r=rowsOfKind().find(x=>x.id===(b.dataset.ggEdit||b.dataset.ggPay||b.dataset.ggVoid));if(!r)return;if(b.dataset.ggVoid)void voidEntry(r);else form(r,b.dataset.ggPay?'pay':'edit');}});
  body._ghOpenExpense=kind==='expense'?()=>{if(busy||error){toast('Дождитесь загрузки реестра',true);return;}form();}:null;body._fpRefresh=load;body._fpBusy=()=>busy;body._fpTarget=()=>({});draw();void load();
 }
 function fadGgOverview(body){
@@ -7279,7 +7300,7 @@ async function renderBalance(body){
       <b>Выбрано ${v.selected.size} · ${money(selectedSum)}</b><button type="button" class="fb-action primary" data-en-bulk="pay">Подтвердить оплату</button>
       <button type="button" class="fb-em-link" data-en-bulk="clear">Снять выбор</button></div>`:'';
     return `<section class="fb-panel fb-en-expenses fw-${v.density}" id="fb-en-expenses"><div class="fb-em-head"><h2>Расходы и платежи</h2>
-      ${isOwner?'<div class="fb-eu-top-actions"><button type="button" class="fb-action fb-eu-open" data-eu-import>Импорт банковских расходов</button><button type="button" class="fb-action primary" id="fb-add">+ Добавить статью</button></div>':''}</div>
+      ${isOwner?'<div class="fb-eu-top-actions"><button type="button" class="fb-action fb-eu-open" data-eu-import>Импорт банковских расходов</button><button type="button" class="fb-action primary" id="fb-add">+ Расход</button></div>':''}</div>
       ${summary}${fwToolbar}${fwStructure(all)}${timeline}${chips}${tools}${fwTotals}
       ${isOwner?'<button class="fb-m-fab" type="button" data-en-mobile-add>+ Статья</button>':''}
       <div class="fb-table-scroll fb-en-scroll"><table class="fb-table fb-em-table fb-en-table"><colgroup><col style="width:4%"><col style="width:39%"><col style="width:13%"><col style="width:15%"><col style="width:15%"><col style="width:14%"></colgroup><thead><tr>
@@ -7295,7 +7316,7 @@ async function renderBalance(body){
   function rerenderExpenseList(keepQuery=false){fwSave();const old=el('fb-en-expenses');if(!old)return;
     const scroll=old.querySelector('.fb-en-scroll')?.scrollLeft||0,scrollTop=old.querySelector('.fb-en-scroll')?.scrollTop||0;const caret=keepQuery?old.querySelector('#fb-en-q')?.selectionStart:null;
     old.outerHTML=table(calc());const next=el('fb-en-expenses');if(next){const view=next.querySelector('.fb-en-scroll');if(view){view.scrollLeft=scroll;view.scrollTop=scrollTop;}
-      next.querySelector('#fb-add')?.addEventListener('click',()=>newArticle());
+      next.querySelector('#fb-add')?.addEventListener('click',()=>fadGhLocalExpense('studio',newArticle));
       if(mobileBalance()&&!vDayScrolled){fadCenterBalanceDay(next);}
       if(keepQuery){const input=next.querySelector('#fb-en-q');if(input){input.focus();try{input.setSelectionRange(caret,caret)}catch(_){}}}}
   }
@@ -7433,7 +7454,7 @@ async function renderBalance(body){
     const fiButton=el('fi-open');if(fiButton)fiButton.onclick=openFiReview;
     if(mobileBalance()&&mobileSection==='expenses'&&!vDayScrolled)requestAnimationFrame(()=>fadCenterBalanceDay(shell));
     const audit=el('fb-audit');if(audit)audit.onclick=auditImpulse;
-    const add=el('fb-add');if(add)add.onclick=()=>newArticle();
+    const add=el('fb-add');if(add)add.onclick=()=>fadGhLocalExpense('studio',newArticle);
     if(scope==='balance'&&!state.busy&&state.status==='ok')fadGhMountPanel(shell,'studio',state.period);
     // EN click/change handlers are delegated below; expense filters never write to DB.
   }
@@ -7654,6 +7675,7 @@ async function renderBalance(body){
     const list=(id,items)=>`<datalist id="${id}">${[...new Set(items.filter(Boolean))].map(v=>`<option value="${esc(v)}"></option>`).join('')}</datalist>`;
     const futureDate=period===monthToday()?curDate():period+'-01';
     const ov=modal(`<form class="fr-form" id="fr-form" lang="ru" novalidate autocomplete="off" aria-labelledby="fr-title"><header class="fr-head"><h3 id="fr-title">${editing?'Изменить расход':'Новый расход'}</h3><button type="button" class="fb-action" id="fr-close" aria-label="Закрыть">×</button></header><div class="fr-scroll">
+      <div class="gh-r1-context"><span class="gh-r1-dot" style="--gh-r1-color:#32855a"></span><div><small>Бизнес</small><strong>Студия</strong></div><span class="gh-r1-destination">Расходы</span></div>
       ${seg('kind','Вид расхода',[['recurring','Регулярный платёж'],['oneoff','Разовый платёж']],editing)}<p class="fr-hint" id="fr-kind-hint"></p>
       <section class="fr-section"><h4>Что и кому</h4><div class="fr-grid">${inp('fr-name','Название *',x?.name,'maxlength="160" list="fr-titles"')}${inp('fr-cat','Категория *',x?.category,'maxlength="80" list="fr-cats"')}</div>${list('fr-titles',fiDict('article',state.review).map(a=>a.name))}${list('fr-cats',catChoices())}
       <div class="fr-grid fr-recipient">${sel('fr-rt','Тип получателя',x?.fr_recipient_type||'legal',[['legal','Юрлицо'],['shop','Магазин'],['person','Физлицо'],['other','Другое']])}${inp('fr-rn','Получатель',x?.fr_recipient_name,'maxlength="200" list="fr-recips" placeholder="Кому платим"')}</div>${list('fr-recips',recipients.map(r=>r.name))}<div class="fr-chips">${recipients.slice(0,5).map((r,i)=>`<button type="button" class="fb-chip" data-fr-rec="${i}">${esc(r.name)}</button>`).join('')}</div></section>
@@ -7661,7 +7683,7 @@ async function renderBalance(body){
       <div id="fr-oneoff"><div class="fr-grid">${inp('fr-date','Дата платежа *',(copy?futureDate:x?.fr_payment_date)||futureDate,'type="date"')}${amt('fr-amount','Сумма *',x?.fr_amount)}</div>${seg('status','Статус',[['paid','Оплачено'],['planned','Ждёт']])}${seg('accrual','Как учесть в прибыли',[['month','В месяц платежа'],['spread','Равномерно на несколько месяцев']])}<div id="fr-spread" class="fr-grid">${inp('fr-count','На сколько месяцев',x?.fr_spread_months>1?x.fr_spread_months:12,'type="number" min="2" max="60" step="1"')}<p class="fr-hint" id="fr-spread-hint"></p></div></div></section>
       <section class="fr-section"><h4>Учёт</h4><div class="fr-grid">${sel('fr-legal','Плательщик (юрлицо) *',x?.legal_entity||'',legalChoices)}${sel('fr-unit','Филиал',x?.unit||'',unitOpts)}</div><button type="button" class="fb-em-link" id="fr-add-comment" ${x?.fr_comment?'hidden':''}>+ Добавить комментарий</button><label class="fr-label" id="fr-comment-wrap" ${x?.fr_comment?'':'hidden'}>Комментарий<textarea id="fr-comment" maxlength="500" rows="2">${esc(x?.fr_comment||'')}</textarea></label></section>
       <p class="fr-error" id="fr-error" role="alert" hidden></p></div>
-      <footer class="fr-footer"><div class="fr-summary"><strong id="fr-sum">—</strong><small id="fr-sum-note"></small></div><div class="fr-buttons"><button type="button" class="fb-action" id="fr-cancel">Отмена</button><button type="submit" class="fb-action primary" id="fr-save">${editing?'Сохранить':'Добавить'}</button></div><div class="fr-discard" id="fr-discard" hidden><b>Закрыть без сохранения?</b><div class="fr-buttons"><button type="button" class="fb-action" id="fr-stay">Продолжить</button><button type="button" class="fb-action" id="fr-discard-yes">Не сохранять</button></div></div></footer></form>`,()=>tryClose());
+      <footer class="fr-footer"><div class="fr-summary"><strong id="fr-sum">—</strong><small id="fr-sum-note"></small></div><div class="fr-buttons"><button type="button" class="fb-action" id="fr-cancel">Отмена</button><button type="submit" class="fb-action primary" id="fr-save">Сохранить</button></div><div class="fr-discard" id="fr-discard" hidden><b>Закрыть без сохранения?</b><div class="fr-buttons"><button type="button" class="fb-action" id="fr-stay">Продолжить</button><button type="button" class="fb-action" id="fr-discard-yes">Не сохранять</button></div></div></footer></form>`,()=>tryClose());
     ov.classList.add('fr-overlay');const modalBox=ov.querySelector('.modal');modalBox.setAttribute('role','dialog');modalBox.setAttribute('aria-modal','true');modalBox.setAttribute('aria-labelledby','fr-title');
     const f=ov.querySelector('form'),q=id=>f.querySelector('#'+id),v=id=>q(id)?.value??'', show=(id,on)=>q(id).hidden=!on;
     const cleanAmount=s=>String(s).trim().replace(/[\s\u00a0\u202f]/g,'').replace(',','.');
@@ -18145,4 +18167,8 @@ async function renderTeamEvents(body){
 /* Financial dialogs must be above the sticky header and mobile bottom navigation. */
 .overlay.fr-overlay,.overlay:has(.gg-modal){z-index:2600!important}
 @media(max-width:600px){.fad-main-topline:has(.gh-header-add:not([hidden])){gap:7px!important;padding-inline:10px!important}.fad-main-topline:has(.gh-header-add:not([hidden])) #fadCurrentTitle{font-size:19px!important}.fad-main-topline:has(.gh-header-add:not([hidden])) #fadFpStatus{display:none!important}.fad-main-topline:has(.gh-header-add:not([hidden])) .fad-fp-control{margin-left:0}.fad-main-topline:has(.gh-header-add:not([hidden])) .fad-holiday-top-greeting{display:none!important}}
+</style>
+
+<style id="fad-gh-r1-expense-ui">
+.gh-r1-context{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin:0 0 12px;min-width:0}.gh-r1-dot{width:9px;height:9px;border-radius:50%;background:var(--gh-r1-color);flex:none}.gh-r1-context>div{flex:1;min-width:0}.gh-r1-context small{display:block;color:var(--ink-soft);font-size:11px}.gh-r1-context strong{display:block;font-size:13px;overflow-wrap:anywhere}.gh-r1-destination{color:var(--ink-soft);font-size:11px;text-align:right}.gh-r1-paid{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);margin:7px 0 10px}.gh-r1-paid input{width:17px;height:17px;accent-color:#1b6b4b;flex:none}.gh-r1-expense .fr-seg button[aria-pressed=true]:disabled{opacity:1}.gh-r1-expense .fr-scroll{min-height:0}.gh-r1-expense .fr-label textarea{min-height:64px}.gh-r1-expense .fr-error{margin-bottom:0}@media(max-width:360px){.gh-r1-expense .fr-grid{grid-template-columns:1fr}.gh-r1-context{padding:9px}}
 </style>
