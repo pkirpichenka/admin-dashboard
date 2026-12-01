@@ -5135,7 +5135,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '01.12.2026-ge'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
+const APP_VERSION = '01.12.2026-gf-r2'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
 const APP_UPDATE_INTERVAL_MS = 5*60*1000;
@@ -5674,6 +5674,7 @@ async function refreshPermissions(){
   try{
     const role=await rpc('app_roles_my',{p_token:TOKEN});
     session.fadRoleLoadFailed=false;
+    session.fadMenuLoadFailed=false;session.fadMenuVisibility={};
     session.fadRoleCode=role&&role.code!=='owner'?String(role.code):'';
     session.fadRoleName=role&&role.code!=='owner'?String(role.name||''):'';
     session.fadRolePermissions=role&&role.code!=='owner'&&role.permissions&&typeof role.permissions==='object'?{...role.permissions}:null;
@@ -5682,8 +5683,13 @@ async function refreshPermissions(){
       let forecastAllowed=false;
       try{forecastAllowed=(await rpc('app_role_forecast_my',{p_token:TOKEN}))===true;}catch(_){/* fail closed */}
       session.fadRolePermissions={...(session.fadRolePermissions||{}),'plan.forecast':forecastAllowed};
+      try{
+        const v=await rpc('app_gf_role_menu_my',{p_token:TOKEN});
+        if(!v||typeof v!=='object'||Array.isArray(v))throw Error('invalid_role_menu');
+        session.fadMenuVisibility={...v};
+      }catch(_){session.fadMenuVisibility={};session.fadMenuLoadFailed=true;}
     }
-  }catch(_){session.fadRoleCode='';session.fadRoleName='';session.fadRolePermissions=null;session.fadRoleLoadFailed=true;}
+  }catch(_){session.fadMenuVisibility={};session.fadMenuLoadFailed=true;session.fadRoleCode='';session.fadRoleName='';session.fadRolePermissions=null;session.fadRoleLoadFailed=true;}
   try{session.clientsAccess=await rpc('app_client_access',{p_token:TOKEN});}
   catch(_){session.clientsAccess={owner:false,own:false,team:false,manage:false,enabled:false};}
   try{session.coffeeAllowed=(await rpc('app_coffee_ey_access',{p_token:TOKEN}))?.allowed===true;}catch(_){session.coffeeAllowed=false;}
@@ -6260,15 +6266,42 @@ const NAV_ITEMS = [
   {id:'messages',label:'Сообщения',icon:'M21 11.5a8.5 8.5 0 0 1-8.5 8.5H5l-3 2v-8a8.5 8.5 0 1 1 19-2.5z',group:'comms'},
   {id:'events',label:'Мероприятия',icon:'M8 2v4 M16 2v4 M3 9h18 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M8 13h4 M8 17h8',group:'comms'}
 ];
-// FM: only the owner sees Coffee immediately after Plan.
-function fadOrderedNavItems(){
-  if(session?.role!=='owner')return NAV_ITEMS;
-  const items=NAV_ITEMS.filter(item=>item.id!=='coffee');
-  const coffee=NAV_ITEMS.find(item=>item.id==='coffee');
-  const plan=items.findIndex(item=>item.id==='plan');
-  if(coffee&&plan>=0)items.splice(plan+1,0,coffee);
-  return items;
-}
+// GF · Business navigation. Business selection is presentation, never authorization.
+const FAD_GF_BUSINESSES=Object.freeze({studio:{label:'Студия',color:'#4fa677'},vending:{label:'Торговый аппарат',color:'#a28ae9'},coffee:{label:'Кофепоинт',color:'#c59268'}});
+const FAD_GF_STUDIO=['reports','shift','plan','schedule','clients','replacements','marketing','events','knowledge','branches','salaries','balance'];
+const FAD_GF_VENDING=['vendingReports','vendingRestock','vendingPayroll','vendingExpenses'];
+const FAD_GF_COFFEE=['coffeeReports','coffee','coffeeKnowledge','coffeePayroll','coffeeExpenses'];
+const FAD_GF_COMMON=['sharedExpenses','employees','roles','messages','calendar'];
+const FAD_GF_TAB_GROUPS={studio:FAD_GF_STUDIO,vending:FAD_GF_VENDING,coffee:FAD_GF_COFFEE};
+const FAD_GF_EXTRA=[
+ {id:'overview',label:'Обзор',icon:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'},
+ {id:'branches',label:'Филиалы',icon:'M3 21V9l9-6 9 6v12 M9 21v-7h6v7 M1 21h22'},
+ {id:'vendingReports',label:'Отчёты',icon:NAV_ITEMS.find(x=>x.id==='reports').icon},
+ {id:'vendingRestock',label:'Пополнение',planned:true}, {id:'vendingPayroll',label:'Зарплаты',planned:true}, {id:'vendingExpenses',label:'Расходы',planned:true},
+ {id:'coffeeReports',label:'Отчёты',icon:NAV_ITEMS.find(x=>x.id==='reports').icon},
+ {id:'coffeeKnowledge',label:'База знаний',planned:true},{id:'coffeePayroll',label:'Зарплаты',planned:true},{id:'coffeeExpenses',label:'Расходы',planned:true},
+ {id:'sharedExpenses',label:'Общие расходы',planned:true},{id:'personal',label:'Личные финансы',planned:true}
+];
+NAV_ITEMS.push(...FAD_GF_EXTRA);
+const FAD_GF_LABELS={balance:'Расходы',coffee:'Пополнение и обслуживание',roles:'Роли и доступы'};
+// GF-R2: role-specific visibility is an additional restriction, never a grant of data/action access.
+const FAD_GF_MENU_EDITABLE=['shift','plan','reports','schedule','clients','knowledge','salaries','replacements','employees','marketing','calendar','messages','events','coffee','vendingRestock','coffeeKnowledge'];
+const FAD_GF_MENU_PREVIEW=['vendingRestock','coffeeKnowledge'];
+function fadGfMenuVisible(map,key){const v=map?.[key];return typeof v==='boolean'?v:!FAD_GF_MENU_PREVIEW.includes(key);}
+function fadGfRolePreview(label,detail){return body=>{body.innerHTML=`<section class="card gf-pending"><span class="gf-kicker">Следующий этап</span><h2>${escapeHtml(label)}</h2><p>${escapeHtml(detail)}</p><p class="gf-note">Только информационный экран. Нет доступа к финансовым данным, заданиям или документам других сотрудников.</p></section>`;};}
+
+function fadGfItem(key){const item=NAV_ITEMS.find(x=>x.id===key);return item?{...item,label:FAD_GF_LABELS[key]||item.label}:null;}
+function fadGfBusiness(key){return Object.keys(FAD_GF_TAB_GROUPS).find(b=>FAD_GF_TAB_GROUPS[b].includes(key))||null;}
+function fadGfAvailable(tabs){return Object.keys(FAD_GF_BUSINESSES).filter(b=>tabs.some(t=>FAD_GF_TAB_GROUPS[b].includes(t.key)));}
+function fadGfBusinessStorage(){return 'fad.gf.business.'+encodeURIComponent(String(session?.login||''));}
+function fadGfRememberBusiness(b){try{localStorage.setItem(fadGfBusinessStorage(),b);}catch(_){} }
+let fadGfOpenTab=null;
+function fadGfOwnerOnly(body){if(session?.role==='owner')return true;body.innerHTML='<div class="empty">Раздел недоступен для этой роли.</div>';return false;}
+function fadGfPlanned(label,detail){return body=>{if(!fadGfOwnerOnly(body))return;body.innerHTML=`<section class="card gf-pending"><span class="gf-kicker">Следующий этап</span><h2>${escapeHtml(label)}</h2><p>${escapeHtml(detail)}</p><p class="gf-note">Пока не подключено. Данные не создаются и не влияют на финансовые итоги.</p></section>`;};}
+function fadGfOverview(body){if(!fadGfOwnerOnly(body))return;const result=renderBalance(body);const notice=document.createElement('section');notice.className='gf-overview-note';notice.innerHTML='<b>Финансовый обзор · Студия</b><span>Показатели ниже относятся только к трём студиям Flexico. Торговый аппарат и кофепоинт ещё не включены в финансовый расчёт. Сводный Обзор появится после разделения учёта.</span>';body.prepend(notice);return result;}
+function fadGfLegacySection(body,section){if(!fadGfOwnerOnly(body))return;return renderBalance(body);}
+function fadGfDeviceReports(body,direction){if(!fadGfOwnerOnly(body))return;const label=FAD_GF_BUSINESSES[direction].label;body.innerHTML=`<section class="card gf-pending"><div class="gf-report-head"><div><span class="gf-kicker">${escapeHtml(label)}</span><h2>Отчёты</h2></div><label>Дата <input type="date" data-gf-device-date value="${todayStr()}"></label></div><p class="gf-note">Мониторинг не подключён. Отсутствие данных не означает нулевую выручку.</p></section><section data-gf-device-content></section>`;const pick=body.querySelector('[data-gf-device-date]'),slot=body.querySelector('[data-gf-device-content]');const draw=()=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(pick.value))return;slot.innerHTML=fadFoDevice(direction,pick.value);if(direction==='vending')slot.querySelectorAll('[data-fo-schedule]').forEach(x=>x.remove());};pick.addEventListener('change',draw);slot.addEventListener('click',e=>{if(direction==='coffee'&&e.target.closest('[data-fo-schedule]'))fadGfOpenTab?.('coffee');});draw();}
+function fadOrderedNavItems(){return ['overview',...FAD_GF_STUDIO,...FAD_GF_VENDING,...FAD_GF_COFFEE,...FAD_GF_COMMON,'personal'].map(fadGfItem).filter(Boolean);}
 function header(){
   // Старые id refreshBtn и logout и их обработчики сохраняются; элементы перемещены в sidebar.
   const full=session.role==='owner'||(PERMISSION_KEYS.every(k=>can(k))&&reportDaysLimit()===0);
@@ -6306,7 +6339,19 @@ function getNavigationTabs(){
     reports:{key:'reports',label:'Отчёты',render:renderAllReports},
     schedule:{key:'schedule',label:'Расписание',render:renderSchedule},
     knowledge:{key:'knowledge',label:'База знаний',render:renderKnowledge},
-    balance:{label:'Баланс',key:'balance',render:renderBalance},
+    balance:{label:'Расходы',key:'balance',render:b=>fadGfLegacySection(b,'expenses')},
+    overview:{key:'overview',label:'Обзор',render:fadGfOverview},
+    branches:{key:'branches',label:'Филиалы',render:b=>fadGfLegacySection(b,'branches')},
+    vendingReports:{key:'vendingReports',label:'Отчёты',render:b=>fadGfDeviceReports(b,'vending')},
+    coffeeReports:{key:'coffeeReports',label:'Отчёты',render:b=>fadGfDeviceReports(b,'coffee')},
+    vendingRestock:{key:'vendingRestock',label:'Пополнение',render:fadGfRolePreview('Пополнение','Отдельные задания торгового аппарата ещё не созданы.')},
+    vendingPayroll:{key:'vendingPayroll',label:'Зарплаты',render:fadGfPlanned('Доплаты · Торговый аппарат','Отдельный учёт доплат будет подключён после разделения бизнесов.')},
+    vendingExpenses:{key:'vendingExpenses',label:'Расходы',render:fadGfPlanned('Расходы · Торговый аппарат','Отдельный реестр расходов будет подключён после разделения финансов.')},
+    coffeeKnowledge:{key:'coffeeKnowledge',label:'База знаний',render:fadGfRolePreview('База знаний · Кофепоинт','Отдельная база знаний кофепоинта ещё не подключена.')},
+    coffeePayroll:{key:'coffeePayroll',label:'Зарплаты',render:fadGfPlanned('Доплаты · Кофепоинт','Действующие доплаты доступны в разделе «Пополнение и обслуживание». Отдельный расчёт пока не подключён.')},
+    coffeeExpenses:{key:'coffeeExpenses',label:'Расходы',render:fadGfPlanned('Расходы · Кофепоинт','Отдельный реестр расходов будет подключён после разделения финансов.')},
+    sharedExpenses:{key:'sharedExpenses',label:'Общие расходы',render:fadGfPlanned('Общие расходы','Распределение между бизнесами ещё не подключено. Существующие расходы студии сохранены.')},
+    personal:{key:'personal',label:'Личные финансы',render:fadGfPlanned('Личные финансы','Закрытый серверный реестр владельца ещё не создан. Личные данные не запрашиваются и не сохраняются.')},
     salaries:{label:'Зарплаты',key:'salaries',render:renderSalaries},
     replacements:{label:'Замены',key:'replacements',render:renderReplacements},
     employees:{label:'Сотрудники',key:'employees',render:renderEmployees},
@@ -6318,9 +6363,10 @@ function getNavigationTabs(){
   };
   getNavigationTabs.registry=definitions; // только для проверки валидности NAV_ITEMS
   if(session?.role==='trainer')return [definitions.events];
-  const ownerOrder=['reports','plan','coffee','clients','schedule','knowledge','balance','salaries','replacements','employees','roles','marketing','calendar','messages','events'];
+  if(!isOwner&&(session.fadRoleLoadFailed||session.fadMenuLoadFailed))return [];
+  const ownerOrder=fadOrderedNavItems().map(x=>x.id);
   const gorovayaOrder=['shift','coffee','plan','clients','reports','schedule','knowledge','salaries','replacements','employees','marketing','calendar','messages','events'];
-  const adminOrder=['shift','coffee','plan','clients','schedule','knowledge','replacements','marketing','events'];
+  const adminOrder=['shift','coffee','clients','schedule','knowledge','replacements','events'];
   const order=isOwner?ownerOrder:(isGorovaya?gorovayaOrder:adminOrder);
   const canSee={
     shift:!isOwner,
@@ -6343,8 +6389,10 @@ function getNavigationTabs(){
   if(!isOwner&&session.fadRolePermissions){
     // Для назначенных ролей сервер проверяет права действий; nav.* управляет только видимостью вкладок.
     const p=session.fadRolePermissions;
-    const roleOrder=['shift','coffee','plan','clients','reports','schedule','knowledge','salaries','replacements','employees','marketing','calendar','messages','events'];
+    const roleOrder=fadOrderedNavItems().map(x=>x.id).filter(k=>FAD_GF_MENU_EDITABLE.includes(k));
     return roleOrder.filter(key=>{
+      if(!fadGfMenuVisible(session.fadMenuVisibility,key))return false;
+      if(FAD_GF_MENU_PREVIEW.includes(key))return true;
       // Два независимых права каждого модуля: nav.* = просмотр, *.edit/manage = изменение.
       // Роли тренеров проверяются отдельно выше; для администратора действуют галочки из «Роли».
       if(key==='coffee')return session.coffeeAllowed===true;
@@ -6359,7 +6407,7 @@ function getNavigationTabs(){
       return true;
     }).map(key=>definitions[key]);
   }
-  return order.filter(key=>canSee[key]).map(key=>definitions[key]);
+  return order.filter(key=>canSee[key]||(isOwner&&FAD_GF_EXTRA.some(x=>x.id===key))).map(key=>definitions[key]).filter(Boolean);
 }
 function renderApp(){
   renderRoleUI(getNavigationTabs());
@@ -6367,54 +6415,25 @@ function renderApp(){
 /* Один DOM-контейнер tabbody — обычный механизм переключения FAD.
    getNavigationTabs() по-прежнему проверяет реальные права. renderNav() только отображает разрешённые ключи. */
 let fadSidebarCleanup=null;
-function renderNav(tabs, host, selectTab){
-  host.replaceChildren();
-  const lookup=new Map(tabs.map((tab,i)=>[tab.key,{tab,i}]));
-  const renderedGroups=new Map();
-  const groupOrder=[];
-  const registry=getNavigationTabs.registry||{};
-  const seenIds=new Set();
-  for(const item of fadOrderedNavItems()){
-    if(!item || !item.id)continue;
-    if(seenIds.has(item.id)){console.warn('FAD navigation: повторный ключ в NAV_ITEMS',item.id);continue;}
-    seenIds.add(item.id);
-    if(!registry[item.id] || typeof registry[item.id].render!=='function'){
-      console.warn('FAD navigation: не найден обработчик вкладки',item.id);
-      continue;
-    }
-    if(!lookup.has(item.id))continue; // Вкладка скрыта существующей проверкой прав.
-    const g=item.group&&NAV_GROUPS[item.group]?item.group:'other';
-    if(!renderedGroups.has(g)){
-      const section=document.createElement('div');section.className='fad-sidebar-group';section.dataset.group=g;
-      const title=document.createElement('div');title.className='fad-sidebar-group-title';
-      title.textContent=g==='other'?'Прочее':NAV_GROUPS[g];
-      section.append(title);renderedGroups.set(g,section);groupOrder.push(g);
-    }
-    const {i}=lookup.get(item.id);
-    const button=document.createElement('button');
-    button.type='button';button.className='tab fad-sidebar-tab';
-    button.dataset.i=String(i);button.dataset.tab=item.id;
-    const label=item.seniorLabel&&isGorovayaNavigation()?item.seniorLabel:item.label;
-    button.title=label;button.setAttribute('aria-label',label);
-    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    svg.setAttribute('width','20');svg.setAttribute('height','20');svg.setAttribute('viewBox','0 0 24 24');
-    svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.8');
-    svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');
-    svg.setAttribute('aria-hidden','true');svg.classList.add('fad-sidebar-icon');
-    if(item.icon){const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',item.icon);svg.append(path);}
-    else {const box=document.createElementNS('http://www.w3.org/2000/svg','rect');box.setAttribute('x','9');box.setAttribute('y','9');box.setAttribute('width','6');box.setAttribute('height','6');box.setAttribute('rx','1');svg.append(box);}
-    const text=document.createElement('span');text.className='fad-sidebar-tab-text';text.textContent=label;
-    button.append(svg,text);button.addEventListener('click',()=>selectTab(i));
-    renderedGroups.get(g).append(button);
-  }
-  for(const g of groupOrder){const section=renderedGroups.get(g);if(section.querySelector('.fad-sidebar-tab'))host.append(section);}
-  if(host.querySelector('[data-tab="balance"]'))void fadRefreshBalanceBadge();
-  // Здесь нет отдельных статических панелей: проверяем существующий renderer.
+function renderNav(tabs,host,selectTab,business,selectBusiness){
+  host.replaceChildren();const lookup=new Map(tabs.map((tab,i)=>[tab.key,{tab,i}]));
+  const section=(label,cls='')=>{const el=document.createElement('div');el.className='fad-sidebar-group '+cls;if(label){const t=document.createElement('div');t.className='fad-sidebar-group-title';t.textContent=label;el.append(t);}return el;};
+  const buttonFor=key=>{const entry=lookup.get(key),item=fadGfItem(key);if(!entry||!item)return null;
+    const b=document.createElement('button');b.type='button';b.className='tab fad-sidebar-tab';b.dataset.i=String(entry.i);b.dataset.tab=key;b.title=item.label+(item.planned?' · не подключено':'');b.setAttribute('aria-label',b.title);
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');for(const [k,v] of Object.entries({width:'20',height:'20',viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(k,v);svg.classList.add('fad-sidebar-icon');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',item.icon||'M4 5h16v14H4z M8 10h8 M8 14h5');svg.append(path);
+    const label=document.createElement('span');label.className='fad-sidebar-tab-text';label.textContent=item.label;b.append(svg,label);if(item.planned){const mark=document.createElement('span');mark.className='gf-soon';mark.textContent='·';mark.setAttribute('aria-hidden','true');b.append(mark);}b.onclick=()=>selectTab(entry.i);return b;};
+  const append=(label,keys,cls='')=>{const group=section(label,cls);for(const key of keys){const button=buttonFor(key);if(button)group.append(button);}if(group.querySelector('.fad-sidebar-tab'))host.append(group);};
+  append('', ['overview'],'gf-overview-nav');
+  const businesses=fadGfAvailable(tabs);
+  if(businesses.length){const group=section('Бизнес','gf-business-group');for(const key of businesses){const meta=FAD_GF_BUSINESSES[key],b=document.createElement('button');b.type='button';b.className='gf-business-btn';b.dataset.gfBusiness=key;b.title=meta.label;b.setAttribute('aria-pressed',String(key===business));const dot=document.createElement('span');dot.className='gf-business-dot';dot.style.background=meta.color;const label=document.createElement('span');label.className='gf-business-label';label.textContent=meta.label;b.append(dot,label);b.onclick=()=>selectBusiness(key);group.append(b);}host.append(group);}
+  if(business)append('Вкладки · '+FAD_GF_BUSINESSES[business].label,FAD_GF_TAB_GROUPS[business]);
+  append('Общее',FAD_GF_COMMON);append('Личное',['personal']);
+  if(host.querySelector('[data-tab="overview"]'))void fadRefreshBalanceBadge();
 }
 
 /* FAD EM: scheduled-payment badge refresh, read-only. */
 async function fadRefreshBalanceBadge(){
- const button=document.querySelector('#fadSidebarNav [data-tab="balance"]');
+ const button=document.querySelector('#fadSidebarNav [data-tab="overview"]');
  if(!button||!TOKEN||!session||session.role!=='owner')return;
  try{
   const period=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Minsk',year:'numeric',month:'2-digit'}).format(new Date());
@@ -6635,6 +6654,12 @@ function renderRoleUI(tabs){
   try{rememberedTab=localStorage.getItem(activeTabStorageKey)||'';}catch(_){rememberedTab='';}
   let body=root.querySelector('#tabbody');
   let currentTab=-1;
+  const allowedBusinesses=fadGfAvailable(tabs);let rememberedBusiness='';try{rememberedBusiness=localStorage.getItem(fadGfBusinessStorage())||'';}catch(_){}
+  let business=allowedBusinesses.includes(rememberedBusiness)?rememberedBusiness:allowedBusinesses[0]||null;
+  let drawnBusiness=null,navDrawn=false;
+  function drawNav(){renderNav(tabs,nav,show,business,selectBusiness);drawnBusiness=business;navDrawn=true;}
+  function selectBusiness(next){if(!allowedBusinesses.includes(next)||next===business)return false;const i=FAD_GF_TAB_GROUPS[next].map(k=>tabs.findIndex(t=>t.key===k)).find(i=>i>=0);return i!==undefined&&show(i);}
+  fadGfOpenTab=key=>{if(!shell.isConnected)return false;const i=tabs.findIndex(t=>t.key===key);return i>=0&&show(i);};
   function show(i){
     if(!tabs[i] || typeof tabs[i].render!=='function')return false;
     if(currentTab!==-1 && currentTab!==i && appHasUnsavedWork()){
@@ -6643,18 +6668,21 @@ function renderRoleUI(tabs){
     }
     body.removeAttribute('data-bonus-token');
     body._fpRefresh=null;body._fpTarget=null;body._fpBusy=null;
-    if((fadFpCycle&&currentTab!==i)||['replacements','employees','salaries','roles'].includes(tabs[i].key)||['replacements','employees','salaries','roles'].includes(tabs[currentTab]?.key)){
+    if(currentTab!==i||['replacements','employees','salaries','roles'].includes(tabs[i].key)){
       const nextBody=document.createElement('div');nextBody.id='tabbody';
       nextBody.setAttribute('role','region');nextBody.setAttribute('aria-label','Содержимое выбранной вкладки');
       body.replaceWith(nextBody);body=nextBody;
     }
     currentTab=i;
     const key=tabs[i].key;
+    const nextBusiness=fadGfBusiness(key);if(nextBusiness){business=nextBusiness;fadGfRememberBusiness(business);}
+    if(!navDrawn||drawnBusiness!==business)drawNav();
     if(key!=='reports'&&fadFoRoute())try{history.replaceState(history.state,'',location.pathname+location.search);}catch(_){}
     body.dataset.activeTab=key;
-    const item=NAV_ITEMS.find(item=>item.id===key);
-    const label=item?(item.seniorLabel&&isGorovayaNavigation()?item.seniorLabel:item.label):tabs[i].label;
+    const item=fadGfItem(key);
+    const label=item?.label||tabs[i].label;
     root.querySelector('#fadCurrentTitle').textContent=label||'Раздел';
+    root.querySelector('.fad-main-eyebrow').textContent=nextBusiness?'FLEXICO · '+FAD_GF_BUSINESSES[nextBusiness].label.toUpperCase():key==='overview'?'FLEXICO · ОБЗОР':session.role==='trainer'?'FLEXICO · КОМАНДА':'FLEXICO · ОБЩЕЕ';
     root.querySelectorAll('.fad-sidebar-tab').forEach(b=>{
       const isActive=+b.dataset.i===i;b.classList.toggle('on',isActive);
       if(isActive)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
@@ -6663,7 +6691,7 @@ function renderRoleUI(tabs){
     if(shell.classList.contains('fad-sidebar-drawer-open'))setDrawer(false);
     tabs[i].render(body);
     // ES · при смене вкладки на телефоне возвращаемся к началу её прокручиваемой области.
-    if(window.matchMedia('(max-width: 767px)').matches)root.querySelector('#fadMain')?.scrollTo({top:0,behavior:'instant'});
+    root.querySelector('#fadMain')?.scrollTo({top:0,behavior:'instant'});
     // Записываем только реально открытый раздел; право доступа проверено через tabs.
     try{localStorage.setItem(activeTabStorageKey,key);}catch(_){}
     return true;
@@ -6683,21 +6711,23 @@ function renderRoleUI(tabs){
   }
   const stopPull=fadFpInstallPull(root.querySelector('#fadMain'),()=>fadFpRefresh('pull',refreshVisible));
   const oldFpCleanup=fadSidebarCleanup;fadSidebarCleanup=()=>{stopPull();oldFpCleanup?.();};
-  renderNav(tabs,nav,show);
+  drawNav();
   /* Mobile route surfaces are presentation-only. Real permissions remain in tabs/show(). */
   const mobileNav=root.querySelector('#fadMobileNav');
   const mobileMore=root.querySelector('#fadMobileMoreOverlay');
   const mobileMoreList=root.querySelector('#fadMobileMoreList');
-  const primaryKeys=['reports','plan','schedule','balance'];
+  const mobilePrimary=()=>session.role==='trainer'?['events']:business==='vending'?['overview','vendingReports','vendingRestock','vendingExpenses']:business==='coffee'?['overview','coffeeReports','coffee','coffeeExpenses']:session.role==='owner'?['overview','reports','schedule','balance']:['shift','schedule','replacements','knowledge'];
   const allowedByKey=new Map(tabs.map((tab,index)=>[tab.key,{tab,index}]));
-  const mobileIcon=k=>({reports:'▥',plan:'◎',schedule:'▦',balance:'▤',more:'⋯'})[k]||'•';
+  const mobileIcon=k=>({overview:'▦',reports:'▥',vendingReports:'▥',coffeeReports:'▥',shift:'▣',coffee:'♨',vendingRestock:'▣',plan:'◎',schedule:'▦',balance:'▤',vendingExpenses:'▤',coffeeExpenses:'▤',replacements:'⇄',knowledge:'▤',events:'▦'})[k]||'•';
   function closeMobileMore(){mobileMore.hidden=true;mobileNav.querySelector('[data-mobile-more]')?.setAttribute('aria-expanded','false');}
   function drawMobileNav(){
-    const primary=primaryKeys.filter(k=>allowedByKey.has(k));
-    mobileNav.innerHTML=primary.map(k=>{const entry=allowedByKey.get(k),label=NAV_ITEMS.find(x=>x.id===k)?.label||entry.tab.label;
+    const primary=mobilePrimary().filter(k=>allowedByKey.has(k));
+    mobileNav.innerHTML=primary.map(k=>{const entry=allowedByKey.get(k),label=fadGfItem(k)?.label||entry.tab.label;
       return `<button type="button" class="fad-mobile-nav-item${tabs[currentTab]?.key===k?' active':''}" data-mobile-tab="${k}" aria-current="${tabs[currentTab]?.key===k?'page':'false'}"><span class="fad-mobile-nav-icon" aria-hidden="true">${mobileIcon(k)}</span><span>${escapeHtml(label)}</span></button>`;
     }).join('')+`<button type="button" class="fad-mobile-nav-item${!primary.includes(tabs[currentTab]?.key)?' active':''}" data-mobile-more aria-expanded="false" aria-controls="fadMobileMoreOverlay"><span class="fad-mobile-nav-icon" aria-hidden="true">⋯</span><span>Ещё</span></button>`;
-    mobileMoreList.innerHTML=(tabs.filter(tab=>!primary.includes(tab.key)).map(tab=>`<button type="button" data-mobile-tab="${escapeHtml(tab.key)}"><span>${escapeHtml(NAV_ITEMS.find(x=>x.id===tab.key)?.label||tab.label)}</span><span aria-hidden="true">›</span></button>`).join('')||'<p>Другие разделы недоступны для этой роли.</p>')+`<button type="button" class="fad-mobile-logout" data-mobile-logout aria-label="Выйти из FAD"><span>Выйти из FAD</span><span aria-hidden="true">↗</span></button>`;
+    const switcher=allowedBusinesses.length?`<div class="gf-mobile-businesses"><small>Бизнес</small>${allowedBusinesses.map(k=>`<button type="button" data-gf-mobile-business="${k}" aria-pressed="${k===business}"><span class="gf-business-dot" style="background:${FAD_GF_BUSINESSES[k].color}"></span><span>${escapeHtml(FAD_GF_BUSINESSES[k].label)}</span>${k===business?'<b>✓</b>':''}</button>`).join('')}</div>`:'';
+    const visible=['overview',...(FAD_GF_TAB_GROUPS[business]||[]),...FAD_GF_COMMON,'personal'].filter(k=>allowedByKey.has(k)&&!primary.includes(k));
+    mobileMoreList.innerHTML=switcher+visible.map(k=>`<button type="button" data-mobile-tab="${escapeHtml(k)}"><span>${escapeHtml(fadGfItem(k)?.label||allowedByKey.get(k).tab.label)}</span><span aria-hidden="true">${fadGfItem(k)?.planned?'·':'›'}</span></button>`).join('')+`<button type="button" class="fad-mobile-logout" data-mobile-logout aria-label="Выйти из FAD"><span>Выйти из FAD</span><span aria-hidden="true">↗</span></button>`;
   }
   mobileNav.addEventListener('click',ev=>{
     const more=ev.target.closest('[data-mobile-more]');
@@ -6708,6 +6738,7 @@ function renderRoleUI(tabs){
   mobileMore.addEventListener('click',ev=>{
     if(ev.target.closest('[data-fad-close-more]')){closeMobileMore();return;}
     if(ev.target.closest('[data-mobile-logout]')){closeMobileMore();void doLogout();return;}
+    const switcher=ev.target.closest('[data-gf-mobile-business]');if(switcher){if(selectBusiness(switcher.dataset.gfMobileBusiness))closeMobileMore();return;}
     const link=ev.target.closest('[data-mobile-tab]');if(!link)return;
     const entry=allowedByKey.get(link.dataset.mobileTab);if(entry&&show(entry.index)){closeMobileMore();root.querySelector('#fadMain')?.scrollTo({top:0,behavior:'instant'});}
   });
@@ -6719,9 +6750,9 @@ function renderRoleUI(tabs){
   const visibleKeys=new Set(NAV_ITEMS.map(item=>item.id));
   const restored=tabs.findIndex(tab=>tab.key===rememberedTab&&visibleKeys.has(tab.key));
   const reportRoute=fadFoRoute()?tabs.findIndex(t=>t.key==='reports'):-1;
-  const initial=reportRoute>=0?reportRoute:restored>=0?restored:fadOrderedNavItems().map(item=>tabs.findIndex(t=>t.key===item.id)).find(i=>i>=0);
+  const initial=reportRoute>=0?reportRoute:restored>=0?restored:session.role==='owner'?tabs.findIndex(t=>t.key==='overview'):[...(FAD_GF_TAB_GROUPS[business]||[]),...FAD_GF_COMMON].map(k=>tabs.findIndex(t=>t.key===k)).find(i=>i>=0);
   if(initial!==undefined)show(initial);
-  else {root.querySelector('#fadCurrentTitle').textContent='Нет доступных разделов';body.innerHTML='<div class="empty">Для пользователя нет доступных разделов.</div>';}
+  else {const failed=session?.fadRoleLoadFailed||session?.fadMenuLoadFailed;root.querySelector('#fadCurrentTitle').textContent=failed?'Не удалось загрузить права':'Нет доступных разделов';body.innerHTML=failed?'<div class="empty">Настройки роли не получены. Обновите страницу. Если ошибка повторится, сообщите руководителю.</div>':'<div class="empty">Для пользователя нет доступных разделов.</div>';}
   if(TOKEN&&fadFpBootToken!==TOKEN){fadFpBootToken=TOKEN;setTimeout(()=>{if(shell.isConnected)void fadFpRefresh('entry',refreshVisible);},0);}
 
 }
@@ -7154,7 +7185,7 @@ async function renderBalance(body){
         ${rowHtml('Безубыточность в месяц',money(c.be))}${rowHtml('Безубыточность в день',c.be==null?'—':money(c.be/30))}
         ${rowHtml('Маржинальность',perc(c.margin))}</article></section>`;
   }
-  function branchTable(c){if(!c.hasIncome)return '';
+  function branchTable(c){if(!c.hasIncome)return body.dataset.activeTab==='branches'?'<section class="fb-panel" id="gf-balance-branches"><h2>Филиалы</h2><p>Нет фактической выручки за выбранный месяц.</p></section>':'';
     const branchKeys=['tolbuhina','masherova','kuibysheva'];const rev=Object.fromEntries(branchKeys.map(k=>[k,0]));
     c.income.forEach(x=>{if(x.unit in rev)rev[x.unit]+=n(x.amount)});
     const fiscal=Object.fromEntries((data().fiscal_config||[]).map(x=>[x.unit,x.legal_entity]));
@@ -7173,12 +7204,12 @@ async function renderBalance(body){
     const row=(k)=>{const v=rev[k],{fixed,vr}=parts[k],elapsed=c.elapsed,profit=v-fixed*elapsed/c.days-vr;
       const margin=v>0?1-vr/v:null,be=margin>0?fixed/margin:null,safety=v>0&&be!=null?(v-be)/v:null;
       return `<tr><td class="fb-left"><span class="fb-em-dot" style="background:${UC[k]}"></span>${esc(U[k])}</td><td>${money(v)}</td><td>${money(profit)}</td><td>${perc(v>0?profit/v:null)}</td><td>${money(be)}</td><td>${perc(safety)}</td></tr>`;};
-    return `<section class="fb-panel"><div class="fb-em-head"><h2>Филиалы</h2></div><div class="fb-table-scroll"><table class="fb-table"><thead><tr><th class="fb-left">Филиал</th><th>Выручка</th><th>Прибыль</th><th>Рентаб.</th><th>Безубыточность</th><th>Запас</th></tr></thead><tbody>${branchKeys.map(row).join('')}</tbody>
+    return `<section class="fb-panel" id="gf-balance-branches"><div class="fb-em-head"><h2>Филиалы</h2></div><div class="fb-table-scroll"><table class="fb-table"><thead><tr><th class="fb-left">Филиал</th><th>Выручка</th><th>Прибыль</th><th>Рентаб.</th><th>Безубыточность</th><th>Запас</th></tr></thead><tbody>${branchKeys.map(row).join('')}</tbody>
       <tfoot><tr><td class="fb-left"><b>Итого</b></td><td>${money(c.revenue)}</td><td>${money(c.profit)}</td><td>${perc(c.revenue>0?c.profit/c.revenue:null)}</td><td>${money(c.be)}</td><td>${perc(c.safety)}</td></tr></tfoot></table></div></section>`;
   }
   /* Mobile presentation derives values from calc(), chart() and branchTable() — no new financial arithmetic. */
   const mobileBalance=()=>window.matchMedia('(max-width: 767px)').matches;
-  let mobileSection='overview',mobileBranchSort='profit';
+  let mobileSection=body.dataset.activeTab==='balance'?'expenses':body.dataset.activeTab==='branches'?'branches':'overview',mobileBranchSort='profit';
   function mobileBranchCards(c){
     if(!c.hasIncome)return '<div class="fb-panel">Нет фактической выручки за выбранный месяц.</div>';
     const source=document.createElement('div');source.innerHTML=branchTable(c);
@@ -7214,7 +7245,7 @@ async function renderBalance(body){
     const tabs=[['overview','Обзор'],['expenses','Расходы'],['branches','Филиалы'],['forecast','Прогноз']];
     const tabbar=`<div class="fb-m-tabs" role="tablist" aria-label="Разделы баланса">${tabs.map(([key,name])=>`<button type="button" role="tab" data-fb-mobile-section="${key}" aria-selected="${mobileSection===key}" class="${mobileSection===key?'on':''}">${name}</button>`).join('')}</div>`;
     const content=mobileSection==='expenses'?table(c):mobileSection==='branches'?mobileBranchCards(c):mobileSection==='forecast'?prediction(c):mobileBalanceOverview(c);
-    return `${tabbar}${dateButton()}<div class="fj-mobile-queue"><button type="button" class="fb-action" id="fi-open">Расходы и выплаты${state.review?.count_pending?' · '+n(state.review.count_pending):''}</button><button type="button" class="fb-action" data-fk-dictionary>Справочники</button></div><div class="fb-m-subtitle">Студии Flexico · Толбухина, Машерова, Куйбышева</div>${status()}${dateRevenue()}<div class="fb-m-content">${content}</div>`;
+    return `${['balance','branches'].includes(body.dataset.activeTab)?'':tabbar}${dateButton()}<div class="fj-mobile-queue"><button type="button" class="fb-action" id="fi-open">Расходы и выплаты${state.review?.count_pending?' · '+n(state.review.count_pending):''}</button><button type="button" class="fb-action" data-fk-dictionary>Справочники</button></div><div class="fb-m-subtitle">Студии Flexico · Толбухина, Машерова, Куйбышева</div>${status()}${dateRevenue()}<div class="fb-m-content">${content}</div>`;
   }
   // FF: Month/year controls inside Balance date selection match payroll calendars.
   shell.addEventListener('change',ev=>{
@@ -7235,7 +7266,7 @@ async function renderBalance(body){
   });
   function render(){if(!live())return;const c=calc();
     shell.classList.toggle('fb-mobile-view',mobileBalance());
-    shell.innerHTML=mobileBalance()?renderMobileBalance(c):toolbar()+status()+dateRevenue()+`<div class="fb-em-stack">${attention()}${kpis(c)}${revenues(c)}${table(c)}${prediction(c)}${branchTable(c)}</div>`;
+    const scope=body.dataset.activeTab;const content=scope==='balance'?attention()+table(c):scope==='branches'?branchTable(c):attention()+kpis(c)+revenues(c)+table(c)+prediction(c)+branchTable(c);shell.innerHTML=mobileBalance()?renderMobileBalance(c):toolbar()+status()+dateRevenue()+`<div class="fb-em-stack">${content}</div>`;
     const attentionPanel=el('fb-attention');if(attentionPanel)attentionPanel.addEventListener('toggle',()=>{if(!attentionPanel.isConnected)return;attentionOpen=attentionPanel.open;try{localStorage.setItem(attentionStorageKey,attentionOpen?'1':'0');}catch(e){}});
     const period=el('fb-period');if(period)period.onchange=()=>{state.period=period.value;state.dateStart=state.dateEnd=null;state.dateAwaitEnd=state.dateOpen=false;expView.selected.clear();expView.day=null;expView.expanded={};load();};
     const update=el('fb-reload');if(update)update.onclick=refreshExternal;
@@ -8666,7 +8697,7 @@ function mountFadReportDirections(body,pick,all,onDate){
  function draw(){if(direction==='studio'||!extra.isConnected)return;extra.innerHTML=direction==='all'?fadFoOverview(all,pick.value):fadFoDevice(direction,pick.value);}
  function select(k){if(!Object.hasOwn(FAD_FO_DIRECTIONS,k))return;direction=k;const isStudio=k==='studio';for(const el of studioNodes)el.classList.toggle('fo-hidden',!isStudio);studioFilter?.classList.toggle('fo-hidden',!isStudio);extra.hidden=isStudio;nav.querySelectorAll('[data-fo-direction]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.foDirection===k)));fadFoRemember(k);draw();}
  nav.addEventListener('click',e=>{const b=e.target.closest('[data-fo-direction]');if(b)select(b.dataset.foDirection);});
- extra.addEventListener('click',e=>{const b=e.target.closest('[data-fo-go]');if(b){select(b.dataset.foGo);return;}if(e.target.closest('[data-fo-schedule]'))document.querySelector('#fadSidebarNav [data-tab="coffee"]')?.click();});
+ extra.addEventListener('click',e=>{const b=e.target.closest('[data-fo-go]');if(b){select(b.dataset.foGo);return;}if(e.target.closest('[data-fo-schedule]'))fadGfOpenTab?.('coffee');});
  const abort=new AbortController();window.addEventListener('hashchange',()=>{if(!nav.isConnected||body.dataset.activeTab!=='reports')return;const k=fadFoRoute();if(k)select(k);},{signal:abort.signal});const obs=new MutationObserver(()=>{if(!nav.isConnected){abort.abort();obs.disconnect();}});obs.observe(body.parentElement||body,{childList:true,subtree:true});
  select(direction);return {draw};
 }
@@ -13212,7 +13243,7 @@ const ROLE_NAV_DEFS=[
   ['nav.calendar','Календарь','Отображать календарь при наличии прав просмотра'],
   ['nav.messages','Сообщения','Отображать настройки сообщений при наличии разрешения'],
   ['nav.events','Мероприятия · просмотр','Показывать вкладку «Мероприятия» и разрешать чтение и подтверждение участия']
-].map(([key,label,desc])=>({key,label,desc,group:'Разделы меню · видимость'}));
+].map(([key,label,desc])=>({key,label,desc,group:'Студия и общие разделы · права просмотра'}));
 const ROLE_PAYROLL_DEFS=[
   {key:'payroll.admin.view',group:'Зарплата администраторов',label:'Просмотр всех администраторов',desc:'Серверный доступ к расчётам, авансам и детализации смен; не даёт права изменения'},
   {key:'payroll.admin.edit',group:'Зарплата администраторов',label:'Редактировать расчёты',desc:'Редактировать время, бонусы, штрафы, качество, отметку выдачи; серверный контроль. Общий сброс, ставку и импорт не разрешает'}
@@ -13254,21 +13285,41 @@ function roleActiveGroups(){
   return groups;
 }
 function roleAccessCount(p){return ROLE_ACTIVE_DEFS.filter(d=>p&&p[d.key]===true).length;}
-function roleClone(role){return {code:role?.code||'',name:role?.name||'',description:role?.description||'',permissions:{...(role?.permissions||{})},is_owner:!!role?.is_owner,is_system:!!role?.is_system,users:role?.users||0};}
+function roleClone(role){return {code:role?.code||'',name:role?.name||'',description:role?.description||'',permissions:{...(role?.permissions||{})},menu_visibility:{...(role?.menu_visibility||{})},is_owner:!!role?.is_owner,is_system:!!role?.is_system,users:role?.users||0};}
+const FAD_GF_MENU_GROUPS=[['Обзор',['overview']],['Студия',FAD_GF_STUDIO],['Торговый аппарат',FAD_GF_VENDING],['Кофепоинт',FAD_GF_COFFEE],['Общее',FAD_GF_COMMON],['Личное',['personal']]];
+function fadGfMenuHint(key,p){
+ if(!FAD_GF_MENU_EDITABLE.includes(key))return 'Только руководитель';
+ if(FAD_GF_MENU_PREVIEW.includes(key))return 'Пока информационный экран';
+ if(key==='coffee')return 'Требуется доступ к оборудованию / назначение';
+ if(key==='clients')return 'Требуются права на клиентские задачи';
+ if(p?.['nav.'+key]!==true)return 'Право просмотра ниже выключено';
+ if(key==='reports')return p['reports.view_all']===true?'Право просмотра отчётов включено':'Требуется право просмотра отчётов';
+ if(key==='salaries')return 'Требуется серверный доступ к зарплате';
+ if(key==='employees')return 'Требуется доступ к сотрудникам';
+ if(key==='calendar')return 'Требуется доступ к календарю';
+ if(key==='messages')return 'Требуется право управления сообщениями';
+ return 'Право просмотра включено';
+}
+function fadGfMenuForm(role){
+ return `<section class="roles-category gf-role-menu"><h3>Показ вкладок в меню</h3><div class="roles-hint">Настройка отдельно для каждой назначенной роли, включая старшего администратора. Галочка разрешает показ, но не выдаёт права на данные и действия. Для рабочих разделов также должны быть включены соответствующие права ниже. Бизнес без доступных вкладок скрывается. Изменения применяются при следующем входе или перезагрузке страницы сотрудником.</div>${FAD_GF_MENU_GROUPS.map(([group,keys])=>`<div class="gf-role-menu-group"><h4>${escapeHtml(group)}</h4><div class="roles-grid">${keys.map(key=>{const editable=FAD_GF_MENU_EDITABLE.includes(key),locked=role.is_owner||!editable;const checked=role.is_owner?key!=='shift':editable&&fadGfMenuVisible(role.menu_visibility,key);return `<label class="roles-check${locked?' gf-role-menu-locked':''}"><input type="checkbox" ${editable&&!role.is_owner?`data-gf-role-menu="${key}"`:''} ${checked?'checked':''} ${locked?'disabled':''}/><span><b>${escapeHtml(fadGfItem(key)?.label||key)}</b><small data-gf-menu-hint="${key}">${escapeHtml(role.is_owner?'Доступ руководителя':fadGfMenuHint(key,role.permissions))}</small></span></label>`;}).join('')}</div></div>`).join('')}</section>`;
+}
+
 async function renderRoles(body){
   if(session?.role!=='owner'){body.innerHTML='<div class="empty">Раздел «Роли» доступен только руководителю.</div>';return;}
   body.classList.add('roles-screen');
   body.innerHTML='<div class="empty">Загрузка ролей и прав доступа…</div>';
   let data,chosen='owner',draft=null,dirty=false,inFlight=false;
   async function loadRoleData(){
-    const [roles,forecastRights,clientsRights]=await Promise.all([
+    const [roles,forecastRights,clientsRights,menuRights]=await Promise.all([
       rpc('app_roles_list',{p_token:TOKEN}),
       rpc('app_role_forecast_access_list',{p_token:TOKEN}),
-      rpc('app_client_role_rights_list',{p_token:TOKEN})
+      rpc('app_client_role_rights_list',{p_token:TOKEN}),
+      rpc('app_gf_role_menu_list',{p_token:TOKEN})
     ]);
     if(!roles||!Array.isArray(roles.roles)||!forecastRights||typeof forecastRights!=='object'||!clientsRights||typeof clientsRights!=='object')
       throw Error('Не получены подтверждённые права ролей. Установите SQL-миграцию клиентов.');
-    roles.roles=roles.roles.map(r=>({...r,permissions:{...(r.permissions||{}),'plan.forecast':forecastRights[r.code]===true,
+    if(!menuRights||typeof menuRights!=='object'||Array.isArray(menuRights))throw Error('Не получены настройки меню ролей GF-R2');
+    roles.roles=roles.roles.map(r=>({...r,menu_visibility:menuRights[r.code]||{},permissions:{...(r.permissions||{}),'plan.forecast':forecastRights[r.code]===true,
       'clients.own':clientsRights[r.code]?.['clients.own']!==false,
       'clients.team':clientsRights[r.code]?.['clients.team']===true,
       'clients.edit_all':clientsRights[r.code]?.['clients.edit_all']===true,
@@ -13276,10 +13327,10 @@ async function renderRoles(body){
     return roles;
   }
   try{data=await loadRoleData();}
-  catch(err){body.innerHTML='<div class="empty">Не удалось загрузить права ролей. Сначала выполните SQL-миграцию CL в Supabase; другие права не изменены.</div>';handleErr(err);return;}
+  catch(err){body.innerHTML='<div class="empty">Не удалось загрузить права и видимость ролей. Проверьте установку SQL GF-R2 и существующие RPC. Права не изменены.</div>';handleErr(err);return;}
   if(!body.isConnected)return;
   const roleMap=()=>new Map((data.roles||[]).map(r=>[r.code,r]));
-  const busy=next=>{inFlight=next;body.querySelectorAll('button[data-role-save],button[data-role-delete],button[data-role-assign]').forEach(b=>b.disabled=next);};
+  const busy=next=>{inFlight=next;body.querySelectorAll('button[data-role-save],button[data-role-delete],button[data-role-assign],button[data-gf-menu-save]').forEach(b=>b.disabled=next);};
   async function refresh(code){
     data=await loadRoleData();
     chosen=code??chosen;
@@ -13296,6 +13347,8 @@ async function renderRoles(body){
     body.querySelectorAll('[data-role-permission]').forEach(el=>{draft.permissions[el.dataset.rolePermission]=!!el.checked;});
     const days=Number(body.querySelector('[data-role-days]')?.value||0);
     draft.permissions['reports.days']=Number.isFinite(days)?Math.min(3650,Math.max(0,Math.trunc(days))):0;
+    draft.menu_visibility={};body.querySelectorAll('[data-gf-role-menu]').forEach(el=>{draft.menu_visibility[el.dataset.gfRoleMenu]=!!el.checked;});
+    body.querySelectorAll('[data-gf-menu-hint]').forEach(el=>{el.textContent=fadGfMenuHint(el.dataset.gfMenuHint,draft.permissions);});
   }
   function mark(){if(draft?.is_owner)return;collect();dirty=true;markAppDirty('roles');body.querySelector('[data-roles-saved]')?.replaceChildren(document.createTextNode('Не сохранено'));}
   function roleRow(r){
@@ -13311,6 +13364,7 @@ async function renderRoles(body){
       <div class="roles-grid" style="margin-top:12px"><label class="roles-field">Название роли<input class="roles-input" data-role-name maxlength="80" ${disabled} value="${escapeHtml(r.name||'')}"></label><label class="roles-field">Ограничение отчётов, последних дней<input class="roles-input" data-role-days type="number" min="0" max="3650" ${disabled} value="${r.permissions?.['reports.days']||0}" title="0 — без ограничения"></label></div>
       <label class="roles-field" style="margin-top:10px">Описание<textarea class="roles-input" data-role-description maxlength="1000" ${disabled}>${escapeHtml(r.description||'')}</textarea></label>
       <div class="roles-hint"><b>Рабочие разрешения.</b> Отмеченные права применяются серверными RPC или проверками действующего FAD. Для «Базы знаний», «Мероприятий» и «Кофе» просмотр и изменение разделены. Разрешение на управление проверяется в Supabase. Отключение просмотра снимает право управления.</div>
+      ${fadGfMenuForm(r)}${!locked&&r.code?'<div class="roles-buttons"><button type="button" class="btn" data-gf-menu-save>Сохранить только показ вкладок</button></div>':''}
       ${roleActiveGroups().map(g=>`<section class="roles-category"><h3>${escapeHtml(g)}</h3><div class="roles-grid">${ROLE_ACTIVE_DEFS.filter(d=>d.group===g).map(check).join('')}</div></section>`).join('')}
       <details class="roles-soon"><summary>Предложения по дальнейшей детализации — ${Object.values(ROLE_FUTURE_DEFS).reduce((n,a)=>n+a.length,0)} прав</summary>
         <div class="roles-hint">Это проект каталога. Эти разрешения пока нельзя включить: сначала необходимы серверные проверки для соответствующих действий. Они не создают ложного ощущения защиты.</div>
@@ -13321,7 +13375,7 @@ async function renderRoles(body){
   }
   function assignmentTable(){
     return `<div class="roles-panel" style="margin-top:16px"><div class="roles-main-head"><div class="roles-layout-name">Назначение ролей</div><span class="roles-badge">${(data.users||[]).filter(x=>x.role_code).length} назначено</span></div>
-      <p class="roles-hint">Сотрудники без назначенной роли продолжают работать с прежними индивидуальными настройками. Назначение роли заменяет старые права базовой модели; при снятии роли они восстанавливаются.</p>
+      <p class="roles-hint">Сотрудники без назначенной роли продолжают работать с прежними индивидуальными настройками. Для настройки меню старшего администратора назначьте соответствующую роль. Назначение роли заменяет старые права базовой модели; при снятии роли они восстанавливаются.</p>
       <div class="roles-table-wrap"><table class="roles-table"><thead><tr><th>Сотрудник</th><th>Учётная запись</th><th>Роль</th><th>Действие</th></tr></thead><tbody>
       ${(data.users||[]).map(u=>`<tr><td><b>${escapeHtml(fadPersonName(u.login,u.name))}</b>${!u.active?' <span class="roles-badge warn">Архив</span>':''}</td><td>${escapeHtml(u.login)}</td><td>${u.is_owner?'<b>Руководитель</b>':`<select data-role-user="${escapeHtml(u.login)}" aria-label="Назначить роль ${escapeHtml(fadPersonName(u.login,u.name))}"><option value="">Индивидуальные права</option>${(data.roles||[]).filter(r=>!r.is_owner).map(r=>`<option value="${escapeHtml(r.code)}"${u.role_code===r.code?' selected':''}>${escapeHtml(r.name)}</option>`).join('')}</select>`}</td><td>${u.is_owner?'<span class="roles-badge">Защищено</span>':`<button type="button" class="btn btn-sm" data-role-assign="${escapeHtml(u.login)}">Применить</button>`}</td></tr>`).join('')}</tbody></table></div></div>`;
   }
@@ -13329,11 +13383,11 @@ async function renderRoles(body){
     if(!body.isConnected)return;
     const roles=data.roles||[];
     if(!draft)draft=chosen==='__new'?roleClone({name:'Новая роль'}):roleClone(roleMap().get(chosen)||roles[0]);
-    body.innerHTML=`<div class="roles-toolbar"><div><h1 class="section-title" style="margin:0">Роли и права доступа</h1><p class="roles-hint">Создавай роли и назначай их сотрудникам. Управление доступно только руководителю.</p></div><button type="button" class="btn btn-primary" data-role-new>+ Создать роль</button></div>
+    body.innerHTML=`<div class="roles-toolbar"><div><h1 class="section-title" style="margin:0">Роли и права доступа</h1><p class="roles-hint">Создавай роли и назначай их сотрудникам. Управление доступно только руководителю. GF-R2: настройка меню отдельно от прав просмотра и действий. Для старшего администратора выберите его роль из списка и назначьте её сотруднику. Финансовые разделы, защищённые режимом владельца, остаются закрыты; доступ к оборудованию зависит от назначений и серверных прав.</p></div><button type="button" class="btn btn-primary" data-role-new>+ Создать роль</button></div>
       <div class="roles-shell"><aside class="roles-panel"><div class="roles-subtitle" style="margin-top:0">Список ролей</div><div class="roles-list">${roles.map(roleRow).join('')}${chosen==='__new'?'<button class="roles-item active" type="button"><strong>Новая роль</strong><small>Несохранённая</small></button>':''}</div></aside>
       <section class="roles-panel">${form()}</section></div>${assignmentTable()}
       <details class="roles-panel" style="margin-top:16px"><summary style="font-weight:700;cursor:pointer">История изменения ролей</summary><div class="roles-table-wrap"><table class="roles-table"><thead><tr><th>Когда</th><th>Кто</th><th>Действие</th><th>Роль / аккаунт</th></tr></thead><tbody>${(data.audit||[]).map(x=>`<tr><td>${escapeHtml(auditFmtDateTime(x.changed_at))}</td><td title="${escapeHtml(x.actor_login||'')}">${escapeHtml(fadPersonName(x.actor_login))}</td><td>${escapeHtml(({create:'Создана',update:'Изменена',delete:'Удалена',assign:'Назначена',unassign:'Снята'})[x.operation]||x.operation)}</td><td>${escapeHtml(x.role_code||'')}${x.user_login?' · '+escapeHtml(x.user_login):''}</td></tr>`).join('')}</tbody></table></div></details>`;
-    body.querySelectorAll('[data-role-name],[data-role-description],[data-role-days],[data-role-permission]').forEach(el=>el.addEventListener('change',ev=>{
+    body.querySelectorAll('[data-role-name],[data-role-description],[data-role-days],[data-role-permission],[data-gf-role-menu]').forEach(el=>el.addEventListener('change',ev=>{
       const key=ev.target?.dataset?.rolePermission;
       const pairs={'knowledge.edit':'nav.knowledge','events.manage':'nav.events','equipment.manage':'equipment.view_all','clients.edit_all':'clients.team'};
       if(key&&pairs[key]&&ev.target.checked){
@@ -13351,6 +13405,12 @@ async function renderRoles(body){
     body.querySelectorAll('[data-role-select]').forEach(btn=>btn.onclick=()=>{if(!confirmDiscard())return;clearAppDirty('roles');chosen=btn.dataset.roleSelect;draft=roleClone(roleMap().get(chosen));dirty=false;draw();});
     body.querySelector('[data-role-new]').onclick=()=>{if(!confirmDiscard())return;clearAppDirty('roles');chosen='__new';draft=roleClone({name:'Новая роль',permissions:{},description:''});dirty=false;draw();};
     body.querySelector('[data-role-clone]')?.addEventListener('click',()=>{if(!confirmDiscard())return;clearAppDirty('roles');const copy=roleClone(draft);copy.code='';copy.name='Копия: '+copy.name;copy.is_system=false;copy.is_owner=false;copy.users=0;chosen='__new';draft=copy;dirty=true;markAppDirty('roles');draw();});
+    body.querySelector('[data-gf-menu-save]')?.addEventListener('click',async()=>{
+      if(inFlight||!draft?.code||draft.is_owner)return;
+      if(!confirm('Сохранить только видимость вкладок? Другие несохранённые изменения роли не будут применены.'))return;
+      collect();const code=draft.code;busy(true);
+      try{await rpc('app_gf_role_menu_set',{p_token:TOKEN,p_code:code,p_visibility:draft.menu_visibility});toast('Показ вкладок сохранён');await refresh(code);}catch(err){handleErr(err);}finally{busy(false);}
+    });
     body.querySelector('[data-role-save]')?.addEventListener('click',async()=>{
       if(inFlight)return;collect();
       if(draft.name.length<2){toast('Название должно содержать не менее двух символов',true);return;}
@@ -13358,7 +13418,7 @@ async function renderRoles(body){
       try{
         // Транзакционная RPC: старые права валидирует существующий app_roles_upsert,
         // plan.forecast сохраняется отдельно. На частичном сбое роль не изменяется.
-        const res=await rpc('app_roles_upsert_with_forecast_and_clients',{p_token:TOKEN,p_code:draft.code||null,p_name:draft.name,p_description:draft.description||'',p_permissions:draft.permissions});
+        const res=await rpc('app_gf_roles_upsert_with_menu',{p_token:TOKEN,p_code:draft.code||null,p_name:draft.name,p_description:draft.description||'',p_permissions:draft.permissions,p_visibility:draft.menu_visibility});
         clearAppDirty('roles');toast('Роль сохранена');await refresh(res.code);
       }catch(err){handleErr(err);}finally{busy(false);}
     });
@@ -17814,4 +17874,14 @@ async function renderTeamEvents(body){
 .gd-month-footer button{font:inherit;font-weight:700;color:var(--accent-deep,#176849);background:var(--surface-2,#edf3ef);border:1px solid var(--line);border-radius:8px;padding:8px 11px;min-height:36px;white-space:nowrap;cursor:pointer}
 .gd-month-footer button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:600px){.gd-month-footer button{min-height:44px}}
+</style>
+
+<style id="fad-gf-navigation">
+.gf-business-group{padding:3px 0 7px;border-bottom:1px solid rgba(255,255,255,.13)}.gf-business-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:1px solid transparent;color:#dbe7df;border-radius:10px;padding:8px 11px;min-height:38px;cursor:pointer;font:inherit;font-size:13px;font-weight:650}.gf-business-btn:hover{background:#ffffff12}.gf-business-btn[aria-pressed="true"]{background:#ffffff1a;border-color:#ffffff30;color:#fff}.gf-business-dot{display:inline-block;width:10px;height:10px;flex:0 0 10px;border-radius:50%}.gf-business-label{min-width:0;line-height:1.35}.gf-soon{margin-left:auto;color:#b1c6b8;font-size:19px;line-height:1}.gf-overview-nav .fad-sidebar-tab{font-weight:800}.fad-sidebar-nav .fad-sidebar-tab[data-tab="coffee"]{height:auto;max-height:none;min-height:42px;padding-top:6px;padding-bottom:6px}.fad-sidebar-nav .fad-sidebar-tab[data-tab="coffee"] .fad-sidebar-tab-text{white-space:normal;line-height:1.2}.gf-overview-note,.gf-pending{padding:18px 20px;margin:0 0 14px;border:1px solid #dce5de;border-radius:16px;background:#fff;display:grid;gap:8px;line-height:1.5}.gf-overview-note b{font-size:15px;color:#226b49}.gf-overview-note span,.gf-note,.gf-pending p{color:#64766a;font-size:13px;margin:0}.gf-pending h2{margin:0;font-size:22px}.gf-kicker{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:#60776a;font-weight:800}.gf-report-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.gf-report-head input{width:auto}.gf-mobile-businesses{display:grid;gap:5px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #dce5de}.gf-mobile-businesses small{font-weight:800;color:#66766d;padding:4px 3px}.gf-mobile-businesses button{justify-content:flex-start!important;gap:9px!important}.gf-mobile-businesses button[aria-pressed="true"]{background:#edf5ee;border-color:#9bbda6}.gf-mobile-businesses button b{margin-left:auto;color:#28734e}#gf-balance-branches,#fb-en-expenses{scroll-margin-top:85px}.gf-report-head label{font-size:12px;color:#64766a}
+@media(min-width:900px){.fad-sidebar-is-collapsed .gf-business-btn{justify-content:center;padding:9px 0}.fad-sidebar-is-collapsed .gf-business-label,.fad-sidebar-is-collapsed .gf-soon{display:none}}
+@media(max-width:767px){.gf-overview-note,.gf-pending{padding:14px}.gf-business-btn{min-height:44px}.gf-report-head input{max-width:100%}.gf-mobile-businesses button{min-height:44px}}
+</style>
+
+<style id="fad-gf-role-menu-css">
+.gf-role-menu .gf-role-menu-group{margin:12px 0 16px}.gf-role-menu-group h4{margin:0 0 8px;font-size:13px;font-weight:800;color:var(--ink)}.gf-role-menu .roles-grid{gap:7px}.gf-role-menu .roles-check{min-height:54px}.gf-role-menu-locked{opacity:.68}.gf-role-menu-locked input{cursor:not-allowed}.gf-role-menu .roles-check small{font-size:11px;line-height:1.35}.gf-role-menu .roles-check span{min-width:0;overflow-wrap:anywhere}
 </style>
