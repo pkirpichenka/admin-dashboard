@@ -5161,7 +5161,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '02.12.2026-go-r3'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
+const APP_VERSION = '02.12.2026-gp'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
 const APP_UPDATE_INTERVAL_MS = 5*60*1000;
@@ -6588,6 +6588,15 @@ function fadGiSum(xs){const v=xs.filter(x=>x!=null&&Number.isFinite(x));return v
 function fadGiAdd(...xs){return fadGiSum(xs);}
 function fadGiMoney(c){return c==null?'—':fadGgMoney(c/100);}
 function fadGiPercent(x){return x==null?'—':(100*x).toLocaleString('ru-RU',{maximumFractionDigits:1})+'%';}
+// GP: unknown obligations/payment information must not become zero or a complete total.
+function fadGpPaymentStats(rows,sourcesOK){
+ if(!sourcesOK||!rows.length)return {total:null,paid:null,state:sourcesOK?'empty':'source_missing'};
+ const valid=n=>Number.isSafeInteger(n)&&n>=0;
+ const sum=xs=>{const n=xs.reduce((a,x)=>a+x,0);return Number.isSafeInteger(n)?n:null;};
+ const total=rows.every(x=>valid(x.amount))?sum(rows.map(x=>x.amount)):null;
+ const paid=total!=null&&rows.every(x=>valid(x.paid))?sum(rows.map(x=>Math.min(x.amount,x.paid))):null;
+ return {total,paid,state:total==null||paid==null?'incomplete':'complete'};
+}
 function fadGiProjection(p,snap,bill,ledger,today,equipmentData){
  // Actual source is the same payroll RPC, checked server-side. No inferred payment status.
  const eq=equipmentData?.period===p&&['vending','coffee','combined','total'].every(k=>fadGiCents(equipmentData[k])!=null&&fadGiCents(equipmentData[k])>=0)&&['vending','coffee','combined'].reduce((a,k)=>a+fadGiCents(equipmentData[k]),0)===fadGiCents(equipmentData.total)?{...Object.fromEntries(['vending','coffee','combined','total'].map(k=>[k,fadGiCents(equipmentData[k])])),raw:fadGiCents(equipmentData.combined_raw),revision:Number(equipmentData.revision),bps:equipmentData.vending_bps,allocated:equipmentData.allocated===true}:null;
@@ -6600,7 +6609,6 @@ function fadGiProjection(p,snap,bill,ledger,today,equipmentData){
  const manual=studioOK?bill.articles:[],auto=studioOK?snap.expenses.filter(x=>['fad','impulse'].includes(x.source)&&(p<=today.slice(0,7)||x.payment_origin==='fad_sick_register')):[];
  const studioExpense=[...manual,...auto];
  const studioPayment=manual.filter(x=>!(x.fr_kind==='oneoff'&&x.fr_share)).map(x=>({amount:fadGiCents(x.fr_kind==='oneoff'?x.fr_amount:x.amount),paid:fadGiCents(x.paid_amount)})).concat(auto.map(x=>({amount:fadGiCents(x.fv_payment_target??x.amount),paid:fadGiCents(x.paid_amount)})));
- const paidStats=rows=>{const known=rows.filter(x=>x.amount!=null);return {total:fadGiSum(known.map(x=>x.amount)),paid:fadGiSum(known.map(x=>Math.min(x.amount,Math.max(0,x.paid??0))))};};
  const ledgerPayment=(b)=>sourceRows.filter(x=>x.business===b&&x.entry_day?.slice(0,7)===p).map(x=>({amount:fadGiCents(x.amount),paid:x.paid_day?fadGiCents(x.amount):0}));
  const result={};
  for(const [idx,b] of FAD_GI_BUSINESSES.entries()){
@@ -6624,7 +6632,7 @@ function fadGiProjection(p,snap,bill,ledger,today,equipmentData){
   if(b!=='studio')issues.push('Ручной учёт · полнота не подтверждена');
   const profit=ok&&revenue!=null&&cost!=null&&hasDirect&&unknown===0&&!undistributed.length&&(b==='studio'||eq.combined===0)?revenue-cost:null;
   const fixed=fadGiSum(direct.filter(x=>x.type==='fixed').map(x=>x.cents));const variable=fadGiSum(direct.filter(x=>x.type!=='fixed').map(x=>x.cents))??0;const margin=revenue>0?1-variable/revenue:null;const legacyBe=b==='studio'&&studioOK&&snap.stale===false&&fixed!=null&&fixed>=0&&margin>0&&direct.every(x=>x.cents!=null)?Math.round(fixed/margin):null;
-  result[b]={b,revenue,own,share,cost,profit,issues,unknown,direct,expenses,hasDirect,equipment:b==='studio'?0:eq?.[b]??null,payment:paidStats(b==='studio'?studioPayment:ledgerPayment(b)),income:inc,ok,legacyBe};
+  result[b]={b,revenue,own,share,cost,profit,issues,unknown,direct,expenses,hasDirect,equipment:b==='studio'?0:eq?.[b]??null,payment:fadGpPaymentStats(b==='studio'?studioPayment:ledgerPayment(b),b==='studio'?studioOK:!!g),income:inc,ok,legacyBe};
  }
  // Consolidated result: every direct expense once, every shared expense once (including not yet allocated).
  // Drafts without business are NOT in this projection. Combined equipment accruals are included once, not attributed to either device.
@@ -6635,7 +6643,7 @@ function fadGiProjection(p,snap,bill,ledger,today,equipmentData){
  const unknown=allExpenses.filter(x=>x.cents==null).length,missing=FAD_GI_BUSINESSES.filter(b=>result[b].revenue==null),missingCosts=FAD_GI_BUSINESSES.filter(b=>!result[b].hasDirect);
  const issues=[];if(!g||!studioOK)issues.push('Не все источники загрузились');if(missing.length&&p<=today.slice(0,7))issues.push('Нет выручки: '+missing.map(b=>FAD_GI_NAMES[b]).join(', '));if(missingCosts.length)issues.push('Нет записей прямых расходов: '+missingCosts.map(b=>FAD_GI_NAMES[b]).join(', '));if(unknown)issues.push('Без суммы: '+unknown);if(snap?.stale!==false)issues.push('Полнота ImpulseCRM не подтверждена');if(undistributed.length)issues.push('Без долей: '+undistributed.length+' (учтены в общем итоге один раз)');issues.push('Ручной учёт аппаратов · полнота не подтверждена');if(!eq)issues.push('Доплаты не загружены');if(eq?.combined>0)issues.push('Совместные доплаты учтены один раз: '+fadGiMoney(eq.combined));
  const profit=g&&studioOK&&eq&&!missing.length&&!missingCosts.length&&!unknown&&cost!=null&&revenue!=null?revenue-cost:null;
- result.all={b:'all',revenue,cost,profit,own:ownTotal,share:sharedCents,issues,unknown,expenses:allExpenses,hasDirect:!missingCosts.length,equipment:eq?.total??null,payment:paidStats([...studioPayment,...ledgerPayment('vending'),...ledgerPayment('coffee'),...ledgerPayment('shared')]),ok:!!g&&studioOK&&!!eq,unallocated};
+ result.all={b:'all',revenue,cost,profit,own:ownTotal,share:sharedCents,issues,unknown,expenses:allExpenses,hasDirect:!missingCosts.length,equipment:eq?.total??null,payment:fadGpPaymentStats([...studioPayment,...ledgerPayment('vending'),...ledgerPayment('coffee'),...ledgerPayment('shared')],studioOK&&!!g),ok:!!g&&studioOK&&!!eq,unallocated};
  return {p,result,undistributed:undistributed.length,unallocated,studioOK,ledgerOK:!!g,equipmentOK:!!eq,eq,studioActions:studioOK&&Array.isArray(bill.actions)?bill.actions.length:null,stale:snap?.stale!==false};
 }
 function fadGir1Groups(r){
@@ -6697,7 +6705,7 @@ function fadGiOverview(body){
  const actionCount=attention?(attention.pending.length+attention.reminders.length+(attention.equipmentCount??0)):null;const countFor=b=>{if(!attention)return null;if(b==='all')return attention.studioLoaded&&attention.equipmentLoaded?actionCount:null;if(b==='studio'&&!attention.studioLoaded)return null;if(b==='coffee'&&!attention.equipmentLoaded)return null;return attention.reminders.filter(x=>x.business===b).length+(b==='coffee'?(attention.equipmentCount??0):0);};
  const cards=`<div class="gi-business-grid">${['all',...FAD_GI_BUSINESSES].map(b=>{const x=view(d,b);return `<button type="button" class="gi-business ${b===selected?'on':''}" style="--gi-business:${FAD_GI_COLORS[b]}" data-gi-business="${b}" aria-pressed="${b===selected}"><span class="gi-business-name"><i></i>${FAD_GI_NAMES[b]}${countFor(b)>0?`<em class="gi-action-count" title="Записи, требующие действий сегодня">${countFor(b)}</em>`:''}</span><small>${mode==='forecast'?'Оценка выручки':'Выручка'}</small><strong>${money(x?.revenue)}</strong><span class="gi-mini">${mode==='forecast'?'Прогноз результата':'Результат по учёту'} <b>${money(x?.profit)}</b></span><span class="gi-mini">${'Рентабельность'} <b>${pct(x?.profit!=null&&x.revenue>0?x.profit/x.revenue:null)}</b></span></button>`;}).join('')}</div>`;
  const pay=r?.payment,progress=pay?.total>0&&pay?.paid!=null?Math.min(100,Math.max(0,100*pay.paid/pay.total)):null;
- const payNote=pay?.total!=null?'Оплачено '+money(pay.paid)+' · осталось '+money(Math.max(0,pay.total-(pay.paid||0)))+(selected!=='all'?' · прямые платежи':'')+(selected!=='studio'?' · без выделения оплаты доплат':''):'Нет данных о платежах';
+ const payNote=pay?.state==='complete'?'Оплачено '+money(pay.paid)+' · осталось '+money(Math.max(0,pay.total-pay.paid))+(selected!=='all'?' · прямые платежи':'')+(selected!=='studio'?' · без выделения оплаты доплат':''):pay?.state==='source_missing'?'Не все источники платежей доступны':pay?.state==='incomplete'?'Суммы платежей неполные · остаток не рассчитан':pay?.state==='empty'?'Нет записей платежей':'Нет данных о платежах';
  const issues=r?.issues||[];
  const warning=loading?'Загрузка финансовых показателей…':!d?'Данные за выбранный период не получены.':mode==='forecast'?'Оценочный прогноз: выручка и зарплаты — тренд 3 завершённых месяцев, постоянные расходы — по графику, прочие — тренд с учётом уже известных начислений. При неполных источниках показатель скрыт. Ручной учёт требует сверки.':'Результат предварительный: '+issues.join(' · ')+'. Постоянные расходы включены за полный месяц; выручка — на дату факта. Доплаты включены в начисления отдельно от студии; их оплату нельзя выделить из общей выплаты зарплаты.';
  const cardsKpi=`<div class="gi-kpis">${kpi(mode==='forecast'?'Прогноз выручки':'Выручка',money(r?.revenue),mode==='fact'?diff(r?.revenue,prior?.revenue):'Тренд последних 3 завершённых месяцев')}${kpi(mode==='forecast'?'Прогноз расходов':'Расходы месяца',money(r?.cost),mode==='fact'?payNote:'График + оценка зарплат и прочих','gi-cost')}${kpi(mode==='forecast'?'Прогноз прибыли':'Результат по учёту',money(r?.profit),r?.profit!=null?'Рентабельность '+pct(r.revenue>0?r.profit/r.revenue:null):'Недостаточно данных',r?.profit!=null&&r.profit>=0?'gi-positive':'')}${kpi('Безубыточность · оценка',money(r?.estimate?.be),r?.estimate?.be!=null&&r.revenue>0?'Запас '+money(r.revenue-r.estimate.be)+' · '+pct((r.revenue-r.estimate.be)/r.revenue):'Недостаточно данных для модели')}</div>`;
