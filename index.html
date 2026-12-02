@@ -5161,7 +5161,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '02.12.2026-gp-r3'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
+const APP_VERSION = '02.12.2026-gp-r4'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
 const APP_UPDATE_INTERVAL_MS = 5*60*1000;
@@ -19001,4 +19001,40 @@ async function renderTeamEvents(body){
   .overlay :is(.gg-form,.gk-fields,.fr-form,.go3-modal) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=color]),select,textarea) {font-size:16px}
 }
 /* No selectors target the sidebar, holiday decorations, role visibility or business/branch semantics. */
+</style>
+
+<style id="fad-gp-r4-mobile">
+/* GP-R4: scoped mobile-only adjustments. No changes to permission checks or calculations. */
+@media (max-width:767px) {
+  .fad-mobile-nav-item>span:last-child {max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.15;text-align:center}
+  .fad-mobile-more-list button>span {min-width:0;overflow-wrap:anywhere}
+  .overlay.gk-overlay {box-sizing:border-box;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));padding-top:max(8px,env(safe-area-inset-top,0px))}
+  .overlay.gk-overlay>.gk-form {
+    box-sizing:border-box;width:min(440px,100%);min-width:0;
+    max-height:calc(100dvh - max(8px,env(safe-area-inset-top,0px)) - 8px - env(safe-area-inset-bottom,0px));
+    display:flex;flex-direction:column;overflow:hidden;padding:0!important;margin:0;
+  }
+  .overlay.gk-overlay>.gk-form>h3 {flex:none;margin:0;padding:12px 14px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+  .overlay.gk-overlay>.gk-form>.gk-fields {min-height:0;min-width:0;overflow-y:auto;overscroll-behavior-y:contain;padding:12px 14px;align-content:start}
+  .overlay.gk-overlay>.gk-form>.gk-form-foot {flex:none;min-width:0;flex-wrap:wrap;margin:0;padding:10px 14px;border-top:1px solid var(--line);background:#fff}
+  .overlay.gk-overlay>.gk-form>.gk-form-foot>button {flex:1 1 100px;min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+  .overlay.gk-overlay .gk-fields :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea) {font-size:16px;min-height:44px;max-width:100%;box-sizing:border-box}
+  .overlay.gm-overlay .go2-choices {max-height:none;overflow:visible}
+  .overlay.gm-overlay .go2-choice {min-height:44px}
+  .overlay.gm-overlay .gk-fields label.go2-choice {display:flex;flex-direction:row}
+  .overlay:has(.go3-modal) {box-sizing:border-box;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));padding-top:max(8px,env(safe-area-inset-top,0px))}
+  .overlay:has(.go3-modal)>.modal {width:100%;min-width:0;max-width:100%;max-height:calc(100dvh - max(8px,env(safe-area-inset-top,0px)) - 8px - env(safe-area-inset-bottom,0px));padding:12px!important;overflow-y:auto;overscroll-behavior-y:contain}
+  .gg-modal.go3-modal {overflow:visible}
+  .go3-modal>.gi-panel-head {position:sticky;top:-12px;background:#fff;z-index:2;padding:8px 0;gap:8px;margin:0;flex-wrap:wrap}
+  .go3-modal>.gi-panel-head h2 {min-width:0;flex:1 1 150px;font-size:18px;overflow-wrap:anywhere}
+  .go3-modal>.gi-panel-head button {min-height:44px}
+  .go3-modal .go3-list {max-height:none;overflow:visible}
+  .go3-modal .go3-status :is(button,select),.go3-modal .go3-filters :is(input,select) {min-height:44px;font-size:16px}
+  .go3-modal .go3-status :is(button,select) {min-width:0;max-width:100%;white-space:normal}
+}
+@media (max-width:360px) {
+  .go3-modal .go3-row,.go3-modal .go3-status {grid-template-columns:minmax(0,1fr)}
+  .go3-modal .go3-status {grid-column:1/-1}
+  .overlay.fr-overlay .fr-recipient {grid-template-columns:minmax(0,1fr)}
+}
 </style>
