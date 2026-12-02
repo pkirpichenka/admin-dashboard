@@ -5164,7 +5164,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '02.12.2026-gq-r4'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
+const APP_VERSION = '02.12.2026-gq-r5'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
 const APP_UPDATE_INTERVAL_MS = 5*60*1000;
@@ -5308,12 +5308,14 @@ async function fadFpImport(job,token,month,force){
    throw Error('Сервер не подтвердил обновление: '+String(j.status||j.error||'неполный ответ').slice(0,90));
  }
  if(job.id==='admin'){
-   const fields=['unmapped','notReturned','warnings','advanceWarnings'];
+   const fields=['unmapped','notReturned','notReturnedWithSaved','warnings','advanceWarnings'];
    if(fields.some(k=>j[k]!=null&&!Array.isArray(j[k])))throw Error('неполный формат диагностики администратора');
    const count=k=>Array.isArray(j[k])?j[k].length:0;
-   const notes=[['unmapped','нет ID Impulse'],['notReturned','не вошли в отчёт'],['warnings','предупреждения'],['advanceWarnings','авансы требуют сверки']].filter(([k])=>count(k)).map(([k,label])=>label+': '+count(k));
-   if(Number(j.requested)>Number(j.returned??j.covered))notes.push('получено '+Number(j.returned??j.covered)+' из '+Number(j.requested));
-   if(count('unmapped')||count('notReturned')||count('warnings')||Number(j.requested)>Number(j.returned??j.covered))throw Error('часть данных требует сверки · '+notes.join(' · '));
+   const currentPolicy=j.coveragePolicy==='returned_rows'&&Array.isArray(j.notReturnedWithSaved);
+   const notes=[['unmapped','нет ID Impulse'],['warnings','предупреждения'],['advanceWarnings','авансы требуют сверки'],['notReturnedWithSaved','нет новой строки, прежние данные сохранены']].filter(([k])=>count(k)).map(([k,label])=>label+': '+count(k));
+   // Old Edge response has no distinction between absent rows and saved stale data.
+   if(!currentPolicy&&(count('notReturned')||Number(j.requested)>Number(j.returned??j.covered)))notes.push('получено '+Number(j.returned??j.covered)+' из '+Number(j.requested)+' · охват требует сверки');
+   // Successful RPC writes are not failures; genuine reconciliation issues remain visible.
    return notes;
  }
  if(job.id==='trainer'){
@@ -17360,7 +17362,7 @@ function renderAdminPayroll(host){
     };
     return `<tr class="adpay-details"><td colspan="17"><div class="adpay-days"><div class="adpay-days-head"><div><h4>Отработанные дни · данные Impulse${isPartial()?' · выделены '+dateRangeText():''}</h4><div class="adpay-muted">${ds.length} дней · ${fmt(c.hi)} ч по данным Impulse · ${signed(c.adj)} ч корректировки · итого ${fmt(c.h)} ч</div></div>${isPayrollOwner?`<button type="button" class="btn btn-sm adpay-reset-manual" data-action="reset-manual-one" data-id="${s.id}" ${state.busy||state.resetting?'disabled':''}>Сбросить все правки администратора</button>`:''}</div>
     ${legacyMonthAdjustment(s)?`<div class="adpay-note adpay-source-warning">Сохранена историческая месячная корректировка ${signed(legacyMonthAdjustment(s))} ч. Новые корректировки вносятся только по дням; историческая сумма сохранена, чтобы не потерять начисления.</div>`:''}
-    <div class="adpay-daygrid">${ds.length?ds.map(dayCard).join(''):'<div class="adpay-day">Данные Impulse ещё не синхронизированы</div>'}</div></div>
+    <div class="adpay-daygrid">${ds.length?ds.map(dayCard).join(''):'<div class="adpay-day">В отчёте Impulse нет сохранённых смен за этот период</div>'}</div></div>
     ${r.updated_by?`<div class="adpay-muted" style="padding:5px 18px">Последнее изменение: ${esc(r.updated_by)}${r.updated_at?' · '+esc(new Date(r.updated_at).toLocaleString('ru-RU',{timeZone:'Europe/Minsk'})):''}</div>`:''}<div class="adpay-detail-cols"><div><h4>Расчётный листок</h4>${line(`${fmt(c.hi)} ч по сменам × ${fmt(rate())} BYN`,money(c.hi*rate()))}${source(s)?.accrued_source!=null?line('Начислено в Impulse (сверка)',money(source(s).accrued_source)):''}${line(`Корректировки по дням: ${signed(c.adj)} ч`,signed(round2(c.adj*rate()))+' BYN',c.adj<0?'adpay-neg':'adpay-pos')}${line(`Бонус Flexico · ${fmt(c.percent)}% плана`,'+'+money(c.bf),'adpay-pos')}${line('Бонус за качество','+'+money(c.bq),'adpay-pos')}${c.sickGross?line('Больничные · начислено',money(c.sickGross))+line('Больничные · к выдаче','+'+money(c.sickNet),'adpay-pos'):''}${c.sickExtra?line('Больничные · выплачено отдельно','−'+money(c.sickExtra),'adpay-neg'):''}${line('Доплата за оборудование','+'+money(c.equipment),'adpay-pos')}${c.senior?line(`Старший · ${fmt(num(cfg().senior_bonus_percent))}% от ${money(c.seniorBase)}`,'+'+money(c.senior),'adpay-pos'):''}${line('Штрафы','−'+money(c.fine),'adpay-neg')}<div class="adpay-line strong"><span>Итого</span><span>${money(c.total)}</span></div>${line('Авансы','−'+money(c.advance))}${advanceDetails(s).length?advanceDetails(s).map(a=>line('  • '+dateLabel(a.payment_date),money(a.amount))).join(''):(c.advance>0?'<p class="adpay-muted">Даты авансов ещё не подтверждены журналом Impulse. Обновите расчёт для сверки.</p>':'')}<div class="adpay-line strong"><span>К выдаче</span><span class="${c.pay<0?'adpay-neg':''}">${money(c.pay)}</span></div></div>
     <div><h4>Качество работы · ${money(state.model.settings.quality_amount)}</h4>${criteria().map(q=>`<label class="adpay-check"><input type="checkbox" data-id="${s.id}" data-quality="${esc(q.key)}" ${checks[q.key]===true?'checked':''} ${canPayrollEdit()?'':'disabled'}><span>${esc(q.label)}</span></label>`).join('')}<div class="adpay-muted">${state.month<'2026-11'?'Исторический расчёт по критериям':'Критерии — чек-лист. Начисление определяется переключателем «Платить» в Плане или Зарплатах.'}</div><h4 style="margin-top:12px">Штраф / комментарий</h4><textarea class="adpay-comment" data-id="${s.id}" data-field="fine_comment" ${canPayrollEdit()?'':'disabled'} placeholder="Причина штрафа (попадёт в расчёт)">${esc(r.fine_comment||'')}</textarea></div>
     <div><h4>Сообщение в Telegram</h4><pre class="adpay-preview">${esc(dayText(s))}</pre><div class="adpay-muted">Ник Telegram</div>${isPayrollOwner?`<input class="adpay-nick" type="text" data-id="${s.id}" data-telegram-nick value="${esc(s.username||'')}" placeholder="@nickname" aria-label="Ник Telegram ${esc(s.name)}" style="max-width:215px">`:`<div class="adpay-muted">${esc(s.username?'@'+String(s.username).replace(/^@/,''):'не указан')}</div>`}<div class="adpay-actions" style="margin-top:9px"><button type="button" class="btn btn-primary btn-sm" data-action="preview" data-id="${s.id}">Скопировать / Telegram</button>${(state.month<'2026-01'||state.month==='2026-11')?`<label class="adpay-paid-check"><input data-id="${s.id}" data-field="paid" type="checkbox" ${r.paid===true?'checked':''} ${(canPayrollEdit()&&!state.equipmentError)?'':'disabled'}> Выдано</label>`:'<span class="adpay-muted">Выплаты подтверждаются в Балансе</span>'}</div></div></div></td></tr>`;
@@ -17432,7 +17434,7 @@ function renderAdminPayroll(host){
     const stats=state.paytechSyncStats;
     const roundedCount=(state.advanceDiagnostics||[]).filter(d=>d.status==='rounded_match').length;
     const updated=state.model.receivedAt?new Date(state.model.receivedAt).toLocaleString('ru-RU',{timeZone:'Europe/Minsk',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',' ·'):state.busy?'загрузка…':'нет данных';
-    holder.innerHTML=paytechRender({id:'admin',open:state.paytechOpen,updated,period:dateRangeText(),source:'ImpulseCRM · зарплата администратора',syncWarning:!!state.syncStatusError||!!state.syncWarnings.length||!state.model.receivedAt||!!state.advanceWarnings.length||staffCount<rows().length||notes.some(n=>n.kind==='advances'||n.kind==='mapping'),notices:notes,how:true,reset:isPayrollOwner,syncButtonLabel:'Обновить из Impulse',details:[{label:'Получено дней',value:stats?.days??dayCount},{label:'Сотрудников',value:`${stats?.returned??staffCount} из ${stats?.requested??rows().length}`},...(roundedCount?[{label:'Авансы без округления',value:`${roundedCount} сотрудников · суммы из журнала` }]:[])]});
+    holder.innerHTML=paytechRender({id:'admin',open:state.paytechOpen,updated,period:dateRangeText(),source:'ImpulseCRM · зарплата администратора',syncWarning:!!state.syncStatusError||!!state.syncWarnings.length||!state.model.receivedAt||!!state.advanceWarnings.length||notes.some(n=>n.kind==='advances'||n.kind==='mapping'),notices:notes,how:true,reset:isPayrollOwner,syncButtonLabel:'Обновить из Impulse',details:[{label:'Получено дней',value:stats?.days??dayCount},{label:'Сотрудников',value:stats?`${stats.returned} в отчёте · запрошено ${stats.requested}`:`${staffCount} со сменами`},...(roundedCount?[{label:'Авансы без округления',value:`${roundedCount} сотрудников · суммы из журнала` }]:[])]});
   }
   function showAdminTechAttention(ids=[]){
     state.paytechOpen='attention';
@@ -17571,12 +17573,14 @@ function renderAdminPayroll(host){
       state.advanceWarnings=Array.isArray(result.advanceWarnings)?result.advanceWarnings:[];
       state.paytechSyncStats={days:Number(result.days??0),returned:Number(result.returned??result.covered??0),requested:Number(result.requested??0)};
       if(result.unmapped?.length)state.syncWarnings.push('Нет ID Impulse: '+result.unmapped.join(', '));
-      if(result.notReturned?.length)state.syncWarnings.push('Не вошли в отчёт: '+result.notReturned.join(', '));
+      if(result.coveragePolicy==='returned_rows'&&Array.isArray(result.notReturnedWithSaved)){
+        if(result.notReturnedWithSaved.length)state.syncWarnings.push('Нет новой строки, прежние данные сохранены: '+result.notReturnedWithSaved.join(', '));
+      }else if(result.notReturned?.length)state.syncWarnings.push('Не вошли в отчёт (старый ответ сервера): '+result.notReturned.join(', '));
       if(result.warnings?.length)state.syncWarnings.push('В отчёте есть расхождения между начислением и суммой дней');
       if(result.advanceWarnings?.length)state.syncWarnings.push('Авансы: '+result.advanceWarnings.join('; '));
       const returned=Number(result.returned??result.covered??0),requested=Number(result.requested??0),daysCount=Number(result.days??0);
       if(!returned||!daysCount)throw Error('Impulse не вернул ни одной подтверждённой смены; сохранённые сведения не изменены.');
-      state.syncStatus=`ImpulseCRM: получено ${daysCount} дней · ${returned} из ${requested} сотрудников. Обновлено ${new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Minsk',dateStyle:'short',timeStyle:'short'}).format(new Date())}.`;
+      state.syncStatus=`ImpulseCRM: получено ${daysCount} дней · ${returned} сотрудников в отчёте (запрошено ${requested}). Обновлено ${new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Minsk',dateStyle:'short',timeStyle:'short'}).format(new Date())}.`;
       state.syncStatusError=false;state.lastError='';
       await load();
       toast('Часы администраторов обновлены из Impulse ✓');
