@@ -5164,7 +5164,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '02.12.2026-gq-r7';
+const APP_VERSION = '02.12.2026-gq-r8';
 const FAD_GQ6_EXPECTED_PAYROLL_EDGE='fad-payroll-impulse-02.12.2026-gq-r6'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
@@ -17581,6 +17581,8 @@ function renderAdminPayroll(host){
       if(!payload?.bonus||(isPayrollOwner?payload.bonus.owner!==true:typeof payload.can_edit!=='boolean'))throw Error('Недостаточно прав для просмотра зарплаты администраторов');
       state.sickRows=await rpc('app_fv_sick_read',{p_token:TOKEN,p_period:pageMonth,p_scope:'admin'});
       if(seq!==state.ticket||!page.isConnected)return;if(!Array.isArray(state.sickRows))throw Error('Не удалось проверить больничные');
+      // GQ-R8: fail closed if an old server returns a pre-hire employee.
+      if((payload.staff||[]).some(a=>typeof a.hire_date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(a.hire_date)&&a.hire_date.slice(0,7)>pageMonth))throw Error('Состав зарплат содержит сотрудника до месяца приёма. Проверьте установку SQL GQ-R8.');
       const model=calcBonuses(pageMonth,payload.bonus);model.bonus=payload.bonus;model.can_edit=isPayrollOwner||payload.can_edit===true;model.payrollConfig=payload.config||{};model.receivedAt=payload.hours_updated_at;model.gq7Roster=payload.gq7_roster||null;
       const seen=new Set(model.staff.map(s=>String(s.id)));
       for(const a of payload.staff||[]){if(!BONUS_BRANCHES.some(b=>b.id===(a.home||a.studio)))continue;
