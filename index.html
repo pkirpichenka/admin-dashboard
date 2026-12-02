@@ -5161,7 +5161,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '02.12.2026-gp-r2'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
+const APP_VERSION = '02.12.2026-gp-r3'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
 const APP_UPDATE_INTERVAL_MS = 5*60*1000;
@@ -18911,4 +18911,94 @@ async function renderTeamEvents(body){
 
 <style id="fad-go3-style">
 .go3-modal{width:min(820px,100%);max-width:100%;min-width:0}.go3-filters,.go3-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.go3-filters label{display:grid;gap:4px;font-size:12px;min-width:0}.go3-filters input,.go3-filters select,.go3-status select{width:100%;min-width:0;box-sizing:border-box}.go3-summary>div{border:1px solid #dfe7e1;border-radius:12px;padding:12px;display:grid;gap:4px;overflow-wrap:anywhere}.go3-summary small,.go3-row small{display:block;color:#637368;font-size:12px}.go3-list{display:grid;gap:8px;max-height:46vh;overflow:auto;overscroll-behavior:contain}.go3-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start;border:1px solid #dfe7e1;border-radius:12px;padding:12px;overflow-wrap:anywhere}.go3-status{display:grid;gap:6px;min-width:0}.go3-tag{font-size:12px;color:#637368}.go3-tag.present{color:#1f7a4d}.go3-tag.missing{color:#a34828}.go3-panel .gm-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.go3-modal [data-go3-message]:empty{display:none}#fadGo3HeaderDocs[hidden]{display:none!important}@media(max-width:600px){.go3-filters,.go3-summary{grid-template-columns:1fr}.go3-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.go3-status{grid-column:1/-1;grid-template-columns:1fr 1fr}.go3-status .go3-tag{grid-column:1/-1}.go3-panel .gm-kpis{grid-template-columns:1fr}.go3-list{max-height:38vh}.go3-modal{padding:0!important}.go3-modal .gi-panel-head{flex-wrap:wrap}}
+</style>
+
+<style id="fad-gp-r3-design">
+/* GP-R3 — shared visual contract. Presentation only; no layout rewrite. */
+:root {
+  --fad-radius-card:16px;
+  --fad-ds-card-border:var(--fad-border);
+  --fad-ds-field-border:var(--fad-border-strong);
+  --fad-ds-table-head:var(--fad-surface-soft);
+  --fad-ds-focus:#21694b;
+  --fad-ds-inset:16px;
+  --fad-ds-gap:12px;
+  --fad-ds-caption:12px;
+  --fad-ds-dialog-shadow:0 12px 40px rgba(23,63,46,.18);
+}
+/* The legacy shell already uses Manrope. Align only documented surface classes. */
+.fad-main #tabbody.page :is(.card,.fad-card,.adpay-branch,.bp-branch,.cn-item,.dayplan,.payroll-owner-branch-card,.emp-card,.msg-card,.mk-card,.rep-query,.rep-results,.roles-panel) {
+  border-color:var(--fad-ds-card-border);
+  border-radius:var(--fad-radius-card);
+}
+.fad-main #tabbody.page :is(.gi-root,.gj-root,.gg-ledger,.gm-root,.gk-root) {
+  font-family:var(--fad-font);
+  font-variant-numeric:tabular-nums;
+  min-width:0;
+}
+/* Matching rhythm in newer modules; no margin changes in legacy stacks. */
+.fad-main #tabbody.page :is(.gi-root,.gg-ledger,.gm-root) {gap:var(--fad-ds-gap)}
+.fad-main #tabbody.page :is(.gi-root,.gj-root,.gg-ledger,.gm-root,.gk-root) :is(.gi-panel.card,.gi-kpi.card,.gg-kpis>.card,.gg-list.card) {
+  margin:0;
+  padding:var(--fad-ds-inset);
+  border-color:var(--fad-ds-card-border);
+  border-radius:var(--fad-radius-card);
+  box-shadow:var(--fad-shadow);
+}
+.fad-main #tabbody.page :is(.gi-root,.gj-root,.gg-ledger,.gm-root,.gk-root) :is(.gi-head,.gg-head) h2 {
+  font-size:var(--fad-text-page);line-height:1.35;letter-spacing:-.02em;margin:0;
+}
+.fad-main #tabbody.page :is(.gi-root,.gj-root,.gg-ledger,.gm-root,.gk-root) :is(.gi-panel h3,.gm-heading h3,.gk-heading h3,.gg-head h3) {
+  font-size:var(--fad-text-section);line-height:1.4;letter-spacing:-.015em;margin:0;
+}
+.fad-main #tabbody.page :is(.gi-root,.gj-root,.gg-ledger,.gm-root,.gk-root) :is(.gf-note,.gi-kpi small,.gm-account small,.gm-rate small,.gk-item small,.gi-business small) {
+  color:var(--fad-muted);font-size:var(--fad-ds-caption);line-height:1.45;
+}
+.fad-main #tabbody.page :is(.gi-business,.gm-account,.gm-rate,.gk-item,.gn-reminder,.gi-payment),
+.overlay :is(.go3-row,.go3-summary>div) {
+  border-radius:var(--fad-radius-card);
+  border-color:var(--fad-ds-card-border);
+}
+/* Preserve semantic emphasis on positive/net-capital cards. */
+.fad-main #tabbody.page :is(.gi-root,.gj-root,.gm-root) .gi-kpi.gi-positive {border-color:#b4d2bc}
+.fad-main #tabbody.page .gm-kpis .gi-kpi:first-child {border-color:#a1c5ae}
+/* Keep the selected business outline and its brand-colored stripe intact. */
+.fad-main #tabbody.page .gi-business {border-top-color:var(--gi-business)}
+.fad-main #tabbody.page .gi-business.on {border-color:var(--gi-business)}
+/* Numbers and table headers: shared treatment, no change to widths or alignment. */
+.fad-main #tabbody.page :is(.gi-table,.gj-table,.gk-table,.gm-table,.gg-list table,.gh-table,.payroll-gb-shared,.adpay-table,.bp-table,.roles-table,.ds-table) {font-variant-numeric:tabular-nums}
+.fad-main #tabbody.page :is(.gi-table,.gj-table,.gk-table,.gm-table,.gg-list table,.gh-table,.payroll-gb-shared,.adpay-table,.bp-table,.roles-table,.ds-table) thead th {
+  background:var(--fad-ds-table-head);color:var(--fad-muted);
+}
+.fad-main #tabbody.page :is(.gi-table,.gj-table,.gk-table,.gm-table,.gg-list table,.gh-table) :is(th,td) {border-bottom-color:var(--fad-ds-card-border)}
+.fad-main #tabbody.page :is(.gi-table,.gj-table,.gk-table,.gm-table,.gg-list table,.gh-table) thead th {font-size:11px;font-weight:700;line-height:1.35}
+/* Shared buttons in the workspace; semantic colors and disabled states remain local. */
+.fad-main #tabbody.page :is(.btn:not(.btn-sm),.btn-primary,.btn-secondary,.mk-btn,.gg-month,.payroll-range-trigger) {border-radius:var(--fad-radius-control)}
+.fad-main #tabbody.page :is(.gg-month,.payroll-range-trigger,.fb-fd-range-btn) {border-color:var(--fad-ds-card-border)}
+.fad-main #tabbody.page :is(.btn,.gg-month,.payroll-range-trigger,.fb-fd-range-btn):focus-visible,
+.overlay :is(.btn,.fb-action):focus-visible,
+.overlay :is(.fr-form,.gk-fields,.gg-form,.go3-modal) :is(input:not([type=hidden]),select,textarea):focus-visible {
+  outline:2px solid var(--fad-ds-focus);outline-offset:2px;
+}
+/* The financial dialogs share field styling, without modifying grids, validation or scroll geometry. */
+.overlay :is(.gg-modal,.gk-form,.gm-form,.fr-form) {font-family:var(--fad-font)}
+.overlay :is(.gg-modal h2,.gk-form h3,.fr-head h3) {font-size:18px;line-height:1.35;letter-spacing:-.015em}
+.overlay :is(.gg-form label,.gk-fields label,.fr-label,.go3-filters label) {font-size:12px;line-height:1.4;font-weight:650;color:var(--fad-muted)}
+.overlay :is(.gg-form,.gk-fields,.fr-form,.go3-modal) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=color]),select,textarea) {
+  border-radius:var(--fad-radius-control);border-color:var(--fad-ds-field-border);font-family:var(--fad-font);
+}
+.overlay :is(.gg-form,.gk-fields,.fr-form,.go3-modal) [aria-invalid=true] {border-color:var(--fad-danger)!important}
+.overlay :is(.gg-form,.gk-fields,.fr-form,.go3-modal) :is(input[type=checkbox],input[type=radio]) {accent-color:var(--fad-green)}
+.overlay>.gk-form {border-radius:var(--fad-radius-card);box-shadow:var(--fad-ds-dialog-shadow)}
+.overlay:has(.gg-modal)>.modal {border-radius:var(--fad-radius-card);box-shadow:var(--fad-ds-dialog-shadow)}
+/* Shared date-picker surfaces only: preserve placement, z-index, sizes, range colors and hidden states. */
+:is(.payroll-range-popover,.fad-global-datepicker,.fad-report-datepicker) {border-color:var(--fad-ds-card-border);box-shadow:var(--fad-ds-dialog-shadow)}
+@media (max-width:600px) {
+  :root {--fad-ds-inset:12px;--fad-ds-gap:10px}
+  .fad-main #tabbody.page :is(.gi-root,.gj-root,.gg-ledger,.gm-root,.gk-root) :is(.gi-panel.card,.gi-kpi.card,.gg-kpis>.card,.gg-list.card) {border-radius:14px}
+  .fad-main #tabbody.page :is(.gi-root,.gg-ledger) :is(.gi-head,.gg-head) h2 {font-size:19px}
+  .fad-main #tabbody.page :is(.gi-root,.gm-root,.gk-root,.gg-ledger) :is(.gi-panel-head,.gm-heading,.gk-heading,.gg-actions) {min-width:0}
+  .overlay :is(.gg-form,.gk-fields,.fr-form,.go3-modal) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=color]),select,textarea) {font-size:16px}
+}
+/* No selectors target the sidebar, holiday decorations, role visibility or business/branch semantics. */
 </style>
