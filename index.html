@@ -5164,7 +5164,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '02.12.2026-gq-r6';
+const APP_VERSION = '02.12.2026-gq-r7';
 const FAD_GQ6_EXPECTED_PAYROLL_EDGE='fad-payroll-impulse-02.12.2026-gq-r6'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
@@ -5763,6 +5763,8 @@ const AUDIT_RPC_META = {
   app_delete_report:{action:'Удалён отчёт',entity:'report'},
   app_delete_report_permitted:{action:'Удалён отчёт',entity:'report'},
   app_perm_create_admin:{action:'Создан администратор',entity:'admin'},
+  app_gq7_create_admin:{action:'Создан администратор с филиалом и ID Impulse',entity:'admin'},
+  app_gq7_set_admin_impulse:{action:'Подтверждена связь администратора с Impulse',entity:'employee'},
   app_perm_set_active:{action:'Изменён доступ администратора',entity:'admin'},
   app_perm_reset_password:{action:'Сброшен пароль администратора',entity:'admin'},
   app_perm_delete_admin:{action:'Удалён администратор',entity:'admin'},
@@ -5787,6 +5789,7 @@ function auditSanitize(v,key){
 function auditEntityKey(fn,args){
   args=args||{};
   if(fn.includes('report')) return [args.p_studio,args.p_date].filter(Boolean).join(' · ');
+  if(fn==='app_gq7_set_admin_impulse')return String(args.p_employee_id||'');
   if(fn.includes('admin')||fn.includes('set_home')||fn.includes('set_hire')||fn.includes('set_coffee')||fn.includes('set_active')||fn.includes('reset_password')) return args.p_login||'';
   if(fn==='app_bonus_transfer_branch')return String(args.p_employee_id||'');
   if(fn.includes('schedule')) return args.p_month||'';
@@ -13121,7 +13124,7 @@ function renderEmployeeCard(emp,{archived=false,deleted=false,canRestoreTrash=fa
     if(canDelete)menuItems.push(['delete','Удалить',true]);
   }else if(admin){
     if(canPermissions)menuItems.push(['permissions','Настроить права']);
-    if(canHistory)menuItems.push(['history','История филиала / перевод']);
+    if(canHistory){menuItems.push(['history','История филиала / перевод']);menuItems.push(['impulse-admin','Привязка ImpulseCRM']);}
     // Дополнительные функции из прежнего раскрытия не удалены: доступны в отдельном окне.
     if(canAccountSettings)menuItems.push(['account','Настройки аккаунта']);
     if(canArchive)menuItems.push(['archive','Перенести в архив',true]);
@@ -13333,6 +13336,7 @@ async function renderEmployees(body){
       else if(account&&manageAdmins)void employeeAccountSettingsModal(account,e,refresh);
     }else if(action==='permissions'&&account&&canManagePermissions){permissionsModal(account,refresh);
     }else if(action==='history'&&e.employee_type==='admin'&&session.role==='owner'&&!virtual){bonusBranchHistoryModal(e,refresh);
+    }else if(action==='impulse-admin'&&e.employee_type==='admin'&&session.role==='owner'&&!virtual){void fadGq7AdminImpulseModal(e,refresh);
     }else if(action==='account'&&account&&manageAdmins){void employeeAccountSettingsModal(account,e,refresh);
     }else if(action==='archive'||action==='restore'){
       const newActive=action==='restore';
@@ -14830,8 +14834,8 @@ async function permissionsModal(u,onDone){
     }catch(e){ handleErr(e); }
   };
 }
-function addAdminModal(onDone){
-  const el=modal(`<h3>Новый администратор</h3><p>Он войдёт по логину и паролю. После создания права можно настроить отдельно.</p>
+function fadGq7LegacyAddAdminModal(onDone){
+  const el=modal(`<h3>Новый администратор</h3><p>Он войдёт по логину и паролю. После создания руководитель назначит филиал и подтвердит ID ImpulseCRM. Права можно настроить отдельно.</p>
     <div class="field"><div class="lbl">ФИО</div><input id="m-name" placeholder="Петрова Анна"/></div>
     <div class="field"><div class="lbl">Логин</div><input id="m-login" placeholder="anna" autocapitalize="off"/></div>
     <div class="field"><div class="lbl">Пароль</div><input id="m-pass" placeholder="минимум 4 символа"/></div>
@@ -14847,6 +14851,72 @@ function addAdminModal(onDone){
       if(res && res.error==='login_taken'){ toast('Такой логин уже занят',true); return; }
       closeModal(el); toast('Администратор добавлен'); onDone&&onDone();
     }catch(e){ handleErr(e); }
+  };
+}
+function fadGq7ValidImpulseId(value){return /^[1-9][0-9]{0,14}$/.test(String(value||'').trim());}
+function fadGq7AdminError(err){
+  const msg=String(err?.message||err||'');
+  const messages={gq7_invalid_confirmed_impulse_id:'Укажите положительный числовой ID ImpulseCRM и подтвердите личность.',gq7_existing_mapping_protected:'Существующая связь защищена. Для её исправления нужна отдельная сверка истории.',gq7_impulse_id_already_used:'Этот ID ImpulseCRM уже закреплён за другим сотрудником. Ничего не сохранено.',gq7_login_taken:'Логин уже занят. Проверьте существующую карточку сотрудника.',gq7_invalid_account:'Проверьте ФИО, логин и пароль (4 символа и не более 72 байт).',gq7_invalid_hire_or_branch:'Выберите филиал и дату начала работы не раньше текущего месяца.',gq7_admin_identity_changed:'Карточка сотрудника изменилась. Откройте её заново.',gq7_employee_trigger_verification_failed:'Профиль не создан штатным серверным механизмом. Операция отменена.',gq7_mapping_verification_failed:'Не удалось подтвердить связь. Операция отменена.'};
+  for(const [code,label] of Object.entries(messages))if(msg.includes(code))return label;
+  if(err?.code==='PGRST202'||msg.includes('Could not find the function'))return 'Не установлена серверная миграция GQ-R7.';
+  return msg;
+}
+function fadGq7MinskDay(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Minsk',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
+async function fadGq7AdminImpulseModal(emp,onDone){
+  if(session?.role!=='owner'||emp?.employee_type!=='admin')return;
+  const id=Number(emp.id);if(!Number.isSafeInteger(id)||id<=0)return;
+  const el=modal(`<h3>Привязка ImpulseCRM</h3><div id="gq7-impulse-body">Проверяем связь…</div><div class="actions"><button class="btn" data-x>Закрыть</button></div>`);
+  const area=el.querySelector('#gq7-impulse-body');
+  try{
+    const data=await rpc('app_gq7_get_admin_impulse',{p_token:TOKEN,p_employee_id:id});
+    if(!el.isConnected)return;
+    if(Number(data?.id)!==id||!data.full_name)throw Error('Некорректный ответ справочника');
+    const existing=String(data.impulse_user_id||'').trim();
+    area.innerHTML=`<p><b>${escapeHtml(data.full_name)}</b> · FAD ID ${id}<br>${escapeHtml(data.login||'')}</p>${existing?`<div class="field"><div class="lbl">Подтверждённая привязка</div><input value="${escapeHtml(existing)}" readonly></div><p>Связь уже сохранена. Изменять её без проверки начислений нельзя.</p>`:data.active!==true?'<p>Архивная карточка. Изменение связи недоступно.</p>':`<label class="field"><span class="lbl">ID пользователя ImpulseCRM</span><input id="gq7-existing-id" type="text" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="Например, 58"></label><p>Укажите поле id из карточки пользователя ImpulseCRM, а не ID FAD.</p><label style="display:flex;align-items:flex-start;gap:8px;margin:12px 0"><input id="gq7-existing-confirm" type="checkbox" style="width:auto;flex:none;margin-top:3px"><span>Подтверждаю, что ID принадлежит этому сотруднику в ImpulseCRM.</span></label><div class="actions"><button class="btn btn-primary" id="gq7-existing-save">Сохранить привязку</button></div>`}`;
+    const button=area.querySelector('#gq7-existing-save');if(!button)return;
+    button.onclick=async()=>{
+      if(button.disabled)return;
+      const crm=area.querySelector('#gq7-existing-id').value.trim(),confirmed=area.querySelector('#gq7-existing-confirm').checked;
+      if(!fadGq7ValidImpulseId(crm)||!confirmed){toast('Укажите ID и подтвердите личность сотрудника',true);return;}
+      button.disabled=true;
+      try{const res=await rpc('app_gq7_set_admin_impulse',{p_token:TOKEN,p_employee_id:id,p_expected_name:data.full_name,p_impulse_user_id:crm,p_confirmed:true});
+        if(res?.ok!==true||Number(res.employee_id)!==id||String(res.impulse_user_id)!==crm)throw Error('Связь не подтверждена сервером. Откройте карточку заново.');
+        closeModal(el);toast('Привязка ImpulseCRM сохранена');if(onDone)onDone();
+      }catch(err){button.disabled=false;if(isForbiddenErr(err))handleErr(err);else toast(fadGq7AdminError(err),true);}
+    };
+  }catch(err){if(el.isConnected)area.textContent=fadGq7AdminError(err);if(isForbiddenErr(err))handleErr(err);}
+}
+function addAdminModal(onDone){
+  if(session?.role!=='owner')return fadGq7LegacyAddAdminModal(onDone);
+  const today=fadGq7MinskDay(),month=today.slice(0,7);let busy=false;
+  const el=modal(`<h3>Новый администратор</h3><p>Аккаунт, дата начала работы, закрепление и связь с ImpulseCRM сохраняются одной операцией.</p>
+    <label class="field"><span class="lbl">ФИО</span><input id="m-name" placeholder="Фамилия Имя Отчество" autocomplete="off"></label>
+    <label class="field"><span class="lbl">Логин FAD</span><input id="m-login" placeholder="p.ivanova" autocapitalize="off" autocomplete="off"></label>
+    <label class="field"><span class="lbl">Пароль</span><input id="m-pass" type="password" placeholder="Минимум 4 символа" autocomplete="new-password"></label>
+    <label class="field"><span class="lbl">Основной филиал</span><select id="gq7-home" required><option value="">Выберите филиал</option>${STUDIOS.map(b=>`<option value="${escapeHtml(b.id)}">${escapeHtml(b.name)}</option>`).join('')}</select></label>
+    <label class="field"><span class="lbl">Дата начала работы</span><input id="gq7-hire" type="date" min="${month}-01" value="${today}"></label>
+    <p id="gq7-effective">Закрепление — с первого числа выбранного месяца. Завершённые месяцы не меняются.</p>
+    <label class="field"><span class="lbl">ID пользователя ImpulseCRM</span><input id="gq7-crm" type="text" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="Например, 58"></label>
+    <p>Нужен числовой id из карточки пользователя ImpulseCRM. Совпадение ФИО не заменяет проверку ID.</p>
+    <label style="display:flex;align-items:flex-start;gap:8px;margin:12px 0"><input id="gq7-confirm" type="checkbox" style="width:auto;flex:none;margin-top:3px"><span>Проверено: ID принадлежит этому администратору в ImpulseCRM.</span></label>
+    <div id="gq7-create-error" role="alert" style="color:var(--fad-danger,#b94133)"></div>
+    <div class="actions"><button class="btn" data-x>Отмена</button><button class="btn btn-primary" id="m-ok">Создать администратора</button></div>`,()=>{if(!busy)closeModal(el);});
+  const q=x=>el.querySelector(x),errBox=q('#gq7-create-error'),btn=q('#m-ok'),cancel=q('[data-x]');
+  q('#gq7-hire').onchange=()=>{const d=q('#gq7-hire').value;q('#gq7-effective').textContent=d?'Закрепление с 01.'+d.slice(5,7)+'.'+d.slice(0,4)+'. Завершённые месяцы не меняются.':'Выберите дату начала работы.';};
+  cancel.onclick=()=>{if(!busy)closeModal(el);};
+  btn.onclick=async()=>{
+    if(busy)return;errBox.textContent='';
+    const name=q('#m-name').value.trim(),login=q('#m-login').value.trim().toLowerCase(),pass=q('#m-pass').value,home=q('#gq7-home').value,hire=q('#gq7-hire').value,crm=q('#gq7-crm').value.trim(),confirmed=q('#gq7-confirm').checked;
+    if(!name||!login||pass.length<4||new TextEncoder().encode(pass).length>72){errBox.textContent='Заполните ФИО, логин и пароль (4 символа и не более 72 байт).';return;}
+    if(!STUDIOS.some(b=>b.id===home)||!/^20\d\d-(0[1-9]|1[0-2])-\d\d$/.test(hire)||hire<month+'-01'){errBox.textContent='Выберите филиал и дату начала работы не раньше текущего месяца.';return;}
+    if(!fadGq7ValidImpulseId(crm)||!confirmed){errBox.textContent='Укажите ID ImpulseCRM и подтвердите личность.';return;}
+    busy=true;btn.disabled=cancel.disabled=true;el.querySelectorAll('input,select').forEach(x=>x.disabled=true);
+    try{
+      const res=await rpc('app_gq7_create_admin',{p_token:TOKEN,p_login:login,p_name:name,p_password:pass,p_home:home,p_hire:hire,p_impulse_user_id:crm,p_confirmed:true});
+      if(res?.ok!==true||res.login!==login||String(res.impulse_user_id)!==crm||res.home!==home||res.hire_date!==hire||!res.employee_id)throw Error('Сервер не подтвердил создание. Проверьте список сотрудников перед повтором.');
+      closeModal(el);toast('Администратор создан · филиал и ID Impulse сохранены');if(onDone)onDone();
+    }catch(err){if(isForbiddenErr(err))handleErr(err);errBox.textContent=fadGq7AdminError(err);}
+    finally{busy=false;btn.disabled=cancel.disabled=false;el.querySelectorAll('input,select').forEach(x=>x.disabled=false);}
   };
 }
 function resetPwModal(u,onDone){
@@ -17478,6 +17548,7 @@ function renderAdminPayroll(host){
     ${canPayrollEdit()?'':'<div class="adpay-note" role="status">Режим просмотра: руководитель отключил редактирование зарплат. Все расчёты и расшифровки доступны.</div>'}
     ${state.syncStatusError?`<div class="adpay-note error" role="alert"><b>Ошибка обновления ImpulseCRM</b><div>${esc(state.syncStatus)}</div></div>`:state.syncStatus.startsWith('ImpulseCRM пока')?`<div class="adpay-note" role="status">${esc(state.syncStatus)}</div>`:''}
     <div class="paytech-holder" id="paytechAdmin"></div>
+    ${state.model.gq7Roster?`<div class="adpay-note" role="status">Период: ${esc(bonusPeriodTitle(state.month))} · в расчёте ${rows().length} · активных с закреплением ${esc(state.model.gq7Roster.eligible_active)}${[...(state.model.gq7Roster.added_bonus_ids||[]),...(state.model.gq7Roster.added_staff_ids||[])].length?' · восстановлены строки справочника: '+esc([...new Set([...(state.model.gq7Roster.added_bonus_ids||[]),...(state.model.gq7Roster.added_staff_ids||[])])].join(', ')):''}. Отсутствие смен не исключает сотрудника.</div>`:''}
     <div class="adpay-kpis">${kpis}</div><div class="adpay-branches">${branches}</div>
     <div class="adpay-toolbar">${[{id:'all',name:'Все'},...BONUS_BRANCHES].map(b=>`<button type="button" class="adpay-chip${state.filter===b.id?' on':''}" data-action="filter" data-id="${b.id}">${b.id==='all'?'':`<i class="adpay-dot" style="background:${b.color}"></i>`}${esc(b.name)}</button>`).join('')}<span class="grow"></span><button type="button" class="btn btn-sm" data-action="summary">Сводка руководителю</button><button type="button" class="btn btn-sm btn-primary" data-action="all">Расчёты для копирования</button></div>
     <div class="adpay-scroll" role="region" aria-label="Расчёт по администраторам" tabindex="0"><table class="adpay-table payroll-gb-shared payroll-gb-admin"><caption class="payroll-gb-caption">Суммы в BYN</caption><colgroup><col><col style="width:73px"><col style="width:53px"><col style="width:65px"><col style="width:80px"><col style="width:74px"><col style="width:78px"><col style="width:86px"><col style="width:80px"><col style="width:65px"><col style="width:58px"><col style="width:80px"><col style="width:80px"><col style="width:80px"><col style="width:84px"><col style="width:52px"><col style="width:52px"></colgroup><thead><tr><th scope="col"><span class="gc-head-line">Администратор</span></th><th scope="col"><span class="gc-head-line">Часы</span></th><th scope="col" title="Корректировка часов по дням"><span class="gc-head-line">± по</span><span class="gc-head-line">дням</span></th><th scope="col"><span class="gc-head-line">Продажи</span></th><th scope="col"><span class="gc-head-line">Начислено</span></th><th scope="col"><span class="gc-head-line">Бонус</span><span class="gc-head-line">филиала</span></th><th scope="col"><span class="gc-head-line">Бонус</span><span class="gc-head-line">качества</span></th><th scope="col"><span class="gc-head-line">Больничные</span></th><th scope="col" title="Обслуживание оборудования"><span class="gc-head-line">Оборуд.</span></th><th scope="col" title="Бонус старшего администратора: процент от начислений остальных"><span class="gc-head-line">Старший</span><span class="gc-head-line">%</span></th><th scope="col"><span class="gc-head-line">Штрафы</span></th><th scope="col"><span class="gc-head-line">Итого</span></th><th scope="col"><span class="gc-head-line">Авансы</span></th><th scope="col"><span class="gc-head-line">Остаток</span></th><th scope="col" class="payroll-gb-due"><span class="gc-head-line">К выдаче</span></th><th scope="col" class="payroll-copy-cell" aria-label="Скопировать расчёт" title="Скопировать расчёт">${gcEnvelopeIcon}</th><th scope="col" class="payroll-telegram-cell" aria-label="Telegram" title="Открыть Telegram">${TRAINER_TELEGRAM_ICON}</th></tr></thead>
@@ -17510,7 +17581,7 @@ function renderAdminPayroll(host){
       if(!payload?.bonus||(isPayrollOwner?payload.bonus.owner!==true:typeof payload.can_edit!=='boolean'))throw Error('Недостаточно прав для просмотра зарплаты администраторов');
       state.sickRows=await rpc('app_fv_sick_read',{p_token:TOKEN,p_period:pageMonth,p_scope:'admin'});
       if(seq!==state.ticket||!page.isConnected)return;if(!Array.isArray(state.sickRows))throw Error('Не удалось проверить больничные');
-      const model=calcBonuses(pageMonth,payload.bonus);model.bonus=payload.bonus;model.can_edit=isPayrollOwner||payload.can_edit===true;model.payrollConfig=payload.config||{};model.receivedAt=payload.hours_updated_at;
+      const model=calcBonuses(pageMonth,payload.bonus);model.bonus=payload.bonus;model.can_edit=isPayrollOwner||payload.can_edit===true;model.payrollConfig=payload.config||{};model.receivedAt=payload.hours_updated_at;model.gq7Roster=payload.gq7_roster||null;
       const seen=new Set(model.staff.map(s=>String(s.id)));
       for(const a of payload.staff||[]){if(!BONUS_BRANCHES.some(b=>b.id===(a.home||a.studio)))continue;
         if(!seen.has(String(a.id))){model.staff.push({id:a.id,name:a.name,studio:a.home||a.studio,count:0});seen.add(String(a.id));}
