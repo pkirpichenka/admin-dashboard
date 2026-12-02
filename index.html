@@ -5161,7 +5161,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '02.12.2026-gq-r1'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
+const APP_VERSION = '02.12.2026-gq-r2'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
 const APP_UPDATE_INTERVAL_MS = 5*60*1000;
@@ -6597,12 +6597,21 @@ function fadGpPaymentStats(rows,sourcesOK){
  const paid=total!=null&&rows.every(x=>valid(x.paid))?sum(rows.map(x=>Math.min(x.amount,x.paid))):null;
  return {total,paid,state:total==null||paid==null?'incomplete':'complete'};
 }
+// GQ-R2: PostgreSQL array_length(empty_array,1)>0 returns NULL, not FALSE.
+// Only the documented explicit empty warnings array can disambiguate that case.
+function fadGqStudioStale(snap,p){return snap?.period!==p||!(snap.stale===false||(snap.stale===null&&Array.isArray(snap.warnings)&&snap.warnings.length===0))||(Array.isArray(snap.warnings)&&snap.warnings.length>0);}
+function fadGqGoValid(go,p){
+ if(go?.period!==p||!Array.isArray(go.rows)||go.rows.length!==3)return false;
+ const cents=x=>typeof x==='number'||(typeof x==='string'&&/^-?\d+$/.test(x))?Number.isSafeInteger(Number(x)):false;
+ return FAD_GI_BUSINESSES.every(b=>go.rows.filter(x=>x?.business===b).length===1)&&go.rows.every(x=>cents(x.withdrawn_cents)&&Number(x.withdrawn_cents)>=0&&(x.free_cents===null||(cents(x.free_cents)&&cents(x.profit_cents)&&cents(x.reserve_cents)&&Number(x.reserve_cents)>=0&&x.invalidated===false&&Number(x.free_cents)===Number(x.profit_cents)-Number(x.withdrawn_cents)-Number(x.reserve_cents))));
+}
 function fadGiProjection(p,snap,bill,ledger,today,equipmentData){
  // Actual source is the same payroll RPC, checked server-side. No inferred payment status.
  const eq=equipmentData?.period===p&&['vending','coffee','combined','total'].every(k=>fadGiCents(equipmentData[k])!=null&&fadGiCents(equipmentData[k])>=0)&&['vending','coffee','combined'].reduce((a,k)=>a+fadGiCents(equipmentData[k]),0)===fadGiCents(equipmentData.total)?{...Object.fromEntries(['vending','coffee','combined','total'].map(k=>[k,fadGiCents(equipmentData[k])])),raw:fadGiCents(equipmentData.combined_raw),revision:Number(equipmentData.revision),bps:equipmentData.vending_bps,allocated:equipmentData.allocated===true}:null;
  const eqRow=(cents)=>({cents,type:'other',name:'Доплаты за оборудование',salary:true,equipment:true});
  const g=ledger&&ledger.period===p&&Array.isArray(ledger.expenses)&&Array.isArray(ledger.income)?ledger:null;
- const studioOK=!!snap&&!!bill&&Array.isArray(snap.income)&&Array.isArray(snap.expenses)&&Array.isArray(bill.articles);
+ const studioOK=snap?.period===p&&bill?.period===p&&Array.isArray(snap.income)&&Array.isArray(snap.expenses)&&Array.isArray(bill.articles);
+ const studioStale=!studioOK||fadGqStudioStale(snap,p);
  const sourceRows=g?.expenses||[],shared=sourceRows.filter(x=>x.business==='shared');
  const undistributed=shared.filter(x=>!x.allocation_id),sharedCents=fadGiSum(shared.map(x=>fadGiNum(x.month_cents))),unallocated=fadGiSum(undistributed.map(x=>fadGiNum(x.month_cents)));
  // GQ-R1: do not trust a per-business profit if the monthly cent shares fail to reconcile
@@ -6638,10 +6647,10 @@ function fadGiProjection(p,snap,bill,ledger,today,equipmentData){
   if(unknown)issues.push('Без суммы: '+unknown);
   if(undistributed.length)issues.push('Общие расходы без долей: '+undistributed.length);
   if(invalidAllocations.length)issues.push('Некорректная сверка общих долей: '+invalidAllocations.length);
-  if(b==='studio'&&snap?.stale!==false)issues.push('Полнота ImpulseCRM не подтверждена');
+  if(b==='studio'&&studioStale)issues.push('Полнота ImpulseCRM не подтверждена');
   if(b!=='studio')issues.push('Ручной учёт · полнота не подтверждена');
   const profit=ok&&revenue!=null&&cost!=null&&hasDirect&&unknown===0&&!undistributed.length&&!invalidAllocations.length&&(b==='studio'||eq.combined===0)?revenue-cost:null;
-  const fixed=fadGiSum(direct.filter(x=>x.type==='fixed').map(x=>x.cents));const variable=fadGiSum(direct.filter(x=>x.type!=='fixed').map(x=>x.cents))??0;const margin=revenue>0?1-variable/revenue:null;const legacyBe=b==='studio'&&studioOK&&snap.stale===false&&fixed!=null&&fixed>=0&&margin>0&&direct.every(x=>x.cents!=null)?Math.round(fixed/margin):null;
+  const fixed=fadGiSum(direct.filter(x=>x.type==='fixed').map(x=>x.cents));const variable=fadGiSum(direct.filter(x=>x.type!=='fixed').map(x=>x.cents))??0;const margin=revenue>0?1-variable/revenue:null;const legacyBe=b==='studio'&&studioOK&&!studioStale&&fixed!=null&&fixed>=0&&margin>0&&direct.every(x=>x.cents!=null)?Math.round(fixed/margin):null;
   result[b]={b,revenue,own,share,cost,profit,issues,unknown,direct,expenses,hasDirect,equipment:b==='studio'?0:eq?.[b]??null,payment:fadGpPaymentStats(b==='studio'?studioPayment:ledgerPayment(b),b==='studio'?studioOK:!!g),income:inc,ok,legacyBe};
  }
  // Consolidated result: every direct expense once, every shared expense once (including not yet allocated).
@@ -6656,10 +6665,10 @@ function fadGiProjection(p,snap,bill,ledger,today,equipmentData){
  const expenseSourcesOK=!!g&&studioOK&&!!eq&&FAD_GI_BUSINESSES.every(b=>result[b].hasDirect)&&allExpenses.every(x=>x.cents!=null);
  const cost=expenseSourcesOK?fadGiAdd(ownTotal,sharedCents,eq.combined>0?eq.combined:null):null;
  const unknown=allExpenses.filter(x=>x.cents==null).length,missing=FAD_GI_BUSINESSES.filter(b=>result[b].revenue==null),missingCosts=FAD_GI_BUSINESSES.filter(b=>!result[b].hasDirect);
- const issues=[];if(!g||!studioOK)issues.push('Не все источники загрузились');if(missing.length&&p<=today.slice(0,7))issues.push('Нет выручки: '+missing.map(b=>FAD_GI_NAMES[b]).join(', '));if(missingCosts.length)issues.push('Нет записей прямых расходов: '+missingCosts.map(b=>FAD_GI_NAMES[b]).join(', '));if(unknown)issues.push('Без суммы: '+unknown);if(snap?.stale!==false)issues.push('Полнота ImpulseCRM не подтверждена');if(undistributed.length)issues.push('Без долей: '+undistributed.length+' (учтены в общем итоге один раз)');if(invalidAllocations.length)issues.push('Ошибка сверки распределённых долей: '+invalidAllocations.length);issues.push('Ручной учёт аппаратов · полнота не подтверждена');if(!eq)issues.push('Доплаты не загружены');if(eq?.combined>0)issues.push('Совместные доплаты учтены один раз: '+fadGiMoney(eq.combined));
+ const issues=[];if(!g||!studioOK)issues.push('Не все источники загрузились');if(missing.length&&p<=today.slice(0,7))issues.push('Нет выручки: '+missing.map(b=>FAD_GI_NAMES[b]).join(', '));if(missingCosts.length)issues.push('Нет записей прямых расходов: '+missingCosts.map(b=>FAD_GI_NAMES[b]).join(', '));if(unknown)issues.push('Без суммы: '+unknown);if(studioStale)issues.push('Полнота ImpulseCRM не подтверждена');if(undistributed.length)issues.push('Без долей: '+undistributed.length+' (учтены в общем итоге один раз)');if(invalidAllocations.length)issues.push('Ошибка сверки распределённых долей: '+invalidAllocations.length);issues.push('Ручной учёт аппаратов · полнота не подтверждена');if(!eq)issues.push('Доплаты не загружены');if(eq?.combined>0)issues.push('Совместные доплаты учтены один раз: '+fadGiMoney(eq.combined));
  const profit=g&&studioOK&&eq&&!missing.length&&!missingCosts.length&&!unknown&&cost!=null&&revenue!=null?revenue-cost:null;
  result.all={b:'all',revenue,cost,profit,own:ownTotal,share:sharedCents,issues,unknown,expenses:allExpenses,hasDirect:!missingCosts.length,equipment:eq?.total??null,payment:fadGpPaymentStats([...studioPayment,...ledgerPayment('vending'),...ledgerPayment('coffee'),...ledgerPayment('shared')],studioOK&&!!g),ok:!!g&&studioOK&&!!eq,unallocated};
- return {p,result,undistributed:undistributed.length,unallocated,invalidAllocations:invalidAllocations.length,studioOK,ledgerOK:!!g,equipmentOK:!!eq,eq,studioActions:studioOK&&Array.isArray(bill.actions)?bill.actions.length:null,stale:snap?.stale!==false};
+ return {p,result,undistributed:undistributed.length,unallocated,invalidAllocations:invalidAllocations.length,studioOK,ledgerOK:!!g,equipmentOK:!!eq,eq,studioActions:studioOK&&Array.isArray(bill.actions)?bill.actions.length:null,stale:studioStale};
 }
 function fadGir1Groups(r){
  if(!r||!Array.isArray(r.expenses))return null;
@@ -6745,7 +6754,7 @@ function fadGiOverview(body){
   const args={p_token:token,p_period:p};
   const core=Promise.allSettled([rpc('app_balance_snapshot',{...args,p_scope:'studio',p_scenario:1}),studioRead?.period===p&&studioRead.token===token?studioRead.promise:rpc('app_balance_fr_read',args),rpc('app_gi_ledger',args),rpc('app_gir1_equipment',args)]);
   // Private reads share an owner lock. Keep their order, but overlap with core reads.
-  const extra=details?(async()=>{const result={};try{const go=await fadGmRpc('app_go_overview',args);if(!go||go.period!==p||!Array.isArray(go.rows)||go.rows.length!==3)throw Error('go_invalid_response');result.go=go.rows;}catch(e){result.goError=true;}if(!isCurrent())return result;try{const docs=await fadGmRpc('app_go3_documents',args);if(!fadGo3Valid(docs,p))throw Error('go3_invalid_response');result.go3=docs;}catch(e){result.go3Error=true;}return result;})():Promise.resolve({});
+  const extra=details?(async()=>{const result={};try{const go=await fadGmRpc('app_go_overview',args);if(!fadGqGoValid(go,p))throw Error('go_invalid_response');result.go=go.rows;}catch(e){result.goError=true;}if(!isCurrent())return result;try{const docs=await fadGmRpc('app_go3_documents',args);if(!fadGo3Valid(docs,p))throw Error('go3_invalid_response');result.go3=docs;}catch(e){result.go3Error=true;}return result;})():Promise.resolve({});
   const [res,metadata]=await Promise.all([core,extra]);
   const values=res.map(x=>x.status==='fulfilled'?x.value:null);const d=fadGiProjection(p,...values.slice(0,3),today,values[3]);Object.assign(d,metadata);
   d.errors=res.map((x,i)=>x.status==='rejected'?['Выручка студии','Расходы студии','Реестры бизнесов','Доплаты оборудования'][i]+': '+String(x.reason?.message||x.reason):null).filter(Boolean);return d;
