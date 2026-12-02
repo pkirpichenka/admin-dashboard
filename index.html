@@ -5164,7 +5164,8 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '02.12.2026-gq-r5'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
+const APP_VERSION = '02.12.2026-gq-r6';
+const FAD_GQ6_EXPECTED_PAYROLL_EDGE='fad-payroll-impulse-02.12.2026-gq-r6'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
 const APP_UPDATE_INTERVAL_MS = 5*60*1000;
@@ -5234,13 +5235,24 @@ function fadFpReplyValid(url,p,j){
  if(p.action==='admin_payroll_sync')return Number(j.days)>0&&Number(j.returned??j.covered)>0;
  return (!j.service||PAYROLL_COMPATIBLE_SERVICE.test(String(j.service)))&&['updated','fresh'].includes(j.status);
 }
+function fadGq6EdgeVersionLabel(j){const s=String(j?.service||'');return /^fad-payroll-impulse-[a-z0-9.\-]{1,70}$/.test(s)?s:'не указана';}
+function fadGq6EdgeVersionError(j,http){const e=Error('Edge fad-payroll-sync: '+fadGq6EdgeVersionLabel(j)+'; нужна '+FAD_GQ6_EXPECTED_PAYROLL_EDGE+' (HTTP '+http+')');e.fadGq6VersionError=true;return e;}
 async function fadFpSyncFetch(url,options){
  const p=JSON.parse(options.body), key=JSON.stringify([p.token,url,p.action||'',p.month||p.period,p.source||'',p.mode||'']);
+ const payroll=url.endsWith('/fad-payroll-sync');
  const prior=fadFpRequests.get(key);
- if(prior&&(prior.pending||Date.now()-prior.at<60000))return (await prior.promise).clone();
+ if(prior&&(prior.pending||(!(payroll&&p.force)&&Date.now()-prior.at<60000)))return (await prior.promise).clone();
  const entry={pending:true,at:0,promise:null};
  entry.promise=(async()=>{
-   try{const r=await fetch(url,options);const j=await r.clone().json().catch(()=>null);
+   try{
+     if(payroll){
+       // Probe the actual deployed function BEFORE a write, not just HTML APP_VERSION.
+       const probe=await fetch(url,{...options,body:JSON.stringify({action:'version'}),cache:'no-store'});
+       const v=await probe.json().catch(()=>null);
+       if(!probe.ok||v?.ok!==true||v?.status!=='version'||v?.service!==FAD_GQ6_EXPECTED_PAYROLL_EDGE)throw fadGq6EdgeVersionError(v,probe.status);
+     }
+     const r=await fetch(url,options);const j=await r.clone().json().catch(()=>null);
+     if(payroll&&j?.service!==FAD_GQ6_EXPECTED_PAYROLL_EDGE)throw fadGq6EdgeVersionError(j,r.status);
      if(r.ok&&fadFpReplyValid(url,p,j)){entry.at=Date.now();}else if(fadFpRequests.get(key)===entry)fadFpRequests.delete(key);
      return r;
    }catch(e){if(fadFpRequests.get(key)===entry)fadFpRequests.delete(key);throw e;}
@@ -5291,7 +5303,7 @@ async function fadFpImport(job,token,month,force){
  for(let attempt=0;attempt<4;attempt++){
    r=await fadFpSyncFetch(url,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+SUPABASE_ANON_KEY},body:JSON.stringify(payload),signal:AbortSignal.timeout(120000)});
    j=await r.json().catch(()=>null);
-   if(!r.ok||!j?.ok){const waiting=fadGdWaiting(job.id,month,String(j?.error||''),String(j?.stage||''));if(waiting)return {waiting};throw Error(String(j?.error||j?.message||'HTTP '+r.status).slice(0,120)+(j?.stage?' · этап: '+String(j.stage).slice(0,60):'')+(job.id==='trainer'&&j?.error==='impulse_payroll_archived_ambiguous'&&Array.isArray(j.names)?' · '+j.names.filter(x=>typeof x==='string').slice(0,3).join(', ').slice(0,120):''));}
+   if(!r.ok||!j?.ok){const waiting=fadGdWaiting(job.id,month,String(j?.error||''),String(j?.stage||''));if(waiting)return {waiting};throw Error(String(j?.error||j?.message||'HTTP '+r.status).slice(0,120)+(j?.stage?' · этап: '+String(j.stage).slice(0,60):'')+((job.id==='trainer'||job.id==='admin')?' · Edge: '+(String(j?.service||'').match(/^fad-payroll-impulse-[a-z0-9.\-]{1,70}$/)?j.service:'не указана'):'')+(job.id==='trainer'&&j?.error==='impulse_payroll_archived_ambiguous'&&Array.isArray(j.names)?' · '+j.names.filter(x=>typeof x==='string').slice(0,3).join(', ').slice(0,750):''));}
    if(job.id!=='trainer'||j.status!=='running'||attempt===3)break;
    if(TOKEN!==token)throw Error('Сессия завершена');
    await new Promise(resolve=>setTimeout(resolve,5000));
@@ -5350,7 +5362,7 @@ async function fadFpRefresh(reason='manual',redraw){
    for(let i=0;i<jobs.length;i++){
      if(!live())return;
      const job=jobs[i];fadFpSetStatus('Impulse · '+(i+1)+'/'+jobs.length,'busy',job.label);
-     try{const notes=await fadFpImport(job,token,job.month||month,reason!=='entry');if(notes?.waiting)waiting.push(job.label+': '+notes.waiting);else for(const note of notes)warnings.push(job.label+': '+note);}catch(e){errors.push(job.label+': '+String(e?.message||e).slice(0,280));}
+     try{const notes=await fadFpImport(job,token,job.month||month,reason!=='entry');if(notes?.waiting)waiting.push(job.label+': '+notes.waiting);else for(const note of notes)warnings.push(job.label+': '+note);}catch(e){errors.push(job.label+': '+String(e?.message||e).slice(0,1050));}
    }
    if(!live())return;
    fadFpSetStatus('Данные FAD…','busy');
@@ -5370,7 +5382,7 @@ async function fadFpRefresh(reason='manual',redraw){
    else if(waiting.length){fadFpSetStatus('Ожидаем данные CRM','warn',[...waiting,...warnings,...(deferred?['Экран не перерисован: открыта форма']:[])].join(' · '));if(reason!=='entry')toast('Новый месяц: ожидаем первые данные ImpulseCRM. Остальные доступные данные обновлены.');}
    else if(deferred){fadFpSetStatus('Данные получены','warn',['Экран не обновлён: открыта форма или идёт сохранение',...warnings].join(' · '));if(reason!=='entry')toast('Данные получены. Экран сохранён, чтобы не потерять изменения.');}
    else if(warnings.length){fadFpSetStatus('Обновлено · сверка','warn','Обновлено '+stamp+' · '+warnings.join(' · '));if(reason!=='entry')toast('Данные обновлены. Есть уточнения для сверки.');}
-   else{fadFpSetStatus('Обновлено · '+stamp,'ok',jobs.length?'ImpulseCRM и FAD, текущий месяц':'Данные FAD из Supabase');if(reason!=='entry')toast(jobs.length?'Данные FAD и ImpulseCRM обновлены':'Данные FAD обновлены');}
+   else{fadFpSetStatus('Обновлено · '+stamp,'ok',jobs.length?'ImpulseCRM и FAD, текущий месяц'+(jobs.some(j=>j.id==='trainer'||j.id==='admin')?' · Edge проверена: '+FAD_GQ6_EXPECTED_PAYROLL_EDGE:''):'Данные FAD из Supabase');if(reason!=='entry')toast(jobs.length?'Данные FAD и ImpulseCRM обновлены':'Данные FAD обновлены');}
  })().catch(e=>{if(live())fadFpSetStatus('Ошибка обновления','warn',String(e?.message||e));});
  fadFpCycle=work;
  try{await work;}finally{if(fadFpCycle===work)fadFpCycle=null;}
@@ -10632,7 +10644,7 @@ function bindPayrollSync(page, refresh){
           if(typeof result?.reason==="string" && /^[a-z_]{3,60}$/.test(result.reason))extra.push("причина: "+result.reason);
           if(typeof result?.error==="string" && /^[a-z_]{3,80}$/.test(result.error))extra.push("код: "+result.error);
           if(!result?.service)extra.push("HTTP "+response.status+" — версия функции не подтверждена");
-          if(result?.service && !response.ok)extra.push("HTTP "+response.status);
+          if(result?.service && !response.ok)extra.push("HTTP "+response.status+" · Edge: "+fadGq6EdgeVersionLabel(result));
           feedback(text+suffix+(extra.length?" ["+extra.join(" · ")+"]":"")+". Показан последний сохранённый расчёт.",true);
           if(result?.error==="forbidden")void handleForbiddenErr();
           return;
@@ -10673,7 +10685,7 @@ function bindPayrollSync(page, refresh){
         }
         feedback("Не удалось проверить состояние обновления.",true);
       }catch(error){
-        const reason=error?.name==="TimeoutError"?"Превышено время ожидания (115 секунд)":
+        const reason=error?.fadGq6VersionError?error.message:error?.name==="TimeoutError"?"Превышено время ожидания (115 секунд)":
           error?.name==="AbortError"?"Запрос прерван":"Сетевая ошибка при обращении к fad-payroll-sync";
         if(current())feedback(reason+". Последний сохранённый расчёт не изменён. Повторите обновление общей кнопкой в шапке FAD.",true);
       }finally{
@@ -17604,6 +17616,7 @@ function renderAdminPayroll(host){
       body:JSON.stringify({action:'admin_payroll_sync',token:TOKEN,period:month,mode,force:true}),
       signal:AbortSignal.timeout(115000)
     });}catch(err){
+      if(err?.fadGq6VersionError)throw err;
       if(err?.name==='TimeoutError')throw Error('Истекло время ожидания обновления (115 сек). Проверьте Supabase → Edge Functions → fad-payroll-sync → Logs.');
       throw Error('Не удалось вызвать действующую Edge Function fad-payroll-sync. Проверьте соединение и Supabase → Edge Functions → fad-payroll-sync → Invocations.');
     }
