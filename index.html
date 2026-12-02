@@ -5161,7 +5161,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '02.12.2026-gq-r2'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
+const APP_VERSION = '02.12.2026-gq-r3'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
 const APP_UPDATE_INTERVAL_MS = 5*60*1000;
@@ -6609,8 +6609,10 @@ function fadGiProjection(p,snap,bill,ledger,today,equipmentData){
  // Actual source is the same payroll RPC, checked server-side. No inferred payment status.
  const eq=equipmentData?.period===p&&['vending','coffee','combined','total'].every(k=>fadGiCents(equipmentData[k])!=null&&fadGiCents(equipmentData[k])>=0)&&['vending','coffee','combined'].reduce((a,k)=>a+fadGiCents(equipmentData[k]),0)===fadGiCents(equipmentData.total)?{...Object.fromEntries(['vending','coffee','combined','total'].map(k=>[k,fadGiCents(equipmentData[k])])),raw:fadGiCents(equipmentData.combined_raw),revision:Number(equipmentData.revision),bps:equipmentData.vending_bps,allocated:equipmentData.allocated===true}:null;
  const eqRow=(cents)=>({cents,type:'other',name:'Доплаты за оборудование',salary:true,equipment:true});
- const g=ledger&&ledger.period===p&&Array.isArray(ledger.expenses)&&Array.isArray(ledger.income)?ledger:null;
- const studioOK=snap?.period===p&&bill?.period===p&&Array.isArray(snap.income)&&Array.isArray(snap.expenses)&&Array.isArray(bill.articles);
+ const ledgerIncomeOK=ledger?.period===p&&Array.isArray(ledger.income);
+ const g=ledgerIncomeOK&&Array.isArray(ledger.expenses)?ledger:null;
+ const studioIncomeOK=snap?.period===p&&(snap.scope==null||snap.scope==='studio')&&Array.isArray(snap.income);
+ const studioOK=studioIncomeOK&&bill?.period===p&&Array.isArray(snap.expenses)&&Array.isArray(bill.articles);
  const studioStale=!studioOK||fadGqStudioStale(snap,p);
  const sourceRows=g?.expenses||[],shared=sourceRows.filter(x=>x.business==='shared');
  const undistributed=shared.filter(x=>!x.allocation_id),sharedCents=fadGiSum(shared.map(x=>fadGiNum(x.month_cents))),unallocated=fadGiSum(undistributed.map(x=>fadGiNum(x.month_cents)));
@@ -6631,8 +6633,9 @@ function fadGiProjection(p,snap,bill,ledger,today,equipmentData){
   const hasDirect=direct.length>0;
   if(b!=='studio'&&eq&&eq[b]>0)direct.push(eqRow(eq[b]));
   const allocated=shared.filter(x=>x.allocation_id).map(x=>({cents:fadGiNum(x.shares?.[idx]),type:x.series_amount_type==='fixed'?'fixed':x.series_amount_type==='var'?'calculated':'other',name:x.expense_name||x.category||'Общий расход',salary:false}));
-  const inc=b==='studio'?(studioOK?snap.income:[]):(g?.income||[]).filter(x=>x.business===b);
-  const revenue=p>today.slice(0,7)||!inc.length||inc.some(x=>fadGiCents(x.amount)==null)?null:fadGiSum(inc.map(x=>fadGiCents(x.amount)));
+  const revenueSourceOK=b==='studio'?studioIncomeOK:ledgerIncomeOK;
+  const inc=b==='studio'?(studioIncomeOK?snap.income:[]):(ledgerIncomeOK?ledger.income:[]).filter(x=>x?.business===b);
+  const revenue=p>today.slice(0,7)?null:fadGqRevenueSum(inc);
   const expenses=[...direct,...allocated],own=fadGiSum(direct.map(x=>x.cents)),share=fadGiSum(allocated.map(x=>x.cents));
   // GQ-R1: a visible sum of known components is not necessarily a complete cost.
   const costReady=!!g&&hasDirect&&own!=null&&(b==='studio'?studioOK:!!eq&&eq.combined===0)&&!invalidAllocations.length&&!undistributed.length&&expenses.every(x=>x.cents!=null);
@@ -6640,18 +6643,18 @@ function fadGiProjection(p,snap,bill,ledger,today,equipmentData){
   const unknown=expenses.filter(x=>x.cents==null).length;
   const ok=!!g&&(b!=='studio'?!!eq:studioOK),issues=[];
   if(!ok)issues.push('Не все источники загрузились');
-  if(revenue==null&&p<=today.slice(0,7))issues.push(inc.some(x=>fadGiCents(x.amount)==null)?'Неизвестная сумма в выручке':'Нет данных о выручке');
+  if(revenue==null&&p<=today.slice(0,7))issues.push(inc.length?'Неизвестная сумма в выручке':'Нет данных о выручке');
   if(!hasDirect)issues.push('Нет записей прямых расходов');
   if(b!=='studio'&&!eq)issues.push('Не удалось получить доплаты за оборудование');
   if(b!=='studio'&&eq?.combined>0)issues.push('Совместные доплаты аппаратов не распределены: '+fadGiMoney(eq.combined));
   if(unknown)issues.push('Без суммы: '+unknown);
   if(undistributed.length)issues.push('Общие расходы без долей: '+undistributed.length);
   if(invalidAllocations.length)issues.push('Некорректная сверка общих долей: '+invalidAllocations.length);
-  if(b==='studio'&&studioStale)issues.push('Полнота ImpulseCRM не подтверждена');
+  if(b==='studio'&&studioStale)issues.push('Источники студии требуют сверки');
   if(b!=='studio')issues.push('Ручной учёт · полнота не подтверждена');
   const profit=ok&&revenue!=null&&cost!=null&&hasDirect&&unknown===0&&!undistributed.length&&!invalidAllocations.length&&(b==='studio'||eq.combined===0)?revenue-cost:null;
   const fixed=fadGiSum(direct.filter(x=>x.type==='fixed').map(x=>x.cents));const variable=fadGiSum(direct.filter(x=>x.type!=='fixed').map(x=>x.cents))??0;const margin=revenue>0?1-variable/revenue:null;const legacyBe=b==='studio'&&studioOK&&!studioStale&&fixed!=null&&fixed>=0&&margin>0&&direct.every(x=>x.cents!=null)?Math.round(fixed/margin):null;
-  result[b]={b,revenue,own,share,cost,profit,issues,unknown,direct,expenses,hasDirect,equipment:b==='studio'?0:eq?.[b]??null,payment:fadGpPaymentStats(b==='studio'?studioPayment:ledgerPayment(b),b==='studio'?studioOK:!!g),income:inc,ok,legacyBe};
+  result[b]={b,revenue,revenueSourceOK,own,share,cost,profit,issues,unknown,direct,expenses,hasDirect,equipment:b==='studio'?0:eq?.[b]??null,payment:fadGpPaymentStats(b==='studio'?studioPayment:ledgerPayment(b),b==='studio'?studioOK:!!g),income:inc,ok,legacyBe};
  }
  // Consolidated result: every direct expense once, every shared expense once (including not yet allocated).
  // Drafts without business are NOT in this projection. Combined equipment accruals are included once, not attributed to either device.
@@ -6665,10 +6668,79 @@ function fadGiProjection(p,snap,bill,ledger,today,equipmentData){
  const expenseSourcesOK=!!g&&studioOK&&!!eq&&FAD_GI_BUSINESSES.every(b=>result[b].hasDirect)&&allExpenses.every(x=>x.cents!=null);
  const cost=expenseSourcesOK?fadGiAdd(ownTotal,sharedCents,eq.combined>0?eq.combined:null):null;
  const unknown=allExpenses.filter(x=>x.cents==null).length,missing=FAD_GI_BUSINESSES.filter(b=>result[b].revenue==null),missingCosts=FAD_GI_BUSINESSES.filter(b=>!result[b].hasDirect);
- const issues=[];if(!g||!studioOK)issues.push('Не все источники загрузились');if(missing.length&&p<=today.slice(0,7))issues.push('Нет выручки: '+missing.map(b=>FAD_GI_NAMES[b]).join(', '));if(missingCosts.length)issues.push('Нет записей прямых расходов: '+missingCosts.map(b=>FAD_GI_NAMES[b]).join(', '));if(unknown)issues.push('Без суммы: '+unknown);if(studioStale)issues.push('Полнота ImpulseCRM не подтверждена');if(undistributed.length)issues.push('Без долей: '+undistributed.length+' (учтены в общем итоге один раз)');if(invalidAllocations.length)issues.push('Ошибка сверки распределённых долей: '+invalidAllocations.length);issues.push('Ручной учёт аппаратов · полнота не подтверждена');if(!eq)issues.push('Доплаты не загружены');if(eq?.combined>0)issues.push('Совместные доплаты учтены один раз: '+fadGiMoney(eq.combined));
+ const issues=[];if(!g||!studioOK)issues.push('Не все источники загрузились');if(missing.length&&p<=today.slice(0,7))issues.push('Нет выручки: '+missing.map(b=>FAD_GI_NAMES[b]).join(', '));if(missingCosts.length)issues.push('Нет записей прямых расходов: '+missingCosts.map(b=>FAD_GI_NAMES[b]).join(', '));if(unknown)issues.push('Без суммы: '+unknown);if(studioStale)issues.push('Источники студии требуют сверки');if(undistributed.length)issues.push('Без долей: '+undistributed.length+' (учтены в общем итоге один раз)');if(invalidAllocations.length)issues.push('Ошибка сверки распределённых долей: '+invalidAllocations.length);issues.push('Ручной учёт аппаратов · полнота не подтверждена');if(!eq)issues.push('Доплаты не загружены');if(eq?.combined>0)issues.push('Совместные доплаты учтены один раз: '+fadGiMoney(eq.combined));
  const profit=g&&studioOK&&eq&&!missing.length&&!missingCosts.length&&!unknown&&cost!=null&&revenue!=null?revenue-cost:null;
- result.all={b:'all',revenue,cost,profit,own:ownTotal,share:sharedCents,issues,unknown,expenses:allExpenses,hasDirect:!missingCosts.length,equipment:eq?.total??null,payment:fadGpPaymentStats([...studioPayment,...ledgerPayment('vending'),...ledgerPayment('coffee'),...ledgerPayment('shared')],studioOK&&!!g),ok:!!g&&studioOK&&!!eq,unallocated};
- return {p,result,undistributed:undistributed.length,unallocated,invalidAllocations:invalidAllocations.length,studioOK,ledgerOK:!!g,equipmentOK:!!eq,eq,studioActions:studioOK&&Array.isArray(bill.actions)?bill.actions.length:null,stale:studioStale};
+ result.all={b:'all',revenue,revenueSourceOK:FAD_GI_BUSINESSES.every(b=>result[b].revenueSourceOK),cost,profit,own:ownTotal,share:sharedCents,issues,unknown,expenses:allExpenses,hasDirect:!missingCosts.length,equipment:eq?.total??null,payment:fadGpPaymentStats([...studioPayment,...ledgerPayment('vending'),...ledgerPayment('coffee'),...ledgerPayment('shared')],studioOK&&!!g),ok:!!g&&studioOK&&!!eq,unallocated};
+ return {p,result,undistributed:undistributed.length,unallocated,invalidAllocations:invalidAllocations.length,studioOK,ledgerOK:!!g,equipmentOK:!!eq,eq,studioActions:studioOK&&Array.isArray(bill.actions)?bill.actions.length:null,stale:studioStale,studioIncomeOK,ledgerIncomeOK,studioWarnings:studioIncomeOK&&Array.isArray(snap.warnings)?snap.warnings.filter(x=>typeof x==='string'):null,studioRevenueCoverage:fadGqCoverage(snap,p),studioAsOf:studioIncomeOK&&typeof snap.as_of==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(snap.as_of)?snap.as_of:null,studioLastSync:studioIncomeOK&&Array.isArray(snap.source_status)?snap.source_status.find(x=>x?.source==='impulse')?.last_success_at??null:null};
+}
+// GQ-R3: revenue completeness is independent of expenses/payroll and payment classification.
+function fadGqRevenueSum(rows){
+ if(!Array.isArray(rows)||!rows.length)return null;
+ const cents=rows.map(x=>x&&['string','number'].includes(typeof x.amount)&&String(x.amount).trim()!==''?fadGiCents(x.amount):null);
+ if(cents.some(x=>!Number.isSafeInteger(x)))return null;
+ const sum=cents.reduce((a,x)=>a+x,0);return Number.isSafeInteger(sum)?sum:null;
+}
+function fadGqCoverage(snap,p){
+ if(snap?.period!==p||!Array.isArray(snap.income)||!Array.isArray(snap.warnings)||snap.warnings.some(x=>typeof x!=='string'))return 'unknown';
+ if(snap.warnings.some(x=>x==='Полная выручка Impulse не загружена'))return 'incomplete';
+ if(snap.warnings.some(x=>x==='Источник давно не обновлялся; показатели требуют проверки'))return 'stale';
+ const unrelated=['Есть операции с неподтверждённым способом оплаты','Нет сохранённого расчёта зарплаты тренеров','Нет сохранённых часов администраторов из FAD','Заполните постоянные расходы'];
+ if(snap.warnings.some(x=>!unrelated.includes(x)))return 'unknown';
+ if(snap.warnings.length===0&&!(snap.stale===false||snap.stale===null))return 'unknown';
+ if(snap.warnings.length>0&&snap.stale!==true)return 'unknown';
+ return 'reported_complete'; // snapshot has no revenue coverage warning; not an external audit
+}
+function fadGqCleared(b,p){return (b==='studio'||b==='all')&&typeof p==='string'&&p>='2026-01'&&p<='2026-10';}
+function fadGqForecastRevenue(b,history,now){
+ const periods=[-3,-2,-1].map(i=>fadGiMonth(now,i));
+ if(!Array.isArray(history)||history.length!==3)return {value:null,reason:'Нужны 3 завершённых месяца',provisional:true};
+ if(b==='all'){
+  const parts=FAD_GI_BUSINESSES.map(k=>[k,fadGqForecastRevenue(k,history,now)]),missing=parts.filter(([,x])=>x.value==null);
+  if(missing.length)return {value:null,reason:'Нет полного прогноза: '+missing.map(([k])=>FAD_GI_NAMES[k]).join(', '),provisional:true};
+  const value=parts.reduce((a,[,x])=>a+x.value,0);
+  return {value:Number.isSafeInteger(value)?value:null,reason:'Сумма оценок трёх бизнесов; ручной учёт требует сверки',provisional:true};
+ }
+ const missing=periods.filter((p,i)=>history[i]?.p!==p||!history[i]?.result?.[b]?.revenueSourceOK||!Number.isSafeInteger(history[i]?.result?.[b]?.revenue));
+ if(missing.length)return {value:null,reason:'Нет суммы выручки: '+missing.map(p=>fadGiMonthLabel(p,true)).join(', '),provisional:true};
+ const value=fadGir1Trend(history.map(d=>d.result[b].revenue));
+ if(!Number.isSafeInteger(value))return {value:null,reason:'Некорректная сумма прогноза',provisional:true};
+ const uncertain=b!=='studio'||history.some(d=>d.studioRevenueCoverage!=='reported_complete');
+ return {value,provisional:uncertain,reason:uncertain?'Тренд 3 месяцев · полнота выручки не подтверждена':'Тренд 3 завершённых месяцев · оценка'};
+}
+function fadGqCostReasons(b,current,history){
+ const reasons=[],r=current?.result?.[b];
+ const add=x=>{if(!reasons.includes(x))reasons.push(x);};
+ if(!current||!r)return ['Данные выбранного месяца не получены'];
+ const cleared=[current,...history].filter(d=>d&&fadGqCleared(b,d.p)).map(d=>d.p);
+ if(cleared.length)add('История расходов студии очищена за январь–октябрь 2026; неполные месяцы исключены из модели');
+ if(!r.ok)add('Не все источники начислений выбранного месяца доступны');
+ if(!r.hasDirect)add('Нет прямых расходов выбранного месяца');
+ if(r.unknown||r.expenses?.some(x=>!Number.isSafeInteger(x.cents)))add('Есть неизвестные суммы начислений выбранного месяца');
+ if(history.length!==3||history.some(d=>!d))add('Нужны данные 3 завершённых месяцев');
+ else{
+  const last=history[2].p;
+  if(typeof last!=='string'||!/^20\d{2}-(0[1-9]|1[0-2])$/.test(last)||history.some((d,i)=>d.p!==fadGiMonth(last,i-2))||![fadGiMonth(last,1),fadGiMonth(last,2)].includes(current.p))add('Месяцы истории не соответствуют расчётному периоду');
+  const missing=history.filter(d=>{const x=d.result?.[b];return !x?.ok||!x.hasDirect||!Number.isSafeInteger(x.revenue)||x.unknown||x.expenses?.some(e=>!Number.isSafeInteger(e.cents));});
+  if(missing.length)add('Неполные выручка или начисления: '+missing.map(d=>fadGiMonthLabel(d.p,true)).join(', '));
+  if((b==='studio'||b==='all')&&history.some(d=>d.stale))add('Сервер предупреждает о неполноте источников студии за прошлые месяцы');
+ }
+ if(b!=='all'&&[current,...history].some(d=>d&&(d.undistributed||d.invalidAllocations)))add('Общие расходы не распределены или доли не сходятся');
+ if(['coffee','vending'].includes(b)&&[current,...history].some(d=>d?.eq?.combined>0))add('Совместные доплаты не распределены между аппаратами');
+ const groups=[r,...history.map(d=>d?.result?.[b])].map(fadGir1Groups);
+ if(groups.some(g=>g&&(g.missing||[g.fixed,g.wages,g.other].some(n=>!Number.isSafeInteger(n)||n<0))))add('Неполные или некорректные группы затрат');
+ return reasons;
+}
+function fadGqBreakEven(fixed,wages,historyRevenue,historyOther){
+ if(![fixed,wages,historyRevenue,historyOther].every(Number.isSafeInteger)||fixed<0||wages<0||historyRevenue<=0||historyOther<0)return {be:null,margin:null,reason:'Некорректная база затрат или выручки'};
+ const margin=1-historyOther/historyRevenue;
+ if(!(margin>0))return {be:null,margin,reason:'Маржинальность ≤ 0: конечная точка безубыточности не рассчитывается'};
+ const be=Math.round((fixed+wages)/margin);
+ return {be:Number.isSafeInteger(be)?be:null,margin,reason:Number.isSafeInteger(be)?'':'Сумма безубыточности вне допустимого диапазона'};
+}
+function fadGqFactView(d,b){
+ const r=d?.result?.[b];if(!r)return null;
+ if(!fadGqCleared(b,d.p))return r;
+ return {...r,profit:null,issues:[...r.issues,'Расходы студии за этот месяц очищены; итоговая прибыль неизвестна']};
 }
 function fadGir1Groups(r){
  if(!r||!Array.isArray(r.expenses))return null;
@@ -6680,22 +6752,18 @@ function fadGir1Groups(r){
 }
 function fadGir1Trend(xs,horizon=4){if(xs.length!==3||xs.some(x=>x==null||!Number.isFinite(x)))return null;return Math.max(0,Math.round((xs[0]+xs[1]+xs[2])/3+(horizon-1)/2*(xs[2]-xs[0])));}
 function fadGir1Model(b,current,history,revenue){
- const r=current?.result?.[b],rs=history.map(d=>d?.result?.[b]);
- if(!r?.ok||!r.hasDirect||rs.length!==3||rs.some(x=>!x?.ok||!x.hasDirect||x.revenue==null||x.unknown)||history.some(d=>!d||((b==='studio'||b==='all')&&d.stale)))return null;
- if(b==='all'&&history.some(d=>FAD_GI_BUSINESSES.some(k=>d.result[k].revenue==null)))return null;
- // A joint equipment cost is real for all businesses together, but cannot be assigned without a rule.
- if(b!=='all'&&(current.undistributed||current.invalidAllocations||history.some(d=>d.undistributed||d.invalidAllocations)))return null;
- if(['coffee','vending'].includes(b)&&[current,...history].some(d=>d.eq?.combined>0))return null;
+ if(fadGqCostReasons(b,current,history).length)return null;
+ const r=current.result[b],rs=history.map(d=>d.result[b]);
  const g=fadGir1Groups(r),past=rs.map(fadGir1Groups);
  if(!g||g.missing||g.fixedMissing||past.some(x=>!x||x.missing))return null;
  const horizon=current.p===fadGiMonth(history[2].p,2)?4:3;
  const wages=Math.max(g.wages,fadGir1Trend(past.map(x=>x.wages),horizon));
  const other=Math.max(g.other,fadGir1Trend(past.map(x=>x.other),horizon));
  const total=g.fixed+wages+other;
+ if(![wages,other,total].every(Number.isSafeInteger))return null;
  const histRevenue=rs.reduce((a,x)=>a+x.revenue,0),histOther=past.reduce((a,x)=>a+x.other,0);
- const margin=histRevenue>0?1-histOther/histRevenue:null;
- const be=margin!=null&&margin>0?Math.round((g.fixed+wages)/margin):null;
- return {cost:total,profit:revenue==null?null:revenue-total,be,margin,fixed:g.fixed,wages,other,expenses:[{cents:g.fixed,type:'fixed',salary:false},{cents:wages,type:'other',salary:true},{cents:other,type:'other',salary:false}]};
+ const {be,margin,reason:beReason}=fadGqBreakEven(g.fixed,wages,histRevenue,histOther);
+ return {cost:total,profit:revenue==null?null:revenue-total,be,margin,beReason,histRevenue,histOther,fixed:g.fixed,wages,other,expenses:[{cents:g.fixed,type:'fixed',salary:false},{cents:wages,type:'other',salary:true},{cents:other,type:'other',salary:false}]};
 }
 function fadGiOverview(body){
  if(!fadGfOwnerOnly(body))return;
@@ -6714,41 +6782,59 @@ function fadGiOverview(body){
  const label=p=>esc(fadGiMonthLabel(p));
  const route={studio:'balance',vending:'vendingExpenses',coffee:'coffeeExpenses'};
  const nav=(b,kind='expense')=>{if(appHasUnsavedWork())return;if(kind==='income')return fadGfOpenTab?.(b==='studio'?'reports':b==='vending'?'vendingReports':'coffeeReports');fadGh4MonthSeed={business:b,period:mode==='forecast'?fadGiMonth(now,1):period,login};if(!fadGfOpenTab?.(route[b]||'sharedExpenses'))fadGh4MonthSeed=null;};
- const forecastRevenue=b=>{const periods=[-3,-2,-1].map(i=>fadGiMonth(now,i));if(b==='all'){const xs=FAD_GI_BUSINESSES.map(forecastRevenue);return xs.some(x=>x==null)?null:fadGiSum(xs);}const rs=periods.map(p=>monthData(p)?.result?.[b]);if(rs.some(x=>!x?.ok||x.revenue==null))return null;if(b==='studio'&&periods.some(p=>monthData(p)?.stale))return null;const [a,m,c]=rs.map(x=>x.revenue);return fadGir1Trend([a,m,c]);}; // completed months at t=0,1,2; next month t=4
+ const revenueHistory=()=>[-3,-2,-1].map(i=>monthData(fadGiMonth(now,i)));
+ const revenueForecast=b=>fadGqForecastRevenue(b,revenueHistory(),now);
+ const forecastRevenue=b=>revenueForecast(b).value; // completed months at t=0,1,2; next month t=4
  const modelHistory=p=>{const base=p>now?now:p;return [-3,-2,-1].map(i=>monthData(fadGiMonth(base,i)));};
  const model=(d,b)=>{if(!d)return null;const rev=mode==='forecast'?forecastRevenue(b):d.result[b]?.revenue;return fadGir1Model(b,d,modelHistory(d.p),rev);};
  const forecast=(d,b)=>{const r=d?.result[b],revenue=forecastRevenue(b),m=model(d,b);if(!r)return null;
-   if(b==='all'&&m&&!d.undistributed&&!d.eq?.combined){const parts=FAD_GI_BUSINESSES.map(k=>model(d,k));if(parts.every(Boolean)){m.cost=parts.reduce((a,x)=>a+x.cost,0);m.fixed=parts.reduce((a,x)=>a+x.fixed,0);m.wages=parts.reduce((a,x)=>a+x.wages,0);m.other=parts.reduce((a,x)=>a+x.other,0);m.be=m.margin>0?Math.round((m.fixed+m.wages)/m.margin):null;m.profit=revenue==null?null:revenue-m.cost;m.expenses=parts.flatMap(x=>x.expenses);}}
+   if(b==='all'&&m&&!d.undistributed&&!d.eq?.combined){const parts=FAD_GI_BUSINESSES.map(k=>model(d,k));if(parts.every(Boolean)){m.cost=parts.reduce((a,x)=>a+x.cost,0);m.fixed=parts.reduce((a,x)=>a+x.fixed,0);m.wages=parts.reduce((a,x)=>a+x.wages,0);m.other=parts.reduce((a,x)=>a+x.other,0);const be=fadGqBreakEven(m.fixed,m.wages,m.histRevenue,m.histOther);m.be=be.be;m.margin=be.margin;m.beReason=be.reason;m.profit=revenue==null?null:revenue-m.cost;m.expenses=parts.flatMap(x=>x.expenses);}}
    return {...r,revenue,cost:m?.cost??null,profit:m?.profit??null,expenses:m?.expenses||[],own:null,share:null,estimate:m};};
- const view=(d,b)=>{if(!d)return null;const r=d.result[b];return mode==='fact'?{...r,estimate:model(d,b)}:forecast(d,b);};
+ const view=(d,b)=>{if(!d)return null;const r=fadGqFactView(d,b);return mode==='fact'?{...r,estimate:model(d,b)}:forecast(d,b);};
+ const forecastNote=b=>historyBusy&&!revenueHistory().every(Boolean)?'Загрузка истории…':revenueForecast(b).reason;
+ const costReasons=(d,b)=>historyBusy?['Загрузка истории…']:fadGqCostReasons(b,d,modelHistory(d?.p||now));
+ const coverageLabel=d=>d?.studioRevenueCoverage==='reported_complete'?'Сервер не сообщил о неполноте':d?.studioRevenueCoverage==='incomplete'?'Полнота ImpulseCRM не подтверждена':d?.studioRevenueCoverage==='stale'?'Источник давно не обновлялся':'Полнота источника неизвестна';
+ const clock=x=>{if(typeof x!=='string')return '—';const v=new Date(x);return Number.isFinite(v.getTime())?v.toLocaleString('ru-RU',{timeZone:'Europe/Minsk',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';};
+ const factRevenueNote=(d,b)=>{const x=d?.result?.[b];if(!x?.revenueSourceOK)return 'Источник выручки недоступен';if(x.revenue==null)return b==='all'?'Нет полного итога всех бизнесов':x.income?.length?'Неизвестная сумма выручки':'Нет записей выручки';if(b==='studio')return coverageLabel(d);return b==='all'?'Сумма внесённых операций; требуется сверка':'Ручной учёт; полнота не подтверждена';};
+ const quality=(d,b)=>{
+  const x=d?.result?.[b];if(!x)return 'Данные не получены';
+  if(mode==='forecast')return historyBusy&&!revenueHistory().every(Boolean)?'Загрузка истории…':revenueForecast(b).value==null?'Прогноз выручки недоступен':revenueForecast(b).provisional?'Оценка · полнота не подтверждена':'Прогноз · оценка';
+  if(x.revenue==null)return factRevenueNote(d,b);
+  if(fadGqCleared(b,d.p))return 'Исторические расходы неполные';
+  if(x.cost==null)return 'Расходы неполные';
+  return b==='studio'?(d.studioRevenueCoverage!=='reported_complete'?coverageLabel(d):d.stale?'Источники студии требуют сверки':'Учёт предварительный'):'Учёт предварительный';
+ };
  function kpi(name,value,sub,cls=''){return `<article class="card gi-kpi ${cls}"><small>${esc(name)}</small><strong>${esc(value)}</strong><span>${esc(sub)}</span></article>`;}
  function render(){if(!live())return;const d=active(),r=view(d,selected),prior=mode==='fact'?monthData(fadGiMonth(period,-1))?.result?.[selected]:null;
  const diff=(v,old)=>v==null||old==null?'Нет сопоставимых данных':(v-old>=0?'+':'−')+money(Math.abs(v-old))+(period===now?' к полному прошлому месяцу':' к прошлому месяцу');
  const loading=busy&&!d;
  const controls=`<header class="gi-head"><div><div class="gf-kicker">ФИНАНСЫ · РУКОВОДИТЕЛЬ</div><h2>Обзор бизнеса</h2><p class="gf-note">${mode==='forecast'?'Оценка следующего месяца · '+label(fadGiMonth(now,1)):'Начисления за '+label(period)+' · выручка по внесённым операциям'}</p></div><div class="gi-tools"><div class="gi-seg"><button type="button" data-gi-mode="fact" class="${mode==='fact'?'on':''}">Факт</button><button type="button" data-gi-mode="forecast" class="${mode==='forecast'?'on':''}">Прогноз</button></div><button type="button" class="btn gg-month" data-fad-month-picker="gi" data-fad-month-value="${esc(period)}" ${mode==='forecast'?'disabled':''}>${label(period)} <span aria-hidden="true">▾</span></button></div></header>`;
  const actionCount=attention?(attention.pending.length+attention.reminders.length+(attention.equipmentCount??0)):null;const countFor=b=>{if(!attention)return null;if(b==='all')return attention.studioLoaded&&attention.equipmentLoaded?actionCount:null;if(b==='studio'&&!attention.studioLoaded)return null;if(b==='coffee'&&!attention.equipmentLoaded)return null;return attention.reminders.filter(x=>x.business===b).length+(b==='coffee'?(attention.equipmentCount??0):0);};
- const cards=`<div class="gi-business-grid">${['all',...FAD_GI_BUSINESSES].map(b=>{const x=view(d,b);return `<button type="button" class="gi-business ${b===selected?'on':''}" style="--gi-business:${FAD_GI_COLORS[b]}" data-gi-business="${b}" aria-pressed="${b===selected}"><span class="gi-business-name"><i></i>${FAD_GI_NAMES[b]}${countFor(b)>0?`<em class="gi-action-count" title="Записи, требующие действий сегодня">${countFor(b)}</em>`:''}</span><small>${mode==='forecast'?'Оценка выручки':'Выручка'}</small><strong>${money(x?.revenue)}</strong><span class="gi-mini">${mode==='forecast'?'Прогноз результата':'Результат по учёту'} <b>${money(x?.profit)}</b></span><span class="gi-mini">${'Рентабельность'} <b>${pct(x?.profit!=null&&x.revenue>0?x.profit/x.revenue:null)}</b></span></button>`;}).join('')}</div>`;
+ const cards=`<div class="gi-business-grid">${['all',...FAD_GI_BUSINESSES].map(b=>{const x=view(d,b);return `<button type="button" class="gi-business ${b===selected?'on':''}" style="--gi-business:${FAD_GI_COLORS[b]}" data-gi-business="${b}" aria-pressed="${b===selected}"><span class="gi-business-name"><i></i>${FAD_GI_NAMES[b]}${countFor(b)>0?`<em class="gi-action-count" title="Записи, требующие действий сегодня">${countFor(b)}</em>`:''}</span><small>${mode==='forecast'?'Оценка выручки':'Выручка'}</small><strong>${money(x?.revenue)}</strong><span class="gi-mini">${mode==='forecast'?'Прогноз результата':'Предв. результат'} <b>${money(x?.profit)}</b></span><span class="gi-mini">${'Рентабельность'} <b>${pct(x?.profit!=null&&x.revenue>0?x.profit/x.revenue:null)}</b></span><small>${esc(loading?'Загрузка…':quality(d,b))}</small></button>`;}).join('')}</div>`;
  const pay=r?.payment,progress=pay?.total>0&&pay?.paid!=null?Math.min(100,Math.max(0,100*pay.paid/pay.total)):null;
  const payNote=pay?.state==='complete'?'Оплачено '+money(pay.paid)+' · осталось '+money(Math.max(0,pay.total-pay.paid))+(selected!=='all'?' · прямые платежи':'')+(selected!=='studio'?' · без выделения оплаты доплат':''):pay?.state==='source_missing'?'Не все источники платежей доступны':pay?.state==='incomplete'?'Суммы платежей неполные · остаток не рассчитан':pay?.state==='empty'?'Нет записей платежей':'Нет данных о платежах';
  const issues=r?.issues||[];
- const warning=loading?'Загрузка финансовых показателей…':!d?'Данные за выбранный период не получены.':mode==='forecast'?'Оценочный прогноз: выручка и зарплаты — тренд 3 завершённых месяцев, постоянные расходы — по графику, прочие — тренд с учётом уже известных начислений. При неполных источниках показатель скрыт. Ручной учёт требует сверки.':'Результат предварительный'+(issues.length?': '+issues.join(' · '):'')+'. Постоянные расходы включены за полный месяц; выручка — на дату факта. Доплаты включены в начисления отдельно от студии; их оплату нельзя выделить из общей выплаты зарплаты.';
- const cardsKpi=`<div class="gi-kpis">${kpi(mode==='forecast'?'Прогноз выручки':'Выручка',money(r?.revenue),mode==='fact'?diff(r?.revenue,prior?.revenue):'Тренд последних 3 завершённых месяцев')}${kpi(mode==='forecast'?'Прогноз расходов':'Расходы месяца',money(r?.cost),mode==='fact'?payNote:'График + оценка зарплат и прочих','gi-cost')}${kpi(mode==='forecast'?'Прогноз прибыли':'Результат по учёту',money(r?.profit),r?.profit!=null?'Рентабельность '+pct(r.revenue>0?r.profit/r.revenue:null):'Недостаточно данных',r?.profit!=null&&r.profit>=0?'gi-positive':'')}${kpi('Безубыточность · оценка',money(r?.estimate?.be),r?.estimate?.be!=null&&r.revenue>0?'Запас '+money(r.revenue-r.estimate.be)+' · '+pct((r.revenue-r.estimate.be)/r.revenue):'Недостаточно данных для модели')}</div>`;
- const barsData=(mode==='forecast'?[...[-4,-3,-2,-1,0].map(i=>fadGiMonth(now,i)),fadGiMonth(now,1)]:history).map(p=>{const x=monthData(p)?.result?.[selected],isForecast=mode==='forecast'&&p>now;return {p,rev:isForecast?forecastRevenue(selected):x?.revenue,cost:isForecast?view(monthData(p),selected)?.cost:x?.cost,profit:isForecast?view(monthData(p),selected)?.profit:x?.profit,isForecast};});
+ const warning=loading?'Загрузка финансовых показателей…':!d?'Данные за выбранный период не получены.':mode==='forecast'?'Прогноз следующего месяца: выручка оценивается независимо от расходов. Неподтверждённая полнота импорта не равна отсутствию выручки. Затраты, прибыль и безубыточность скрываются при неполной базе расчёта.':'Факт учёта, а не подтверждённая чистая прибыль'+(issues.length?': '+issues.join(' · '):'')+'. Постоянные расходы включены за полный месяц; выручка — на дату факта. Доплаты включены отдельно от студии; их оплату нельзя выделить из общей выплаты зарплаты.';
+ const reasons=costReasons(d,selected),modelNote=reasons[0]||'Недостаточно данных для модели';
+ const profitNote=r?.profit!=null?'Рентабельность '+pct(r.revenue>0?r.profit/r.revenue:null)+' · предварительно':mode==='forecast'?(r?.revenue==null?forecastNote(selected):modelNote):fadGqCleared(selected,d?.p)?'История расходов неполная':r?.revenue==null?factRevenueNote(d,selected):'Не все затраты известны';
+ const cardsKpi=`<div class="gi-kpis">${kpi(mode==='forecast'?'Прогноз выручки':'Выручка по учёту',money(r?.revenue),mode==='fact'?(r?.revenue==null?factRevenueNote(d,selected):diff(r?.revenue,prior?.revenue)+' · '+factRevenueNote(d,selected)):forecastNote(selected))}${kpi(mode==='forecast'?'Прогноз расходов':'Начислено по учёту',money(r?.cost),mode==='fact'?(fadGqCleared(selected,d?.p)?'Неполный исторический учёт · ':r?.cost==null?'Не все затраты известны · ':'')+payNote:r?.cost==null?modelNote:'График + оценка зарплат и прочих','gi-cost')}${kpi(mode==='forecast'?'Прогноз прибыли':'Предварительный результат',money(r?.profit),profitNote,r?.profit!=null&&r.profit>=0?'gi-positive':'')}${kpi('Безубыточность · оценка',money(r?.estimate?.be),r?.estimate?.be!=null?r.revenue>0?'Запас '+money(r.revenue-r.estimate.be)+' · '+pct((r.revenue-r.estimate.be)/r.revenue):'Запас неизвестен без выручки':r?.estimate?.beReason||modelNote)}</div>`;
+ const qualityPanel=loading?'':`<section class="card gi-panel"><div class="gi-panel-head"><div><h3>Качество данных</h3><p class="gf-note">Проверка источников, а не подтверждение полноты бухгалтерского учёта. ${d?.loadedAt?'Обзор загружен: '+esc(clock(d.loadedAt))+' (Минск).':''}</p></div><button type="button" class="btn btn-sm" data-gi-retry>Обновить</button></div><div class="gg-table-wrap"><table class="gi-table"><thead><tr><th>Бизнес</th><th>${mode==='forecast'?'История выручки':'Выручка'}</th><th>Затраты и результат</th></tr></thead><tbody>${(selected==='all'?FAD_GI_BUSINESSES:[selected]).map(b=>{const x=d?.result?.[b],v=view(d,b);const rev=mode==='forecast'?revenueHistory().map((h,i)=>{const p=fadGiMonth(now,i-3),q=h?.result?.[b];return fadGiMonthLabel(p,true)+': '+money(q?.revenue)+' · '+(h?factRevenueNote(h,b):'нет ответа за месяц');}):[factRevenueNote(d,b),x?.revenueSourceOK?'Записей в источнике: '+(x.income?.length??0):'Нет ответа источника',...(b==='studio'?[d?.studioAsOf?'Данные отобраны по '+d.studioAsOf:'Дата отсечения неизвестна','Последний успешный импорт (общий): '+clock(d?.studioLastSync)]:['Автоматический импорт не подключён'])];const costs=mode==='forecast'?costReasons(d,b):[...(x?.issues||['Данные не получены']),...(fadGqCleared(b,d?.p)?['Расходы до ноября 2026 очищены; прибыль не рассчитана']:[]),...(b==='studio'?(d?.studioWarnings||[]):[])];return `<tr><td><b>${esc(FAD_GI_NAMES[b])}</b><small>${esc(quality(d,b))}</small></td><td>${rev.map(t=>`<div>${esc(t)}</div>`).join('')}</td><td>${[...new Set(costs)].map(t=>`<div>${esc(t)}</div>`).join('')||'Расчёт доступен · оценка'}${v?.estimate?.beReason?`<div>${esc(v.estimate.beReason)}</div>`:''}</td></tr>`;}).join('')}</tbody></table></div>${selected==='all'&&mode==='forecast'&&reasons.length?`<p class="gf-note">Сводный прогноз: ${esc(reasons.join(' · '))}</p>`:''}<p class="gf-note">Непроверенные расходы и неизвестные суммы не заменяются нулём. Пустой реестр не доказывает отсутствие деятельности.</p></section>`;
+ const barsData=(mode==='forecast'?[...[-4,-3,-2,-1,0].map(i=>fadGiMonth(now,i)),fadGiMonth(now,1)]:history).map(p=>{const x=fadGqFactView(monthData(p),selected),isForecast=mode==='forecast'&&p>now;return {p,rev:isForecast?forecastRevenue(selected):x?.revenue,cost:isForecast?view(monthData(p),selected)?.cost:x?.cost,profit:isForecast?view(monthData(p),selected)?.profit:x?.profit,isForecast};});
  const max=Math.max(1,...barsData.flatMap(x=>[x.rev??0,x.cost??0]));
- const bars=`<section class="card gi-panel"><div class="gi-panel-head"><div><h3>Динамика за 6 месяцев</h3><p class="gf-note">Известная выручка и начисления · BYN</p></div><span class="gi-legend"><i></i> Выручка <i></i> Расходы</span></div>${historyBusy?'<p class="gf-note">Загрузка истории…</p>':''}<div class="gi-chart">${barsData.map(x=>`<div class="gi-chart-month ${x.isForecast?'forecast':''}"><div class="gi-bars">${[x.rev,x.cost].map((v,i)=>`<span class="gi-bar ${i?'expense':'income'} ${v==null?'missing':''}" style="height:${v==null?0:Math.max(v===0?1:3,100*Math.max(0,v)/max)}%" title="${esc(i?'Расходы':'Выручка')}: ${esc(money(v))}">${v==null?'—':''}</span>`).join('')}</div><b>${esc(fadGiMonthLabel(x.p,true))}</b><small title="${esc(money(x.profit))}">${x.profit==null?'—':esc((x.profit/100).toLocaleString('ru-RU',{maximumFractionDigits:0}))}</small></div>`).join('')}</div><p class="gf-note">Под месяцем — результат по учёту. Пустая колонка означает отсутствие данных, не ноль.${mode==='forecast'?' Бледная колонка — оценка.':''}</p></section>`;
+ const bars=`<section class="card gi-panel"><div class="gi-panel-head"><div><h3>Динамика за 6 месяцев</h3><p class="gf-note">Внесённая выручка и начисления · BYN · результат предварительный</p></div><span class="gi-legend"><i></i> Выручка <i></i> Расходы</span></div>${historyBusy?'<p class="gf-note">Загрузка истории…</p>':''}<div class="gi-chart">${barsData.map(x=>`<div class="gi-chart-month ${x.isForecast?'forecast':''}"><div class="gi-bars">${[x.rev,x.cost].map((v,i)=>`<span class="gi-bar ${i?'expense':'income'} ${v==null?'missing':''}" style="height:${v==null?0:Math.max(v===0?1:3,100*Math.max(0,v)/max)}%" title="${esc(i?'Расходы':'Выручка')}: ${esc(money(v))}">${v==null?'—':''}</span>`).join('')}</div><b>${esc(fadGiMonthLabel(x.p,true))}</b><small title="${esc(money(x.profit))}">${x.profit==null?'—':esc((x.profit/100).toLocaleString('ru-RU',{maximumFractionDigits:0}))}</small></div>`).join('')}</div><p class="gf-note">Под месяцем — результат по учёту. Пустая колонка означает отсутствие данных, не ноль.${mode==='forecast'?' Бледная колонка — оценка.':''}</p></section>`;
  const categories=[{n:'Зарплаты (распознанные)',color:'#366d50',v:fadGiSum((r?.expenses||[]).filter(x=>x.salary).map(x=>x.cents))},{n:'Постоянные / фиксированные',color:'#94b69f',v:fadGiSum((r?.expenses||[]).filter(x=>!x.salary&&x.type==='fixed').map(x=>x.cents))},{n:'По расчёту и прочие',color:'#b88d55',v:fadGiSum((r?.expenses||[]).filter(x=>!x.salary&&x.type!=='fixed').map(x=>x.cents))}];
  const denom=categories.reduce((s,x)=>s+Math.max(0,x.v||0),0);
- const structure=`<section class="card gi-panel"><h3>Структура расходов</h3><p class="gf-note">По признакам существующего учёта. «По расчёту» не означает переменные затраты.</p><div class="gi-composition">${categories.map(x=>`<i style="background:${x.color};width:${denom?100*Math.max(0,x.v||0)/denom:0}%"></i>`).join('')}</div>${categories.map(x=>`<div class="gi-structure-row"><i style="background:${x.color}"></i><span>${esc(x.n)}</span><b>${money(x.v)}</b></div>`).join('')}</section>`;
- const tbl=`<section class="card gi-panel"><div class="gi-panel-head"><div><h3>Вклад бизнесов</h3><p class="gf-note">Общие расходы в сводном результате учитываются один раз.</p></div><button type="button" class="btn btn-sm" data-gi-route="sharedExpenses">Общие расходы</button></div><div class="gg-table-wrap"><table class="gi-table"><thead><tr><th>Бизнес</th><th>Выручка</th><th>Прямые</th><th>Общие</th><th>Расходы</th><th>Результат</th><th>Маржа</th><th>Доля результата</th></tr></thead><tbody>${FAD_GI_BUSINESSES.map(b=>{const x=view(d,b);return `<tr><td><button type="button" class="gi-link" data-gi-business="${b}"><i style="background:${FAD_GI_COLORS[b]}"></i>${FAD_GI_NAMES[b]}</button></td>${[x?.revenue,x?.own,x?.share,x?.cost,x?.profit].map(v=>`<td>${money(v)}</td>`).join('')}<td>${pct(x?.profit!=null&&x.revenue>0?x.profit/x.revenue:null)}</td><td>${pct(x?.profit!=null&&view(d,'all')?.profit>0&&!d.undistributed&&!d.eq?.combined?x.profit/view(d,'all').profit:null)}</td></tr>`;}).join('')}${d?.undistributed&&mode==='fact'?`<tr><td>Общие без долей (${d.undistributed})</td><td>—</td><td>—</td><td>${money(d.unallocated)}</td><td>${money(d.unallocated)}</td><td>—</td><td>—</td><td>—</td></tr>`:''}${d?.eq?.combined>0&&mode==='fact'?`<tr><td>Совместные доплаты оборудования</td><td>—</td><td>—</td><td>—</td><td>${money(d.eq.combined)}</td><td>—</td><td>—</td><td>—</td></tr>`:''}<tr class="gi-total"><td>Всего известно</td>${[view(d,'all')?.revenue,view(d,'all')?.own,view(d,'all')?.share,view(d,'all')?.cost,view(d,'all')?.profit].map(v=>`<td>${money(v)}</td>`).join('')}<td>${pct(view(d,'all')?.profit!=null&&view(d,'all')?.revenue>0?view(d,'all').profit/view(d,'all').revenue:null)}</td><td>${d?.result.all.profit>0&&mode==='fact'&&!d.undistributed&&FAD_GI_BUSINESSES.every(b=>d.result[b].profit!=null)?'100%':'—'}</td></tr></tbody></table></div></section>`;
+ const structure=`<section class="card gi-panel"><h3>Структура расходов</h3><p class="gf-note">Только известные суммы. «По расчёту» не означает переменные затраты. ${r?.cost==null?'Полная сумма расходов неизвестна.':''}</p><div class="gi-composition">${categories.map(x=>`<i style="background:${x.color};width:${denom?100*Math.max(0,x.v||0)/denom:0}%"></i>`).join('')}</div>${categories.map(x=>`<div class="gi-structure-row"><i style="background:${x.color}"></i><span>${esc(x.n)}</span><b>${money(x.v)}</b></div>`).join('')}</section>`;
+ const tbl=`<section class="card gi-panel"><div class="gi-panel-head"><div><h3>Вклад бизнесов</h3><p class="gf-note">Общие расходы в сводном результате учитываются один раз.</p></div><button type="button" class="btn btn-sm" data-gi-route="sharedExpenses">Общие расходы</button></div><div class="gg-table-wrap"><table class="gi-table"><thead><tr><th>Бизнес</th><th>Выручка</th><th>Прямые</th><th>Общие</th><th>Расходы</th><th>Результат</th><th>Маржа</th><th>Доля результата</th></tr></thead><tbody>${FAD_GI_BUSINESSES.map(b=>{const x=view(d,b);return `<tr><td><button type="button" class="gi-link" data-gi-business="${b}"><i style="background:${FAD_GI_COLORS[b]}"></i>${FAD_GI_NAMES[b]}</button></td>${[x?.revenue,x?.own,x?.share,x?.cost,x?.profit].map(v=>`<td>${money(v)}</td>`).join('')}<td>${pct(x?.profit!=null&&x.revenue>0?x.profit/x.revenue:null)}</td><td>${pct(x?.profit!=null&&view(d,'all')?.profit>0&&!d.undistributed&&!d.eq?.combined?x.profit/view(d,'all').profit:null)}</td></tr>`;}).join('')}${d?.undistributed&&mode==='fact'?`<tr><td>Общие без долей (${d.undistributed})</td><td>—</td><td>—</td><td>${money(d.unallocated)}</td><td>${money(d.unallocated)}</td><td>—</td><td>—</td><td>—</td></tr>`:''}${d?.eq?.combined>0&&mode==='fact'?`<tr><td>Совместные доплаты оборудования</td><td>—</td><td>—</td><td>—</td><td>${money(d.eq.combined)}</td><td>—</td><td>—</td><td>—</td></tr>`:''}<tr class="gi-total"><td>Сводный итог</td>${[view(d,'all')?.revenue,view(d,'all')?.own,view(d,'all')?.share,view(d,'all')?.cost,view(d,'all')?.profit].map(v=>`<td>${money(v)}</td>`).join('')}<td>${pct(view(d,'all')?.profit!=null&&view(d,'all')?.revenue>0?view(d,'all').profit/view(d,'all').revenue:null)}</td><td>${view(d,'all')?.profit>0&&mode==='fact'&&!d.undistributed&&FAD_GI_BUSINESSES.every(b=>view(d,b)?.profit!=null)?'100%':'—'}</td></tr></tbody></table></div></section>`;
  const byPoint=[];if(d&&mode==='fact'){
-  if(selected==='all'||selected==='studio'){const inc=d.result.studio.income;for(const [k,n] of Object.entries({masherova:'Машерова, 11',kuibysheva:'Куйбышева, 22',tolbuhina:'Толбухина, 2'})){byPoint.push({b:'studio',n,v:fadGiSum(inc.filter(x=>x.unit===k).map(x=>fadGiCents(x.amount)))});}const other=inc.filter(x=>!['masherova','kuibysheva','tolbuhina'].includes(x.unit));if(other.length)byPoint.push({b:'studio',n:'Без филиала',v:fadGiSum(other.map(x=>fadGiCents(x.amount)))});}
-  for(const b of ['vending','coffee'])if(selected==='all'||selected===b){const inc=d.result[b].income;byPoint.push({b,n:FAD_GI_NAMES[b],v:fadGiSum(inc.map(x=>fadGiCents(x.amount)))});}}
+  if(selected==='all'||selected==='studio'){const inc=d.result.studio.income;for(const [k,n] of Object.entries({masherova:'Машерова, 11',kuibysheva:'Куйбышева, 22',tolbuhina:'Толбухина, 2'})){byPoint.push({b:'studio',n,v:fadGqRevenueSum(inc.filter(x=>x.unit===k))});}const other=inc.filter(x=>!['masherova','kuibysheva','tolbuhina'].includes(x.unit));if(other.length)byPoint.push({b:'studio',n:'Без филиала',v:fadGqRevenueSum(other)});}
+  for(const b of ['vending','coffee'])if(selected==='all'||selected===b){const inc=d.result[b].income;byPoint.push({b,n:FAD_GI_NAMES[b],v:fadGqRevenueSum(inc)});}}
  const points=`<section class="card gi-panel"><h3>Выручка по точкам</h3><p class="gf-note">Филиалы студии · аппараты пока по дневным итогам, без детализации позиций</p>${byPoint.length?byPoint.map(x=>`<div class="gi-structure-row"><i style="background:${FAD_GI_COLORS[x.b]}"></i><button type="button" class="gi-link" data-gi-income="${x.b}">${esc(x.n)}</button><b>${money(x.v)}</b></div>`).join(''):'<p class="gf-note">Детализация доступна в режиме факта.</p>'}</section>`;
  const tasks=`<section class="card gi-panel"><h3>Пополнения и обслуживание</h3><p class="gf-note">Мониторинг остатков не подключён.</p><div class="gi-structure-row"><i style="background:#8b5a3c"></i><span>Кофепоинт · не выполнено к текущей дате</span><b>${equipment==null?'—':equipment}</b></div><button type="button" class="btn btn-sm" data-gi-route="coffee">График обслуживания</button> <button type="button" class="btn btn-sm" data-gi-route="vendingRestock">Пополнение аппарата</button></section>`;
  const equipmentPanel=mode==='fact'&&d?.eq?.raw>0&&selected!=='studio'?`<section class="card gi-panel"><div class="gi-panel-head"><div><h3>Совместные доплаты оборудования</h3><p class="gf-note">${d.eq.allocated?'Доли подтверждены для этого месяца.':'Доплата включает два устройства; для прибыли каждого бизнеса подтвердите доли.'}</p></div><b>${money(d.eq.raw)}</b></div>${d.eq.allocated?`<p class="gf-note">Торговый аппарат · ${(d.eq.bps/100).toLocaleString('ru-RU')}% &nbsp; Кофепоинт · ${((10000-d.eq.bps)/100).toLocaleString('ru-RU')}%</p>`:''}<button type="button" class="btn btn-sm" data-gi-eq-allocate>${d.eq.allocated?'Изменить доли':'Распределить доплату'}</button></section>`:'';
- const method=`<details class="card gi-panel"><summary><b>Как считаются прогноз и безубыточность</b></summary><p class="gf-note">Модель управленческой оценки, не налоговый расчёт: зарплаты считаются условно постоянными, прочие нефиксированные затраты — условно переменными. Маржинальность = 1 − прочие расходы / выручка за 3 завершённых месяца. Безубыточность = (постоянные расходы выбранного месяца + оценка зарплат) / маржинальность. Запас = (выручка − безубыточность) / выручка. Тренд расходов не складывается с уже известными начислениями той же группы: берётся большая сумма. Совместные доплаты двух устройств входят в сводный результат; доли по бизнесам задаются руководителем. При изменении начисленной суммы требуется новое подтверждение. При недостатке данных модель не вычисляется. Будущие зарплаты оцениваются по истории, не по графику смен; ручные данные требуют проверки.</p></details>`;
+ const method=`<details class="card gi-panel"><summary><b>Как считаются прогноз и безубыточность</b></summary><p class="gf-note">Модель управленческой оценки, не налоговый расчёт: зарплаты считаются условно постоянными, прочие нефиксированные затраты — условно переменными. Маржинальность = 1 − прочие расходы / выручка за 3 завершённых месяца. Безубыточность = (постоянные расходы выбранного месяца + оценка зарплат) / маржинальность. Запас = (выручка − безубыточность) / выручка. Тренд расходов не складывается с уже известными начислениями той же группы: берётся большая сумма. Совместные доплаты двух устройств входят в сводный результат; доли по бизнесам задаются руководителем. При изменении начисленной суммы требуется новое подтверждение. Для выручки отдельно проверяются 3 завершённых месяца, а отсутствие отметки о полноте импорта означает предварительную оценку. История очищенных расходов студии (01–10.2026) не используется для затрат и безубыточности. При недостатке данных соответствующий показатель не вычисляется. Будущие зарплаты оцениваются по истории, не по графику смен; ручные данные требуют проверки.</p></details>`;
  const status=`<div class="gi-warning" role="${loading?'status':'note'}">${esc(warning)}${d?.errors?.length?`<details><summary>Ошибки загрузки</summary>${d.errors.map(x=>`<div>${esc(x)}</div>`).join('')}</details>`:''}${!loading&&(!d||!d.studioOK||!d.ledgerOK||!d.equipmentOK)?' <button class="btn btn-sm" type="button" data-gi-retry>Повторить</button>':''}</div>`;
- ui.innerHTML=controls+cards+status+cardsKpi+(mode==='fact'?fadGoOverviewPanel(d,selected,loading)+fadGo3OverviewPanel(d,selected,loading):'')+(progress!=null&&mode==='fact'?`<div class="gi-payment"><div><b>Оплата начислений по исходному месяцу</b><span>${esc(payNote)}</span></div><div class="gi-track"><i style="width:${progress}%"></i></div></div>`:'')+equipmentPanel+method+`<div class="gi-action-links"><button class="btn btn-sm" data-gi-legacy>Сверить студию${d?.studioActions!=null?' · '+d.studioActions:''}</button><button class="btn btn-sm" data-gi-attention>Расходы и платежи${actionCount==null?'':' · '+actionCount}</button>${d?.undistributed?`<button class="btn btn-sm" data-gi-route="sharedExpenses">Распределить · ${d.undistributed}</button>`:''}</div><div class="gi-two">${bars}${structure}</div>${tbl}<div class="gi-two">${points}${tasks}</div>`;
+ ui.innerHTML=controls+cards+status+cardsKpi+qualityPanel+(mode==='fact'?fadGoOverviewPanel(d,selected,loading)+fadGo3OverviewPanel(d,selected,loading):'')+(progress!=null&&mode==='fact'?`<div class="gi-payment"><div><b>Оплата начислений по исходному месяцу</b><span>${esc(payNote)}</span></div><div class="gi-track"><i style="width:${progress}%"></i></div></div>`:'')+equipmentPanel+method+`<div class="gi-action-links"><button class="btn btn-sm" data-gi-legacy>Сверить студию${d?.studioActions!=null?' · '+d.studioActions:''}</button><button class="btn btn-sm" data-gi-attention>Расходы и платежи${actionCount==null?'':' · '+actionCount}</button>${d?.undistributed?`<button class="btn btn-sm" data-gi-route="sharedExpenses">Распределить · ${d.undistributed}</button>`:''}</div><div class="gi-two">${bars}${structure}</div>${tbl}<div class="gi-two">${points}${tasks}</div>`;
  }
  async function fetchMonth(p,{details=false,studioRead=null,isCurrent=live}={}){
   const args={p_token:token,p_period:p};
@@ -6756,11 +6842,11 @@ function fadGiOverview(body){
   // Private reads share an owner lock. Keep their order, but overlap with core reads.
   const extra=details?(async()=>{const result={};try{const go=await fadGmRpc('app_go_overview',args);if(!fadGqGoValid(go,p))throw Error('go_invalid_response');result.go=go.rows;}catch(e){result.goError=true;}if(!isCurrent())return result;try{const docs=await fadGmRpc('app_go3_documents',args);if(!fadGo3Valid(docs,p))throw Error('go3_invalid_response');result.go3=docs;}catch(e){result.go3Error=true;}return result;})():Promise.resolve({});
   const [res,metadata]=await Promise.all([core,extra]);
-  const values=res.map(x=>x.status==='fulfilled'?x.value:null);const d=fadGiProjection(p,...values.slice(0,3),today,values[3]);Object.assign(d,metadata);
+  const values=res.map(x=>x.status==='fulfilled'?x.value:null);const d=fadGiProjection(p,...values.slice(0,3),today,values[3]);Object.assign(d,metadata);d.loadedAt=new Date().toISOString();
   d.errors=res.map((x,i)=>x.status==='rejected'?['Выручка студии','Расходы студии','Реестры бизнесов','Доплаты оборудования'][i]+': '+String(x.reason?.message||x.reason):null).filter(Boolean);return d;
  }
  async function load(studioRead=null){if(!live())return false;const run=++seq,p=mode==='forecast'?fadGiMonth(now,1):period,details=mode==='fact';busy=true;historyBusy=true;months=new Map();history=[-5,-4,-3,-2,-1,0].map(i=>fadGiMonth(period,i));render();
-  try{const d=await fetchMonth(p,{details,studioRead,isCurrent:()=>live()&&run===seq});if(!live()||run!==seq)return false;months.set(p,d);busy=false;render();const all=mode==='forecast'?[-4,-3,-2,-1,0].map(i=>fadGiMonth(now,i)):history.filter(x=>x!==p);for(let i=all.length-1;i>=0;i--){if(!live()||run!==seq)return false;const q=all[i];const m=await fetchMonth(q);if(!live()||run!==seq)return false;months.set(q,m);}return d.ledgerOK&&d.studioOK&&d.equipmentOK;}
+  try{const d=await fetchMonth(p,{details,studioRead,isCurrent:()=>live()&&run===seq});if(!live()||run!==seq)return false;months.set(p,d);busy=false;render();const all=mode==='forecast'?[-4,-3,-2,-1,0].map(i=>fadGiMonth(now,i)):history.filter(x=>x!==p);for(let i=all.length-1;i>=0;i--){if(!live()||run!==seq)return false;const q=all[i];const m=await fetchMonth(q);if(!live()||run!==seq)return false;months.set(q,m);if(mode==='forecast'&&revenueHistory().every(Boolean))render();}return d.ledgerOK&&d.studioOK&&d.equipmentOK;}
   finally{if(live()&&run===seq){busy=false;historyBusy=false;render();}}}
  function openEquipmentAllocation(){
   const d=active(),q=d?.eq;if(mode!=='fact'||!q||q.raw<=0||!Number.isInteger(q.revision)||appHasUnsavedWork())return;
