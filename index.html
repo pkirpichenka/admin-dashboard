@@ -5164,7 +5164,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '03.12.2026-gq-r11';
+const APP_VERSION = '03.12.2026-gq-r12';
 const FAD_GQ6_EXPECTED_PAYROLL_EDGE='fad-payroll-impulse-02.12.2026-gq-r6'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
@@ -7386,7 +7386,7 @@ function getNavigationTabs(){
   if(!isOwner&&(session.fadRoleLoadFailed||session.fadMenuLoadFailed))return [];
   const ownerOrder=fadOrderedNavItems().map(x=>x.id);
   const gorovayaOrder=['shift','coffee','plan','clients','reports','schedule','knowledge','salaries','replacements','employees','marketing','calendar','messages','events'];
-  const adminOrder=['shift','coffee','clients','schedule','knowledge','replacements','events'];
+  const adminOrder=['shift','coffee','clients','schedule','knowledge','salaries','replacements','events'];
   const order=isOwner?ownerOrder:(isGorovaya?gorovayaOrder:adminOrder);
   const canSee={
     shift:!isOwner,
@@ -7397,7 +7397,7 @@ function getNavigationTabs(){
     schedule:true,
     knowledge:isOwner||(session.role==='admin'&&!session.fadRoleLoadFailed),
     balance:isOwner,
-    salaries:isOwner||(isGorovaya&&session.adminPayrollAccess===true),
+    salaries:isOwner||session.adminPayrollAccess===true,
     replacements:isOwner||session.role==='admin',
     employees:isOwner||(isGorovaya&&['employees.view','employees.manage','admins.view','admins.manage','admins.permissions','admins.audit','telegram.manage'].some(k=>can(k))),
     roles:isOwner,
@@ -14377,7 +14377,7 @@ const ROLE_NAV_DEFS=[
 ].map(([key,label,desc])=>({key,label,desc,group:'Студия и общие разделы · права просмотра'}));
 const ROLE_PAYROLL_DEFS=[
   {key:'payroll.admin.view',group:'Зарплата администраторов',label:'Просмотр всех администраторов',desc:'Серверный доступ к расчётам, авансам и детализации смен; не даёт права изменения'},
-  {key:'payroll.admin.edit',group:'Зарплата администраторов',label:'Редактировать расчёты',desc:'Редактировать время по дням, бонусы, штрафы и качество; отметку выдачи — где разрешает действующий финансовый учёт. Для Горовой действует отдельное персональное разрешение ниже. Ставка, общий сброс и импорт не разрешены.'}
+  {key:'payroll.admin.edit',group:'Зарплата администраторов',label:'Редактировать расчёты',desc:'Редактировать время по дням, бонусы, штрафы и качество; отметку выдачи — где разрешает действующий финансовый учёт. Разрешение действует для всех аккаунтов администраторов с этой ролью. Ставка, общий сброс и импорт не разрешены.'}
 ];
 const ROLE_DIRECTION_DEFS=[
   {key:'trainers.directions.edit',group:'Направления тренеров',label:'Изменять направления тренера',desc:'Отдельное редактирование направлений в карточке тренера. Не разрешает менять ФИО, телефон, филиал, ставку или статус.'},
@@ -14437,31 +14437,17 @@ function fadGfMenuForm(role){
  return `<section class="roles-category gf-role-menu"><h3>Показ вкладок в меню</h3><div class="roles-hint">Настройка отдельно для каждой назначенной роли, включая старшего администратора. Галочка разрешает показ, но не выдаёт права на данные и действия. Для рабочих разделов также должны быть включены соответствующие права ниже. Бизнес без доступных вкладок скрывается. Изменения применяются при следующем входе или перезагрузке страницы сотрудником.</div>${FAD_GF_MENU_GROUPS.map(([group,keys])=>`<div class="gf-role-menu-group"><h4>${escapeHtml(group)}</h4><div class="roles-grid">${keys.map(key=>{const editable=FAD_GF_MENU_EDITABLE.includes(key),locked=role.is_owner||!editable;const checked=role.is_owner?key!=='shift':editable&&fadGfMenuVisible(role.menu_visibility,key);return `<label class="roles-check${locked?' gf-role-menu-locked':''}"><input type="checkbox" ${editable&&!role.is_owner?`data-gf-role-menu="${key}"`:''} ${checked?'checked':''} ${locked?'disabled':''}/><span><b>${escapeHtml(fadGfItem(key)?.label||key)}</b><small data-gf-menu-hint="${key}">${escapeHtml(role.is_owner?'Доступ руководителя':fadGfMenuHint(key,role.permissions))}</small></span></label>`;}).join('')}</div></div>`).join('')}</section>`;
 }
 
-// GQ-R11: the saved role and the BE personal delegation are independent gates.
-// This helper is presentation-only; the server remains the authorization boundary.
-function fadGq11DelegateState(data){
-  const user=(data?.users||[]).find(u=>String(u.login||'').trim().toLowerCase()==='a.gorovaya');
-  const status=data?.payrollDelegateStatus;
-  if(!user)return {kind:'missing',effective:false,canToggle:false};
-  const role=(data.roles||[]).find(r=>r.code===user.role_code);
-  const validStatus=!!status&&Number.isSafeInteger(Number(status.employee_id))&&Number(status.employee_id)>0&&status.can_view===true&&typeof status.can_edit==='boolean';
-  const roleLabel=user.role_code?(role?.name||user.role_name||'Роль не загружена'):'Индивидуальные права';
-  const roleAllows=user.role_code?!!role&&role.permissions?.['payroll.admin.view']===true&&role.permissions?.['payroll.admin.edit']===true:true;
-  const active=user.active===true&&!user.is_owner;
-  return {kind:!active?'inactive':!validStatus?'unknown':!roleAllows?'role_block':status.can_edit?'enabled':'personal_block',effective:active&&validStatus&&roleAllows&&status.can_edit===true,canToggle:active&&validStatus&&(roleAllows||status.can_edit===true),personal:validStatus?status.can_edit:null,roleLabel};
-}
 async function renderRoles(body){
   if(session?.role!=='owner'){body.innerHTML='<div class="empty">Раздел «Роли» доступен только руководителю.</div>';return;}
   body.classList.add('roles-screen');
   body.innerHTML='<div class="empty">Загрузка ролей и прав доступа…</div>';
   let data,chosen='owner',draft=null,dirty=false,inFlight=false;
   async function loadRoleData(){
-    const [roles,forecastRights,clientsRights,menuRights,payrollDelegateStatus]=await Promise.all([
+    const [roles,forecastRights,clientsRights,menuRights]=await Promise.all([
       rpc('app_roles_list',{p_token:TOKEN}),
       rpc('app_role_forecast_access_list',{p_token:TOKEN}),
       rpc('app_client_role_rights_list',{p_token:TOKEN}),
-      rpc('app_gf_role_menu_list',{p_token:TOKEN}),
-      rpc('app_admin_payroll_delegate_edit_status',{p_token:TOKEN}).catch(()=>null)
+      rpc('app_gf_role_menu_list',{p_token:TOKEN})
     ]);
     if(!roles||!Array.isArray(roles.roles)||!forecastRights||typeof forecastRights!=='object'||!clientsRights||typeof clientsRights!=='object')
       throw Error('Не получены подтверждённые права ролей. Установите SQL-миграцию клиентов.');
@@ -14471,7 +14457,6 @@ async function renderRoles(body){
       'clients.team':clientsRights[r.code]?.['clients.team']===true,
       'clients.edit_all':clientsRights[r.code]?.['clients.edit_all']===true,
       'clients.manage':clientsRights[r.code]?.['clients.manage']===true}}));
-    roles.payrollDelegateStatus=payrollDelegateStatus;
     return roles;
   }
   try{data=await loadRoleData();}
@@ -14502,36 +14487,6 @@ async function renderRoles(body){
   function roleRow(r){
     return `<button class="roles-item${chosen===r.code?' active':''}" type="button" data-role-select="${escapeHtml(r.code)}" aria-pressed="${chosen===r.code}"><strong>${escapeHtml(r.name)}</strong><small>${r.is_owner?'Неизменяемая · полный доступ':`${Number(r.users||0)} сотрудников · ${roleAccessCount(r.permissions)} прав`}</small></button>`;
   }
-  function payrollDelegatePanel(){
-    const d=fadGq11DelegateState(data);
-    if(d.kind==='missing')return '';
-    const labels={inactive:'Аккаунт неактивен',unknown:'Не удалось проверить персональное разрешение',role_block:'Назначенная роль не разрешает редактирование',enabled:'Редактирование разрешено',personal_block:'Роль разрешает, но персональное разрешение отключено'};
-    return `<div class="roles-check" style="margin-top:8px;display:block;cursor:default" data-gq11-panel><b>Горовая Анна · фактическое право редактирования</b><small>Назначено: ${escapeHtml(d.roleLabel||'—')} · персональное разрешение: ${d.personal===null?'не проверено':d.personal?'включено':'выключено'}</small><div class="roles-hint" role="status" data-gq11-delegate-status>${escapeHtml(labels[d.kind])}. ${d.kind==='role_block'?'Сначала сохраните в назначенной роли просмотр и редактирование зарплат.':d.kind==='personal_block'?'Включите отдельное разрешение здесь.':d.kind==='enabled'?'Изменения зарплат проверяются сервером.':''}</div>${d.canToggle?`<button type="button" class="btn ${d.personal?'':'btn-primary'}" data-gq11-delegate>${d.personal?'Отключить персональное разрешение':'Разрешить редактирование Горовой'}</button>`:''}<small>Сохранение роли не отменяет персональный запрет. Другие сотрудники и их разрешения не меняются.</small></div>`;
-  }
-  function bindPayrollDelegate(){
-    const btn=body.querySelector('[data-gq11-delegate]');if(!btn)return;
-    btn.onclick=async()=>{
-      if(inFlight||!body.isConnected||session?.role!=='owner')return;
-      if(dirty){toast('Сначала сохраните роль или отмените несохранённые изменения',true);return;}
-      const d=fadGq11DelegateState(data);if(!d.canToggle)return;
-      const next=!d.personal,token=TOKEN;
-      if(!confirm((next?'Разрешить':'Запретить')+' Горовой редактирование зарплат администраторов? Назначенная роль также должна разрешать это действие.'))return;
-      busy(true);btn.disabled=true;
-      try{
-        const result=await rpc('app_admin_payroll_delegate_set_edit',{p_token:token,p_enabled:next});
-        if(!body.isConnected||TOKEN!==token||session?.role!=='owner')return;
-        if(result?.can_edit!==next)throw Error('Сервер не подтвердил изменение персонального разрешения');
-        data.payrollDelegateStatus=result;
-        toast(next?'Персональное разрешение включено':'Персональное разрешение отключено');
-        draw();
-      }catch(err){
-        if(body.isConnected&&TOKEN===token&&session?.role==='owner'){
-          data.payrollDelegateStatus=await rpc('app_admin_payroll_delegate_edit_status',{p_token:token}).catch(()=>null);
-          if(body.isConnected&&TOKEN===token&&session?.role==='owner'){draw();handleErr(err);}
-        }
-      }finally{if(body.isConnected&&TOKEN===token){busy(false);if(btn.isConnected)btn.disabled=false;}}
-    };
-  }
   function form(){
     const r=draft||roleClone(roleMap().get(chosen));
     const locked=!!r.is_owner;
@@ -14543,7 +14498,7 @@ async function renderRoles(body){
       <label class="roles-field" style="margin-top:10px">Описание<textarea class="roles-input" data-role-description maxlength="1000" ${disabled}>${escapeHtml(r.description||'')}</textarea></label>
       <div class="roles-hint"><b>Рабочие разрешения.</b> Отмеченные права применяются серверными RPC или проверками действующего FAD. Для «Базы знаний», «Мероприятий» и «Кофе» просмотр и изменение разделены. Разрешение на управление проверяется в Supabase. Отключение просмотра снимает право управления.</div>
       ${fadGfMenuForm(r)}${!locked&&r.code?'<div class="roles-buttons"><button type="button" class="btn" data-gf-menu-save>Сохранить только показ вкладок</button></div>':''}
-      ${roleActiveGroups().map(g=>`<section class="roles-category"><h3>${escapeHtml(g)}</h3><div class="roles-grid">${ROLE_ACTIVE_DEFS.filter(d=>d.group===g).map(check).join('')}</div>${g==='Зарплата администраторов'?payrollDelegatePanel():''}</section>`).join('')}
+      ${roleActiveGroups().map(g=>`<section class="roles-category"><h3>${escapeHtml(g)}</h3><div class="roles-grid">${ROLE_ACTIVE_DEFS.filter(d=>d.group===g).map(check).join('')}</div>${g==='Зарплата администраторов'&&!locked?'<p class="roles-hint">Для редактирования достаточно сохранить право в назначенной роли. Если нужен доступ только одному сотруднику, скопируйте его роль, измените права и назначьте копию только ему. Для открытия раздела также включите показ вкладки «Зарплаты».</p>':''}</section>`).join('')}
       <details class="roles-soon"><summary>Предложения по дальнейшей детализации — ${Object.values(ROLE_FUTURE_DEFS).reduce((n,a)=>n+a.length,0)} прав</summary>
         <div class="roles-hint">Это проект каталога. Эти разрешения пока нельзя включить: сначала необходимы серверные проверки для соответствующих действий. Они не создают ложного ощущения защиты.</div>
         ${Object.entries(ROLE_FUTURE_DEFS).map(([g,arr])=>`<h3 style="font-size:12px;margin:12px 0 4px">${escapeHtml(g)}</h3><ul class="roles-soon-list">${arr.map(x=>`<li>${escapeHtml(x)}</li>`).join('')}</ul>`).join('')}
@@ -14551,11 +14506,22 @@ async function renderRoles(body){
       <div class="roles-buttons"><span class="roles-save-status" data-roles-saved>${dirty?'Не сохранено':'Изменений нет'}</span>
        ${locked?'':`<button class="btn" type="button" data-role-clone>Копировать роль</button>${r.code&&!r.is_system?'<button class="btn" data-role-delete type="button">Удалить роль</button>':''}<button class="btn btn-primary" type="button" data-role-save>Сохранить роль</button>`}</div>`;
   }
+  function payrollRoleLabel(u){
+    if(u.is_owner)return 'Полный доступ';
+    if(!u.active)return 'Аккаунт неактивен';
+    if(!u.role_code)return 'Прежние индивидуальные права';
+    const r=roleMap().get(u.role_code);
+    if(!r)return 'Роль не найдена';
+    const p=r.permissions||{};
+    if(p['payroll.admin.view']!==true)return 'Нет доступа';
+    const label=p['payroll.admin.edit']===true?'Просмотр и редактирование':'Только просмотр';
+    return label+((p['nav.salaries']!==true||!fadGfMenuVisible(r.menu_visibility,'salaries'))?' · вкладка скрыта':'');
+  }
   function assignmentTable(){
     return `<div class="roles-panel" style="margin-top:16px"><div class="roles-main-head"><div class="roles-layout-name">Назначение ролей</div><span class="roles-badge">${(data.users||[]).filter(x=>x.role_code).length} назначено</span></div>
-      <p class="roles-hint">Сотрудники без назначенной роли продолжают работать с прежними индивидуальными настройками. Для настройки меню старшего администратора назначьте соответствующую роль. Назначение роли заменяет старые права базовой модели; при снятии роли они восстанавливаются.</p>
-      <div class="roles-table-wrap"><table class="roles-table"><thead><tr><th>Сотрудник</th><th>Учётная запись</th><th>Роль</th><th>Действие</th></tr></thead><tbody>
-      ${(data.users||[]).map(u=>`<tr><td><b>${escapeHtml(fadPersonName(u.login,u.name))}</b>${!u.active?' <span class="roles-badge warn">Архив</span>':''}</td><td>${escapeHtml(u.login)}</td><td>${u.is_owner?'<b>Руководитель</b>':`<select data-role-user="${escapeHtml(u.login)}" aria-label="Назначить роль ${escapeHtml(fadPersonName(u.login,u.name))}"><option value="">Индивидуальные права</option>${(data.roles||[]).filter(r=>!r.is_owner).map(r=>`<option value="${escapeHtml(r.code)}"${u.role_code===r.code?' selected':''}>${escapeHtml(r.name)}</option>`).join('')}</select>`}</td><td>${u.is_owner?'<span class="roles-badge">Защищено</span>':`<button type="button" class="btn btn-sm" data-role-assign="${escapeHtml(u.login)}">Применить</button>`}</td></tr>`).join('')}</tbody></table></div></div>`;
+      <p class="roles-hint">Сотрудники без назначенной роли продолжают работать с прежними индивидуальными настройками. Назначенная роль определяет доступ к зарплате без дополнительных персональных запретов. Для индивидуального доступа создайте копию роли и назначьте её одному сотруднику. При снятии роли восстанавливаются прежние индивидуальные права.</p>
+      <div class="roles-table-wrap"><table class="roles-table"><thead><tr><th>Сотрудник</th><th>Учётная запись</th><th>Роль</th><th>Зарплата администраторов · по сохранённой роли</th><th>Действие</th></tr></thead><tbody>
+      ${(data.users||[]).map(u=>`<tr><td><b>${escapeHtml(fadPersonName(u.login,u.name))}</b>${!u.active?' <span class="roles-badge warn">Архив</span>':''}</td><td>${escapeHtml(u.login)}</td><td>${u.is_owner?'<b>Руководитель</b>':`<select data-role-user="${escapeHtml(u.login)}" aria-label="Назначить роль ${escapeHtml(fadPersonName(u.login,u.name))}"><option value="">Индивидуальные права</option>${(data.roles||[]).filter(r=>!r.is_owner).map(r=>`<option value="${escapeHtml(r.code)}"${u.role_code===r.code?' selected':''}>${escapeHtml(r.name)}</option>`).join('')}</select>`}</td><td>${escapeHtml(payrollRoleLabel(u))}</td><td>${u.is_owner?'<span class="roles-badge">Защищено</span>':`<button type="button" class="btn btn-sm" data-role-assign="${escapeHtml(u.login)}">Применить</button>`}</td></tr>`).join('')}</tbody></table></div></div>`;
   }
   function draw(){
     if(!body.isConnected)return;
@@ -14565,7 +14531,6 @@ async function renderRoles(body){
       <div class="roles-shell"><aside class="roles-panel"><div class="roles-subtitle" style="margin-top:0">Список ролей</div><div class="roles-list">${roles.map(roleRow).join('')}${chosen==='__new'?'<button class="roles-item active" type="button"><strong>Новая роль</strong><small>Несохранённая</small></button>':''}</div></aside>
       <section class="roles-panel">${form()}</section></div>${assignmentTable()}
       <details class="roles-panel" style="margin-top:16px"><summary style="font-weight:700;cursor:pointer">История изменения ролей</summary><div class="roles-table-wrap"><table class="roles-table"><thead><tr><th>Когда</th><th>Кто</th><th>Действие</th><th>Роль / аккаунт</th></tr></thead><tbody>${(data.audit||[]).map(x=>`<tr><td>${escapeHtml(auditFmtDateTime(x.changed_at))}</td><td title="${escapeHtml(x.actor_login||'')}">${escapeHtml(fadPersonName(x.actor_login))}</td><td>${escapeHtml(({create:'Создана',update:'Изменена',delete:'Удалена',assign:'Назначена',unassign:'Снята'})[x.operation]||x.operation)}</td><td>${escapeHtml(x.role_code||'')}${x.user_login?' · '+escapeHtml(x.user_login):''}</td></tr>`).join('')}</tbody></table></div></details>`;
-    bindPayrollDelegate();
     body.querySelectorAll('[data-role-name],[data-role-description],[data-role-days],[data-role-permission],[data-gf-role-menu]').forEach(el=>el.addEventListener('change',ev=>{
       const key=ev.target?.dataset?.rolePermission;
       const pairs={'knowledge.edit':'nav.knowledge','events.manage':'nav.events','equipment.manage':'equipment.view_all','clients.edit_all':'clients.team','payroll.admin.edit':'payroll.admin.view'};
@@ -14869,35 +14834,10 @@ async function permissionsModal(u,onDone){
   const el=modal(`<h3>Права доступа</h3><p>${escapeHtml(fadPersonName(u.login,u.name))} · ${escapeHtml(u.login)}</p>
     <div class="perm-presets"><button class="btn btn-sm" data-preset="basic">Обычный</button><button class="btn btn-sm" data-preset="senior">Старший</button><button class="btn btn-sm btn-primary" data-preset="full">Полный доступ</button></div>
     <div class="perm-groups">${groups.map(g=>`<div class="perm-group"><div class="perm-group-title">${escapeHtml(g)}</div>${PERMISSION_DEFS.filter(x=>x.group===g).map(d=>`<label class="perm-row"><input type="checkbox" data-pkey="${d.key}" ${state[d.key]?'checked':''}/><span><b>${escapeHtml(d.label)}</b><small>${escapeHtml(d.desc)}</small></span></label>`).join('')}${g==='Отчёты'?`<div class="perm-days ${state['reports.view_all']?'':'hidden'}" id="permDaysBox"><div class="perm-days-title">Период доступа к отчётам</div><div class="perm-days-line"><span>Последние</span><input id="permDays" type="number" inputmode="numeric" min="0" max="3650" step="1" value="${state['reports.days']||0}"/><span>дней, включая сегодня</span></div><small>Например: 40 дней — доступны сегодняшний день и предыдущие 39 дней. Окно автоматически сдвигается каждый день. 0 дней — без ограничения.</small></div>`:''}</div>`).join('')}</div>
-    ${session.role==='owner'&&u.login==='a.gorovaya'?`<div class="perm-group" id="permAdminPayrollEditGroup"><div class="perm-group-title">Зарплата администраторов</div><label class="perm-row"><input type="checkbox" id="permAdminPayrollEdit" disabled/><span><b>Разрешить редактирование зарплат</b><small>Просмотр расчётов всех администраторов останется доступен. При отключении нельзя менять смены, премии, штрафы, качество и отметки выдачи. Настройка сохраняется сразу.</small></span></label><small id="permAdminPayrollEditStatus" role="status">Загружаем право…</small></div>`:''}
+    ${session.role==='owner'?'<div class="perm-note">Для настройки доступа к зарплатам назначьте сотруднику подходящую роль в разделе «Роли и доступы». Прежние индивидуальные разрешения сохраняются, пока роль не назначена.</div>':''}
     <div class="perm-note">Ограничение периода доступа применяется на сервере: считаются последние N дней от текущего дня включительно, и окно автоматически сдвигается каждый день. Отчёты вне этого окна не отображаются и недоступны для редактирования/удаления. Отдельно можно включить итоги за день, сам блок «Период», отображение итогов периода и скачивание Excel. Полный доступ без ограничения — значение 0. Аккаунт руководителя этими правами изменить или удалить нельзя.</div>
     <div class="actions"><button class="btn" data-x>Отмена</button><button class="btn btn-primary" id="permSave">Сохранить права</button></div>`);
   const modalBox=el.querySelector('.modal'); if(modalBox) modalBox.classList.add('perm-modal');
-  const payrollEditCheck=el.querySelector('#permAdminPayrollEdit');
-  const payrollEditStatus=el.querySelector('#permAdminPayrollEditStatus');
-  if(payrollEditCheck){
-    rpc('app_admin_payroll_delegate_edit_status',{p_token:TOKEN}).then(data=>{
-      if(!el.isConnected)return;
-      payrollEditCheck.checked=data?.can_edit===true;
-      payrollEditCheck.disabled=false;
-      payrollEditStatus.textContent=data?.can_edit===true?'Редактирование разрешено':'Только просмотр';
-    }).catch(err=>{if(el.isConnected){payrollEditCheck.disabled=true;payrollEditStatus.textContent='Не удалось загрузить право. Проверьте миграцию BE.';}});
-    payrollEditCheck.addEventListener('change',async()=>{
-      const next=payrollEditCheck.checked;
-      payrollEditCheck.disabled=true;
-      payrollEditStatus.textContent='Сохраняем…';
-      try{
-        const result=await rpc('app_admin_payroll_delegate_set_edit',{p_token:TOKEN,p_enabled:next});
-        if(!el.isConnected)return;
-        payrollEditCheck.checked=result?.can_edit===true;
-        payrollEditStatus.textContent=payrollEditCheck.checked?'Редактирование разрешено':'Только просмотр';
-        toast(payrollEditCheck.checked?'Горовой разрешено редактирование зарплат':'Редактирование зарплат Горовой отключено');
-      }catch(err){
-        if(el.isConnected){payrollEditCheck.checked=!next;payrollEditStatus.textContent='Не удалось сохранить настройку';}
-        handleErr(err);
-      }finally{if(el.isConnected)payrollEditCheck.disabled=false;}
-    });
-  }
   const daysBox=el.querySelector('#permDaysBox'), daysInp=el.querySelector('#permDays'), viewAllChk=el.querySelector('[data-pkey="reports.view_all"]');
   function syncDaysVisibility(){ if(daysBox)daysBox.classList.toggle('hidden',!(viewAllChk&&viewAllChk.checked)); }
   function apply(p){
@@ -17638,7 +17578,7 @@ function renderAdminPayroll(host){
     const warnings=adminTechNotices();const badAdvanceIds=new Set(warnings.filter(n=>n.kind==='advances').flatMap(n=>n.ids||[]));const badRateIds=new Set(warnings.filter(n=>n.kind==='rate').flatMap(n=>n.ids||[]));const receipt=state.model.receivedAt?` · снимок Impulse ${new Date(state.model.receivedAt).toLocaleString('ru-RU',{timeZone:'Europe/Minsk'})}`:'';
     page.innerHTML=`<div class="adpay-head"><div><h1>Зарплата администраторов</h1><div class="adpay-muted">Часы по дням — Impulse · план и продажи — «План»</div></div><div class="adpay-controls"><label>Ставка, BYN/ч ${isPayrollOwner?`<input id="adpay-rate" type="number" step="0.5" min="0" value="${rate()}">`:`<strong class="adpay-readonly-rate">${fmt(rate())}</strong>`}</label>${calendarMarkup()}${isPayrollOwner?'<button type="button" class="icon-btn" data-action="settings" aria-label="Настройки зарплаты администраторов" title="Настройки"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06A1.65 1.65 0 0 0 15 19.4a1.65 1.65 0 0 0-1 .6 1.65 1.65 0 0 0-.33 1V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82-.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-.6-1 1.65 1.65 0 0 0-1-.33H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.6-1 1.65 1.65 0 0 0-.33-1l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.6c.39-.18.67-.55.67-1V3a2 2 0 0 1 4 0v.09c0 .45.26.85.67 1 .4.17.86.1 1.15-.18l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06c-.28.29-.35.75-.18 1.15.15.41.55.67 1 .67H21a2 2 0 0 1 0 4h-.09c-.45 0-.85.26-1 .67-.17.4-.1.86.18 1.15Z"/></svg></button>':''}</div></div>
     ${state.equipmentError?`<div class="adpay-note error" role="alert">Доплаты за оборудование не загружены — итог показан без них. Не выдавайте зарплату до восстановления учёта. ${esc(state.equipmentError)}</div>`:''}
-    ${canPayrollEdit()?'':'<div class="adpay-note" role="status">Режим просмотра: сервер не разрешает редактирование зарплат. Руководителю нужно проверить назначенную роль и, для Горовой, персональное разрешение в разделе «Роли и доступы».</div>'}
+    ${canPayrollEdit()?'':'<div class="adpay-note" role="status">Режим просмотра: сервер не разрешает редактирование зарплат. Руководителю нужно проверить право «Редактировать расчёты» в назначенной роли в разделе «Роли и доступы».</div>'}
     ${state.syncStatusError?`<div class="adpay-note error" role="alert"><b>Ошибка обновления ImpulseCRM</b><div>${esc(state.syncStatus)}</div></div>`:state.syncStatus.startsWith('ImpulseCRM пока')?`<div class="adpay-note" role="status">${esc(state.syncStatus)}</div>`:''}
     <div class="paytech-holder" id="paytechAdmin"></div>
     ${state.model.gq7Roster?`<div class="adpay-note" role="status">Период: ${esc(bonusPeriodTitle(state.month))} · в расчёте ${rows().length} · активных с закреплением ${esc(state.model.gq7Roster.eligible_active)}${[...(state.model.gq7Roster.added_bonus_ids||[]),...(state.model.gq7Roster.added_staff_ids||[])].length?' · восстановлены строки справочника: '+esc([...new Set([...(state.model.gq7Roster.added_bonus_ids||[]),...(state.model.gq7Roster.added_staff_ids||[])])].join(', ')):''}. Отсутствие смен не исключает сотрудника.</div>`:''}
