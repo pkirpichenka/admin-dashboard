@@ -5188,7 +5188,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '03.12.2026-gq-r14';
+const APP_VERSION = '03.12.2026-gq-r15';
 const FAD_GQ6_EXPECTED_PAYROLL_EDGE='fad-payroll-impulse-02.12.2026-gq-r6'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
@@ -17245,7 +17245,26 @@ function renderAdminPayroll(host){
   const dayFinalHours=d=>round4(dayWorkingHours(d)+legacyAdditionalHours(d));
   const dayAdjustment=d=>round4(dayFinalHours(d)-num(d.hours_impulse));
   const dayTotalAdjustment=s=>round4(days(s).reduce((sum,d)=>sum+dayWorkingHours(d)+legacyAdditionalHours(d)-num(d.hours_impulse),0));
-  const effectiveShiftLabel=d=>{const m=dayTimeModel(d);return m.intervals.length?m.intervals.map(x=>x.start+'–'+x.end).join(', '):shiftLabel(d);};
+  const effectiveShiftLabel=d=>{if(isZeroedDay(d))return 'День обнулён';const m=dayTimeModel(d);return m.intervals.length?m.intervals.map(x=>x.start+'–'+x.end).join(', '):shiftLabel(d);};
+  // GQ-R15: zero a day through the existing audited interval patch, not a financial deletion.
+  const isZeroedDay=d=>{const m=dayTimeModel(d);return m.edited&&m.intervals.length>0&&m.minutes===0&&num(d.hours_adjustment)===0;};
+  function zeroDayPatch(d){
+    const m=dayTimeModel(d),label=d.shift_label;
+    // RPC validates the exact stored source label and the original segment count (1–12).
+    if(typeof label!=='string'||!label||label!==m.sourceLabel||!m.original.length||m.original.length>12||label.split(/\s*[,;]\s*/).length!==m.original.length)return null;
+    return {time_overrides:{source_label:label,intervals:m.original.map(it=>({start:it.start,end:it.start}))},hours_adjustment:0,
+      hours_comment:String(d.hours_comment||'').trim()||'День обнулён вручную: смена не отработана'};
+  }
+  const canZeroDay=(s,d)=>canPayrollEdit()&&record(s).paid!==true&&!s.fvQualityLocked&&!s.fvSickOnly&&String(d.work_date).slice(0,7)===state.month&&String(d.work_date)<=minskToday()&&!!zeroDayPatch(d)&&!isZeroedDay(d)&&dayFinalHours(d)>0;
+  async function zeroDay(s,d){
+    if(!page.isConnected||!canZeroDay(s,d))return;
+    if(state.busy||state.resetting||state.saving.size||state.daySaving.size){toast('Дождитесь сохранения или обновления расчёта');return;}
+    const patch=zeroDayPatch(d);
+    if(!window.confirm('Обнулить день '+dayTitle(d.work_date)+' — '+s.name+'?\nНачисление за смены: '+money(round2(dayFinalHours(d)*rate()))+' → 0 BYN. Исходные данные Impulse останутся в истории. Бонусы и авансы не удаляются.'))return;
+    // Same role checks and server-side source-label guard as ordinary time editing.
+    if(!canZeroDay(s,d)||state.busy||state.resetting||state.saving.size||state.daySaving.size)return;
+    try{await saveDay(s,d,patch);}catch(_){}finally{if(page.isConnected)draw();}
+  }
   const hoursLong=minutes=>`${Math.floor(minutes/60)} ч ${String(minutes%60).padStart(2,'0')} мин`;
 
   const legacyMonthAdjustment=s=>num(record(s).hours_adjustment);
@@ -17420,13 +17439,14 @@ function renderAdminPayroll(host){
         ${tm.intervals.length>1?`<div class="adpay-time-index">Интервал ${i+1}</div>`:''}
         ${['start','end'].map(field=>`<div class="adpay-clock-field"><span>${field==='start'?'Начало':'Конец'}</span><button type="button" class="adpay-time-trigger${tm.edited?' ov':''}" data-action="time-picker" data-id="${esc(s.id)}" data-date="${esc(date)}" data-time-field="${field}" data-interval="${i}" data-time-value="${it[field]}" ${canPayrollEdit()?'':'disabled title="Редактирование отключено руководителем"'} aria-expanded="false" aria-label="${field==='start'?'Начало':'Конец'}, ${esc(dayTitle(date))}, интервал ${i+1}: ${it[field]}"><b>${it[field]}</b><svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg></button></div>`).join('')}
       </div>`).join('');
+      const zeroed=isZeroedDay(d),zeroAction=canZeroDay(s,d)?`<button type="button" class="adpay-time-reset fad-gq15-zero" data-action="day-zero" data-id="${esc(s.id)}" data-date="${esc(date)}" title="Исключить оплату всех интервалов этого дня">Обнулить день</button>`:'';
       const mergeAction=canPayrollEdit()&&tm.original.length>1?`<button type="button" class="adpay-merge-button" data-action="${tm.merged?'split-intervals':'merge-intervals'}" data-id="${esc(s.id)}" data-date="${esc(date)}">${tm.merged?'Разделить обратно':'Объединить периоды'}</button>`:'';
       return `<div class="adpay-day${color}${warnings?' adpay-day-flag':''}${date>=state.rangeFrom&&date<=state.rangeTo?' adpay-day-in-range':' adpay-day-out-range'}">
-      <div class="adpay-day-headline"><b>${esc(dayTitle(date))}</b>${triangle}</div>
+      <div class="adpay-day-headline"><b>${esc(dayTitle(date))}</b>${triangle}</div>${zeroed?'<span class="fad-gq15-zero-status">День обнулён</span>':''}
       <span class="adpay-muted">${esc(shiftLabel(d))}</span>
       <span>${fmt(initial)} ч · ${money(round2(initial*rate()))}</span>
       <div class="adpay-time-intervals">${editors||'<span class="adpay-muted">Время этой смены недоступно для редактирования</span>'}</div>
-      <div class="adpay-day-adjust">${mergeAction}${canPayrollEdit()?`<button type="button" class="adpay-time-reset" data-action="day-reset" data-id="${s.id}" data-date="${date}">Сбросить</button>`:''}</div>
+      <div class="adpay-day-adjust">${mergeAction}${canPayrollEdit()?`<button type="button" class="adpay-time-reset" data-action="day-reset" data-id="${s.id}" data-date="${date}" ${zeroed&&(record(s).paid===true||s.fvQualityLocked||state.daySaving.size||state.busy)?'disabled':''} title="Вернуть исходное время ImpulseCRM">${zeroed?'Восстановить':'Сбросить'}</button>`:''}${zeroAction}</div>
       <span class="adpay-day-final">Итого: ${hoursLong(tm.minutes)}${tm.legacyUnresolved?` (${fmt(total)} ч с прежней корректировкой)`:''} · ${money(round2((dayWorkingHours(d)+legacyAdditionalHours(d))*rate()))}</span>
       ${d.impulse_day_amount==null?'':`<span class="adpay-muted">По отчёту: ${money(d.impulse_day_amount)}</span>`}
       <textarea data-id="${s.id}" data-date="${date}" data-day-field="hours_comment" ${canPayrollEdit()?'':'disabled'} placeholder="Причина корректировки за этот день">${esc(d.hours_comment||'')}</textarea>
@@ -17828,9 +17848,11 @@ function renderAdminPayroll(host){
     if(action==='reset-manual-one'&&s){if(isPayrollOwner)confirmManualReset(s);return;}
     if(action==='filter'){state.filter=id;state.open=null;draw();return;}
     if(action==='settings'){if(!isPayrollOwner){toast('Настройки доступны руководителю',true);return;}settingsModal();return;}if(action==='sync'){await doSync();return;}
+    if(action==='day-zero'&&s){const d=days(s).find(x=>String(x.work_date)===button.dataset.date);if(d)await zeroDay(s,d);return;}
     if(action==='day-reset'&&s){
       if(!canPayrollEdit()){toast('Редактирование зарплат отключено руководителем',true);return;}
       const d=days(s).find(x=>String(x.work_date)===button.dataset.date);if(!d)return;
+      if(isZeroedDay(d)&&(record(s).paid===true||s.fvQualityLocked||state.daySaving.size||state.busy)){toast('Дождитесь сохранения или проверьте статус выплаты',true);return;}
       try{await saveDay(s,d,{time_overrides:null,hours_adjustment:0,hours_comment:''});}catch(_){}return;
     }
     if(action==='copy-row'&&s){
@@ -19359,4 +19381,10 @@ async function renderTeamEvents(body){
 #tabbody .fad-gq14-quality-input::-webkit-inner-spin-button,#tabbody .fad-gq14-quality-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 #tabbody .fad-gq14-quality-input:focus-visible{outline:2px solid #277657;outline-offset:1px}
 @media(max-width:767px){#tabbody .fad-gq14-quality-input{font-size:16px;min-height:36px}}
+</style>
+
+<style id="fad-gq15-day-zero">
+.fad-main #tabbody.page .adpay .adpay-day-adjust .fad-gq15-zero{color:#a34830;border-color:#e4c4b8;background:#fff9f5;white-space:nowrap}
+.fad-main #tabbody.page .adpay .adpay-day-adjust .fad-gq15-zero:hover{background:#fbece3;border-color:#b86b50}
+.fad-main #tabbody.page .adpay .fad-gq15-zero-status{display:inline-flex;align-self:flex-start;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:700;color:#27694b;background:#e6f2e9;margin:3px 0}
 </style>
