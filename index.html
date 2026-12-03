@@ -5188,7 +5188,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '03.12.2026-gq-r13';
+const APP_VERSION = '03.12.2026-gq-r14';
 const FAD_GQ6_EXPECTED_PAYROLL_EDGE='fad-payroll-impulse-02.12.2026-gq-r6'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
@@ -16026,6 +16026,8 @@ function bonusPlanBindSubtabs(body,model){
 // Browser clients only read scoped data through app_bonus_snapshot.
 const bonusFormat=n=>Number(n||0).toLocaleString('ru-RU',{maximumFractionDigits:2});
 const bonusMoney=n=>bonusFormat(n)+' BYN';
+function fadGq14QualityAmount(value){const s=String(value??'').trim().replace(',','.');if(!/^\d{1,3}(?:\.\d{1,2})?$/.test(s))return null;const n=Number(s);return Number.isFinite(n)&&n>=0&&n<=100?n:null;}
+function fadGq14QualityInput(value,attrs,label){return `<input class="fad-gq14-quality-input" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="${Number(value)}" ${attrs} aria-label="${bonusHtml(label)}" title="Бонус качества: от 0 до 100 BYN">`;}
 const bonusPct=n=>n===null?'—':Number(n).toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
 const bonusHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bonusPeriodTitle=p=>{const [y,m]=p.split('-').map(Number);return new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric'}).format(new Date(y,m-1,1)).replace(/^./,c=>c.toUpperCase());};
@@ -16049,7 +16051,7 @@ function calcBonuses(period,snapshot){
     x.bonus=x.tier?x.tier.amount:0;
     const next=tiers.find(t=>x.pct+1e-9<t.pct);if(next)x.next={...next,need:Math.max(0,Math.ceil(next.pct*x.target/100-x.fact-1e-9))};
   }
-  const qualityMap=new Map((data.quality||[]).map(q=>[String(q.employee_id),q.payable===true]));
+  const qualityMap=new Map((data.quality||[]).map(q=>[String(q.employee_id),q]));
   const staff=(data.staff||[]).map(s=>{
     const facts=factsByEmployee.get(String(s.id))||[];
     // Historical ownership: every membership belongs to the seller's assigned studio for the selected month,
@@ -16059,7 +16061,7 @@ function calcBonuses(period,snapshot){
     const fullCount=facts.reduce((z,f)=>z+f.count,0);
     const physicalSummary=facts.filter(f=>f.count>0).sort((a,b)=>BONUS_BRANCHES.findIndex(x=>x.id===a.studio)-BONUS_BRANCHES.findIndex(x=>x.id===b.studio))
       .map(f=>({studio:f.studio,count:f.count}));
-    return {id:s.id,name:s.name,studio,studioCount:fullCount,count:fullCount,physicalSummary,quality:qualityMap.get(String(s.id))===true};
+    return {id:s.id,name:s.name,studio,studioCount:fullCount,count:fullCount,physicalSummary,quality:qualityMap.get(String(s.id))?.payable===true,qualityRow:qualityMap.get(String(s.id))||null};
   });
   const branchMemberCounts=new Map(BONUS_BRANCHES.map(b=>[b.id,staff.filter(a=>a.studio===b.id).length]));
   for(const b of data.branchMembers||[])branchMemberCounts.set(b.studio,Number(b.count)||1);
@@ -16073,7 +16075,7 @@ function calcBonuses(period,snapshot){
     }
     s.branchFact=branch?branch.fact:0;
     s.share=s.branchFact>0?s.studioCount/s.branchFact*100:0;
-    s.flexico=bonus;s.qualityBonus=s.quality?Number(cfg.quality_amount)||0:0;s.total=bonus+s.qualityBonus;
+    s.flexico=bonus;s.fvQualityLocked=period>='2026-11'&&s.qualityRow?.locked_amount!=null;s.qualityBonus=s.fvQualityLocked?Number(s.qualityRow.locked_amount):(s.quality?Number(period>='2026-11'?(s.qualityRow?.amount_override??cfg.quality_amount):cfg.quality_amount)||0:0);s.quality=s.qualityBonus>0;s.total=bonus+s.qualityBonus;
   }
   const order=Object.fromEntries(BONUS_BRANCHES.map((b,i)=>[b.id,i]));
   staff.sort((a,b)=>(order[a.studio]??9)-(order[b.studio]??9)||bonusFormatStaffOrder(a)-bonusFormatStaffOrder(b)||String(a.name).localeCompare(String(b.name),'ru'));
@@ -16137,16 +16139,16 @@ function bonusRenderHtml(model){const owner=model.owner,branches=model.branches;
       <div id="bp-types-host" class="bp-types-content"><div class="bp-types-message">Загружаем типы проданных абонементов…</div></div>
     </details>
     <div class="bp-table-head"><h2 class="bp-section-title" style="margin:0">Администраторы</h2><div class="bp-table-hint">Продажи относятся к основному филиалу администратора в выбранном месяце. В скобках — место оформления.</div></div>
-    <div class="bp-table-scroll"><table class="bp-table"><thead><tr><th>Администратор</th><th>Филиал</th><th class="bp-num">Факт</th><th class="bp-num">Доля филиала</th><th class="bp-num">Бонус Flexico</th><th class="bp-num">Качество, ${bonusMoney(model.settings.quality_amount)}</th><th class="bp-num">Итого</th></tr></thead>
+    <div class="bp-table-scroll"><table class="bp-table"><thead><tr><th>Администратор</th><th>Филиал</th><th class="bp-num">Факт</th><th class="bp-num">Доля филиала</th><th class="bp-num">Бонус Flexico</th><th class="bp-num">Качество, ${model.period>='2026-11'?'BYN (0–100)':bonusMoney(model.settings.quality_amount)}</th><th class="bp-num">Итого</th></tr></thead>
      <tbody>${model.staff.map(s=>{const b=BONUS_BRANCHES.find(x=>x.id===s.studio)||BONUS_BRANCHES[0];return `<tr><td class="bp-name">${bonusHtml(s.name)}</td><td><span class="bp-branch-tag">${bonusLabel(b)}</span></td>
       <td class="bp-num"><span class="bp-admin-count">${bonusFormat(s.count)}</span><span class="bp-admin-places">(${s.physicalSummary.length?s.physicalSummary.map(f=>bonusHtml((BONUS_BRANCHES.find(b=>b.id===f.studio)||{}).name||'Неизвестный филиал')+' '+bonusFormat(f.count)).join(' · '):'нет продаж'})</span></td><td class="bp-num"><span class="bp-small-muted">${Math.round(s.share)}%</span></td><td class="bp-num">${bonusMoney(s.flexico)}</td>
-      <td><div class="bp-toggle-container"><span>${s.fvQualityLocked?'Закрыто · '+bonusMoney(s.qualityBonus):s.quality?'Платить':'Не платить'}</span><button type="button" class="bp-toggle" role="switch" aria-label="Качество: ${bonusHtml(s.name)}" aria-checked="${s.quality}" ${owner&&!s.fvQualityLocked?`data-bp-quality="${s.id}"`:'disabled'}></button></div></td><td class="bp-num"><b>${bonusMoney(s.total)}</b></td></tr>`}).join('')}
+      <td class="bp-num">${model.period>='2026-11'?(owner&&!s.fvQualityLocked&&model.period<=liveMonth?fadGq14QualityInput(s.qualityBonus,`data-bp-quality-amount="${s.id}"`,'Бонус качества: '+s.name):bonusMoney(s.qualityBonus)+(s.fvQualityLocked?' · закрыто':'')):`<div class="bp-toggle-container"><span>${s.quality?'Платить':'Не платить'}</span><button type="button" class="bp-toggle" role="switch" aria-label="Качество: ${bonusHtml(s.name)}" aria-checked="${s.quality}" ${owner?`data-bp-quality="${s.id}"`:'disabled'}></button></div>`}</td><td class="bp-num"><b>${bonusMoney(s.total)}</b></td></tr>`}).join('')}
      <tr class="bp-total-row"><td colspan="2">${model.viewAll?'Всего':'Итого по филиалу'}</td><td class="bp-num">${bonusFormat(model.factTotal)}</td><td></td><td class="bp-num">${bonusMoney(model.flexicoTotal)}</td><td class="bp-num">${bonusMoney(model.qualityTotal)}</td><td class="bp-num">${bonusMoney(model.payout)}</td></tr></tbody></table></div>
     <div class="bp-footer-head"><h2 class="bp-section-title" style="margin:0">${owner?`<button class="bp-settings-trigger" id="bp-settings-trigger" type="button" title="Настроить бонусы">Шкала бонуса Flexico</button>`:'Шкала бонуса Flexico'}</h2><div class="bp-table-hint">Выплата за выполнение плана своего филиала. Ниже 90% бонус не начисляется.</div></div>
     <div class="bp-tier-list">${model.tiers.map(t=>{
       const badges=model.branches.filter(b=>b.tier&&b.tier.pct===t.pct);
       return `<div class="bp-tier${badges.length?' highlight':''}"><div class="bp-tier-label">от ${t.pct}% плана</div><div class="bp-tier-value">${bonusMoney(t.amount)}</div>${badges.map(b=>`<div class="bp-tier-branch">${bonusLabel(b)}</div>`).join('')}</div>`;
-    }).join('')}<div class="bp-tier quality"><div class="bp-tier-label">Качество работы</div><div class="bp-tier-value">${bonusMoney(model.settings.quality_amount)}</div><div class="bp-caption">за CRM, отмечает владелец</div></div></div>
+    }).join('')}<div class="bp-tier quality"><div class="bp-tier-label">Качество работы</div><div class="bp-tier-value">${model.period>='2026-11'?'0–100 BYN':bonusMoney(model.settings.quality_amount)}</div><div class="bp-caption">${model.period>='2026-11'?'Индивидуально за месяц':'за CRM, отмечает владелец'}</div></div></div>
     <div class="bp-note">${ownText}${freshnessNotice}${model.settings.bonus_mode==='split'?' · Режим: делить бонус между администраторами':' · Режим: каждому в полном размере'}</div>
     </div>
     ${bonusForecastAccess(model)?'<section id="bp-forecast" class="bp-forecast" role="tabpanel" aria-labelledby="bp-tab-forecast" hidden></section>':''}
@@ -16613,7 +16615,7 @@ function bonusSettingsEditor(model,callback){
   if(price===null)return;
   const nums=price.split(',').map(x=>Number(x.trim()));
   if(nums.length!==5||nums.some(x=>!Number.isInteger(x)||x<0||x>100000)){toast('Нужно указать 5 целых сумм',true);return;}
-  const q=prompt('Бонус за качество (BYN):',String(current.quality_amount));if(q===null)return;
+  const q=prompt('Базовый бонус качества для прежних отметок (BYN):',String(current.quality_amount));if(q===null)return;
   const amount=Number(q);if(!Number.isInteger(amount)||amount<0||amount>99999){toast('Некорректная сумма качества',true);return;}
   const mode=prompt('Режим выплаты: per_admin (каждому полностью) или split (делить):',current.bonus_mode||'per_admin');if(mode===null)return;
   if(!['per_admin','split'].includes(mode)){toast('Неизвестный режим бонуса',true);return;}
@@ -17108,6 +17110,7 @@ async function renderBonusDashboard(body){
       if(!Number.isInteger(value)||value<0||value>100000){toast('План должен быть целым неотрицательным числом',true);input.value=before;return;}
       input.disabled=true;try{await rpc('app_bonus_set_plan',{p_token:TOKEN,p_period:month,p_studio:input.dataset.bpPlan,p_target:value});toast('План сохранён');await renderBonusDashboard(body)}catch(e){input.disabled=false;input.value=before;handleErr(e)}
     };input.addEventListener('blur',commit);input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();input.blur();}});});
+    body.querySelectorAll('[data-bp-quality-amount]').forEach(input=>{const before=input.value;input.addEventListener('change',async()=>{if(!stillCurrent()||input.disabled)return;const value=fadGq14QualityAmount(input.value);if(value===null){input.value=before;toast('Укажите бонус от 0 до 100 BYN (до копеек)',true);return;}if(value===Number(before))return;input.disabled=true;try{const result=await rpc('app_gq14_admin_quality_amount',{p_token:TOKEN,p_period:month,p_employee_id:Number(input.dataset.bpQualityAmount),p_amount:value});if(result!==true)throw Error('Сохранение не подтверждено');if(stillCurrent())await renderBonusDashboard(body);}catch(e){if(stillCurrent()){input.value=before;input.disabled=false;handleErr(e);}}});input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();input.blur();}});});
     body.querySelectorAll('[data-bp-quality]').forEach(btn=>btn.onclick=async()=>{
       btn.disabled=true;const id=Number(btn.dataset.bpQuality),next=btn.getAttribute('aria-checked')!=='true';
       try{await rpc('app_bonus_set_quality',{p_token:TOKEN,p_period:month,p_employee_id:id,p_payable:next});await renderBonusDashboard(body)}catch(e){btn.disabled=false;handleErr(e)}
@@ -17249,8 +17252,8 @@ function renderAdminPayroll(host){
   const advanceFromImpulse=s=>{const t=source(s);return t?.advance_source==null?null:num(t.advance_source);};
   const branch=s=>state.model.branches.find(b=>b.id===s.studio)||null;
   const legacyQuality=s=>{const checks=record(s).quality_checks||{};return criteria().length>0&&criteria().every(c=>checks[c.key]===true)?num(state.model.settings.quality_amount):0;};
-  const autoQuality=s=>state.month<'2026-11'?legacyQuality(s):s.quality===true?num(state.model.settings.quality_amount):0;
-  const qualityControl=(s,c)=>{const r=record(s);if(state.month<'2026-11'||r.paid===true||s.fvSickOnly)return fmt(c.bq)+(r.paid===true?'<small class="fv-sick-sub">Закрыто</small>':'');return `<label class="fv-quality-switch"><input type="checkbox" role="switch" aria-label="Бонус качества: ${esc(s.name)}" data-fv-quality data-id="${s.id}" ${s.quality?'checked':''} ${canPayrollEdit()?'':'disabled'}>${fmt(c.bq)}</label>`;};
+  const autoQuality=s=>state.month<'2026-11'?legacyQuality(s):num(s.qualityBonus);
+  const qualityControl=(s,c)=>{const r=record(s);if(state.month<'2026-11'||r.paid===true||s.fvQualityLocked||s.fvSickOnly||!canPayrollEdit()||state.month>minskToday().slice(0,7))return fmt(c.bq)+(r.paid===true||s.fvQualityLocked?'<small class="fv-sick-sub">Закрыто</small>':'');return fadGq14QualityInput(c.bq,`data-gq14-quality data-id="${s.id}"`,'Бонус качества: '+s.name);};
   // Бонус старшего начисляется от ДРУГИХ администраторов: без рекурсивного включения себя.
   // База настраивается: общие начисления до авансов (по умолчанию) либо только оплата смен.
   function seniorId(){return String(cfg().senior_admin_id||'');}
@@ -17433,7 +17436,7 @@ function renderAdminPayroll(host){
     ${legacyMonthAdjustment(s)?`<div class="adpay-note adpay-source-warning">Сохранена историческая месячная корректировка ${signed(legacyMonthAdjustment(s))} ч. Новые корректировки вносятся только по дням; историческая сумма сохранена, чтобы не потерять начисления.</div>`:''}
     <div class="adpay-daygrid">${ds.length?ds.map(dayCard).join(''):'<div class="adpay-day">В отчёте Impulse нет сохранённых смен за этот период</div>'}</div></div>
     ${r.updated_by?`<div class="adpay-muted" style="padding:5px 18px">Последнее изменение: ${esc(r.updated_by)}${r.updated_at?' · '+esc(new Date(r.updated_at).toLocaleString('ru-RU',{timeZone:'Europe/Minsk'})):''}</div>`:''}<div class="adpay-detail-cols"><div><h4>Расчётный листок</h4>${line(`${fmt(c.hi)} ч по сменам × ${fmt(rate())} BYN`,money(c.hi*rate()))}${source(s)?.accrued_source!=null?line('Начислено в Impulse (сверка)',money(source(s).accrued_source)):''}${line(`Корректировки по дням: ${signed(c.adj)} ч`,signed(round2(c.adj*rate()))+' BYN',c.adj<0?'adpay-neg':'adpay-pos')}${line(`Бонус Flexico · ${fmt(c.percent)}% плана`,'+'+money(c.bf),'adpay-pos')}${line('Бонус за качество','+'+money(c.bq),'adpay-pos')}${c.sickGross?line('Больничные · начислено',money(c.sickGross))+line('Больничные · к выдаче','+'+money(c.sickNet),'adpay-pos'):''}${c.sickExtra?line('Больничные · выплачено отдельно','−'+money(c.sickExtra),'adpay-neg'):''}${line('Доплата за оборудование','+'+money(c.equipment),'adpay-pos')}${c.senior?line(`Старший · ${fmt(num(cfg().senior_bonus_percent))}% от ${money(c.seniorBase)}`,'+'+money(c.senior),'adpay-pos'):''}${line('Штрафы','−'+money(c.fine),'adpay-neg')}<div class="adpay-line strong"><span>Итого</span><span>${money(c.total)}</span></div>${line('Авансы','−'+money(c.advance))}${advanceDetails(s).length?advanceDetails(s).map(a=>line('  • '+dateLabel(a.payment_date),money(a.amount))).join(''):(c.advance>0?'<p class="adpay-muted">Даты авансов ещё не подтверждены журналом Impulse. Обновите расчёт для сверки.</p>':'')}<div class="adpay-line strong"><span>К выдаче</span><span class="${c.pay<0?'adpay-neg':''}">${money(c.pay)}</span></div></div>
-    <div><h4>Качество работы · ${money(state.model.settings.quality_amount)}</h4>${criteria().map(q=>`<label class="adpay-check"><input type="checkbox" data-id="${s.id}" data-quality="${esc(q.key)}" ${checks[q.key]===true?'checked':''} ${canPayrollEdit()?'':'disabled'}><span>${esc(q.label)}</span></label>`).join('')}<div class="adpay-muted">${state.month<'2026-11'?'Исторический расчёт по критериям':'Критерии — чек-лист. Начисление определяется переключателем «Платить» в Плане или Зарплатах.'}</div><h4 style="margin-top:12px">Штраф / комментарий</h4><textarea class="adpay-comment" data-id="${s.id}" data-field="fine_comment" ${canPayrollEdit()?'':'disabled'} placeholder="Причина штрафа (попадёт в расчёт)">${esc(r.fine_comment||'')}</textarea></div>
+    <div><h4>Качество работы · ${state.month>='2026-11'?money(c.bq):money(state.model.settings.quality_amount)}</h4>${criteria().map(q=>`<label class="adpay-check"><input type="checkbox" data-id="${s.id}" data-quality="${esc(q.key)}" ${checks[q.key]===true?'checked':''} ${canPayrollEdit()?'':'disabled'}><span>${esc(q.label)}</span></label>`).join('')}<div class="adpay-muted">${state.month<'2026-11'?'Исторический расчёт по критериям':'Критерии — чек-лист. Сумма 0–100 BYN задаётся в колонке «Бонус качества»; План показывает тот же бонус.'}</div><h4 style="margin-top:12px">Штраф / комментарий</h4><textarea class="adpay-comment" data-id="${s.id}" data-field="fine_comment" ${canPayrollEdit()?'':'disabled'} placeholder="Причина штрафа (попадёт в расчёт)">${esc(r.fine_comment||'')}</textarea></div>
     <div><h4>Сообщение в Telegram</h4><pre class="adpay-preview">${esc(dayText(s))}</pre><div class="adpay-muted">Ник Telegram</div>${isPayrollOwner?`<input class="adpay-nick" type="text" data-id="${s.id}" data-telegram-nick value="${esc(s.username||'')}" placeholder="@nickname" aria-label="Ник Telegram ${esc(s.name)}" style="max-width:215px">`:`<div class="adpay-muted">${esc(s.username?'@'+String(s.username).replace(/^@/,''):'не указан')}</div>`}<div class="adpay-actions" style="margin-top:9px"><button type="button" class="btn btn-primary btn-sm" data-action="preview" data-id="${s.id}">Скопировать / Telegram</button>${(state.month<'2026-01'||state.month==='2026-11')?`<label class="adpay-paid-check"><input data-id="${s.id}" data-field="paid" type="checkbox" ${r.paid===true?'checked':''} ${(canPayrollEdit()&&!state.equipmentError)?'':'disabled'}> Выдано</label>`:'<span class="adpay-muted">Выплаты подтверждаются в Балансе</span>'}</div></div></div></td></tr>`;
   }
 
@@ -17734,7 +17737,7 @@ function renderAdminPayroll(host){
       finally{state.resetting=false;if(page.isConnected)draw();}
     };
   }
-  function settingsModal(){const conf=cfg(),tiers=state.model.tiers,fields=criteria();const ov=modal(`<div class="adpay-modal"><h3>Настройки зарплаты администраторов</h3><p>Суммы порогов и бонус качества общие с вкладкой «План». Ставка и критерии относятся только к зарплате администраторов.</p><div class="adpay-settings-grid"><label>Ставка, BYN/ч<input id="ap-setting-rate" type="number" min="0" step="0.5" value="${rate()}"></label><label>Бонус качества, BYN<input id="ap-setting-quality" type="number" min="0" step="1" value="${num(state.model.settings.quality_amount)}"></label>${tiers.map((t,i)=>`<label>Порог ${t.pct}% · BYN<input data-tier="${i}" type="number" min="0" step="1" value="${t.amount}"></label>`).join('')}${fields.map((f,i)=>`<label>Критерий ${i+1}<input data-criterion="${esc(f.key)}" value="${esc(f.label)}" maxlength="200"></label>`).join('')}<label>Старший администратор<select id="ap-senior-id">${rows().map(s=>`<option value="${s.id}"${String(s.id)===seniorId()?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label><label>Бонус старшего, %<input id="ap-senior-pct" type="number" min="0" max="100" step="0.5" value="${num(cfg().senior_bonus_percent)}"></label><label>База бонуса старшего<select id="ap-senior-basis"><option value="total_before_advance"${cfg().senior_bonus_basis!=='hours_only'?' selected':''}>Итого коллег до авансов</option><option value="hours_only"${cfg().senior_bonus_basis==='hours_only'?' selected':''}>Только начислено за часы</option></select></label></div><div class="actions"><button class="btn" data-x>Отмена</button><button class="btn btn-primary" id="ap-settings-save">Сохранить настройки</button></div></div>`);
+  function settingsModal(){const conf=cfg(),tiers=state.model.tiers,fields=criteria();const ov=modal(`<div class="adpay-modal"><h3>Настройки зарплаты администраторов</h3><p>Суммы порогов и бонус качества общие с вкладкой «План». Ставка и критерии относятся только к зарплате администраторов.</p><div class="adpay-settings-grid"><label>Ставка, BYN/ч<input id="ap-setting-rate" type="number" min="0" step="0.5" value="${rate()}"></label><label>Базовый бонус прежних отметок, BYN<input id="ap-setting-quality" type="number" min="0" step="1" value="${num(state.model.settings.quality_amount)}"></label>${tiers.map((t,i)=>`<label>Порог ${t.pct}% · BYN<input data-tier="${i}" type="number" min="0" step="1" value="${t.amount}"></label>`).join('')}${fields.map((f,i)=>`<label>Критерий ${i+1}<input data-criterion="${esc(f.key)}" value="${esc(f.label)}" maxlength="200"></label>`).join('')}<label>Старший администратор<select id="ap-senior-id">${rows().map(s=>`<option value="${s.id}"${String(s.id)===seniorId()?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label><label>Бонус старшего, %<input id="ap-senior-pct" type="number" min="0" max="100" step="0.5" value="${num(cfg().senior_bonus_percent)}"></label><label>База бонуса старшего<select id="ap-senior-basis"><option value="total_before_advance"${cfg().senior_bonus_basis!=='hours_only'?' selected':''}>Итого коллег до авансов</option><option value="hours_only"${cfg().senior_bonus_basis==='hours_only'?' selected':''}>Только начислено за часы</option></select></label></div><div class="actions"><button class="btn" data-x>Отмена</button><button class="btn btn-primary" id="ap-settings-save">Сохранить настройки</button></div></div>`);
     ov.querySelector('.modal').style.maxWidth='850px';
     ov.querySelector('#ap-settings-save').onclick=async()=>{const newRate=num(ov.querySelector('#ap-setting-rate').value),q=num(ov.querySelector('#ap-setting-quality').value);const amounts=[...ov.querySelectorAll('[data-tier]')].map(e=>Number(e.value));const edited=[...ov.querySelectorAll('[data-criterion]')].map(e=>({key:e.dataset.criterion,label:e.value.trim()}));const pct=Number(ov.querySelector('#ap-senior-pct').value),seniorId=Number(ov.querySelector('#ap-senior-id').value),seniorBasis=ov.querySelector('#ap-senior-basis').value;
       if(newRate<0||newRate>1000||Math.round(newRate*2)!==newRate*2||!Number.isFinite(q)||q<0||amounts.length!==tiers.length||amounts.some(n=>!Number.isFinite(n)||n<0)||edited.some(x=>!x.label)||!Number.isFinite(pct)||pct<0||pct>100||!Number.isInteger(seniorId)){toast('Проверьте ставку, суммы и критерии',true);return;}
@@ -17746,7 +17749,7 @@ function renderAdminPayroll(host){
   }
   const gdAdminOutside=e=>{if(!page.isConnected){document.removeEventListener('pointerdown',gdAdminOutside,true);return;}if(state.calendarOpen&&!e.target.closest('.adpay-period-field')){state.calendarOpen=false;state.draftDate=null;const p=page.querySelector('#adpay-range-calendar');fadGdHidePayrollCalendar(p);page.querySelector('[data-action="calendar-toggle"]')?.setAttribute('aria-expanded','false');}};
   document.addEventListener('pointerdown',gdAdminOutside,true);
-  page.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.calendarOpen){e.preventDefault();state.calendarOpen=false;state.draftDate=null;draw();page.querySelector('[data-action="calendar-toggle"]')?.focus();}});
+  page.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-gq14-quality]')){e.preventDefault();e.target.blur();return;}if(e.key==='Escape'&&state.calendarOpen){e.preventDefault();state.calendarOpen=false;state.draftDate=null;draw();page.querySelector('[data-action="calendar-toggle"]')?.focus();}});
   page.addEventListener('change',async e=>{if(state.resetting)return;const el=e.target;
     if(el.id==='adpay-calendar-month'||el.id==='adpay-calendar-year'){
       const y=page.querySelector('#adpay-calendar-year')?.value||state.calendarPeriod.slice(0,4),m=page.querySelector('#adpay-calendar-month')?.value||state.calendarPeriod.slice(5,7);
@@ -17772,7 +17775,7 @@ function renderAdminPayroll(host){
       if(nickname&&!/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(nickname)){toast('Ник Telegram: начинается с буквы, 5–32 символа (латиница, цифры, _)',true);draw();return;}
       try{await rpc('app_admin_payroll_set_telegram',{p_token:TOKEN,p_admin_id:Number(s.id),p_username:nickname});s.username=nickname;draw();toast('Ник Telegram сохранён');}catch(e){handleErr(e);draw();}return;
     }
-    if(el.dataset.fvQuality!==undefined){if(!canPayrollEdit()||record(s).paid===true||s.fvSickOnly||state.month<'2026-11'){draw();return;}el.disabled=true;try{const result=await rpc(isPayrollOwner?'app_bonus_set_quality':'app_gq11_admin_quality_set',{p_token:TOKEN,p_period:state.month,p_employee_id:Number(s.id),p_payable:el.checked});if(result!==true)throw Error('Сервер не подтвердил сохранение бонуса качества');await load();toast('Бонус качества сохранён');}catch(err){handleErr(err);await load();}return;}
+    if(el.dataset.gq14Quality!==undefined){if(!canPayrollEdit()||record(s).paid===true||s.fvQualityLocked||s.fvSickOnly||state.month<'2026-11'||state.month>minskToday().slice(0,7)){draw();return;}const value=fadGq14QualityAmount(el.value),period=state.month;if(value===null){toast('Укажите бонус от 0 до 100 BYN (до копеек)',true);draw();return;}if(value===calc(s).bq)return;el.disabled=true;try{const result=await rpc('app_gq14_admin_quality_amount',{p_token:TOKEN,p_period:period,p_employee_id:Number(s.id),p_amount:value});if(result!==true)throw Error('Сервер не подтвердил сохранение бонуса качества');if(page.isConnected&&state.month===period){await load();toast('Бонус качества сохранён');}}catch(err){if(page.isConnected&&state.month===period){handleErr(err);await load();}}return;}
     if(el.dataset.quality){if(!canPayrollEdit()){toast('Редактирование зарплат отключено руководителем',true);draw();return;}const checks={...(record(s).quality_checks||{}),[el.dataset.quality]:el.checked};try{await save(s,{quality_checks:checks});}catch(_){}return;}
     const key=el.dataset.field;if(!key)return;
     if(!canPayrollEdit()){toast('Редактирование зарплат отключено руководителем',true);draw();return;}
@@ -19349,4 +19352,11 @@ async function renderTeamEvents(body){
  #fadGh4Attention .gq10-attention-table td:nth-child(4)>button {width:100%;}
  .fad-main #tabbody.page #fadGh4Attention .gh-panel-head>.btn {height:auto;min-height:40px;}
 }
+</style>
+
+<style id="fad-gq14-quality">
+#tabbody .fad-gq14-quality-input{width:78px;max-width:100%;height:34px;box-sizing:border-box;text-align:right;font:inherit;font-variant-numeric:tabular-nums;padding:4px 8px;border:1px solid var(--border,#d6e0d9);border-radius:8px;background:var(--card,#fff);color:inherit;appearance:textfield;-moz-appearance:textfield}
+#tabbody .fad-gq14-quality-input::-webkit-inner-spin-button,#tabbody .fad-gq14-quality-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#tabbody .fad-gq14-quality-input:focus-visible{outline:2px solid #277657;outline-offset:1px}
+@media(max-width:767px){#tabbody .fad-gq14-quality-input{font-size:16px;min-height:36px}}
 </style>
