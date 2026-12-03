@@ -5149,6 +5149,30 @@ input[type="date"]::-webkit-calendar-picker-indicator,input[type="month"]::-webk
 <style id="fad-gq-r4-quality">
 .gq4-quality{display:grid;gap:8px;margin:12px 0}.gq4-quality-row{border:1px solid #dfe7e1;border-radius:10px;padding:10px 12px;min-width:0}.gq4-quality-row summary{cursor:pointer;line-height:1.55;overflow-wrap:anywhere}.gq4-quality-row summary b{margin-right:12px}.gq4-quality-row summary span{color:#586c60;font-size:12px;margin-right:12px}.gq4-quality-row summary small{display:inline-block;font-size:11px;color:#685b43;background:#f6f3eb;border-radius:6px;padding:2px 6px}.gq4-quality-detail{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px;border-top:1px solid #e6ece8;padding-top:10px;font-size:12px;overflow-wrap:anywhere}.gq4-refresh-note{border-color:#e5cda3;background:#fcf9f2;margin:10px 0;color:#74501e}.gq4-refresh-note[hidden]{display:none!important}.gq4-refresh-note p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:12px;margin:8px 0 0}.gq4-quality-detail>div{min-width:0}.gq4-quality-detail p{margin:5px 0;line-height:1.5;color:#586c60}@media(max-width:767px){.gq4-quality-row summary span,.gq4-quality-row summary small{display:block;margin-left:16px}.gq4-quality-detail{grid-template-columns:1fr;gap:10px}}
 </style>
+<style id="fad-gq-r13-roles">
+/* GQ-R13 · scoped role editor, inherits FAD design tokens */
+.r13{min-width:0;width:100%;font-size:13px;color:var(--ink);font-family:inherit;--r13-gap:var(--fad-space-3)}
+.r13 *, .r13 *::before,.r13 *::after{box-sizing:border-box}
+.r13 [hidden]{display:none!important}.r13 button,.r13 input,.r13 select{font-family:inherit;font-size:inherit;color:inherit;min-width:0}
+.r13 button{cursor:pointer}.r13 button:disabled{opacity:.5;cursor:not-allowed}.r13 :is(button,input,select,summary):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.r13-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--ink-soft);font-size:12px}.r13-top strong{color:var(--ink);font-size:15px}
+.r13-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:10px 0;overflow-x:auto}.r13-tabs button{border:0;border-bottom:2px solid transparent;background:none;padding:9px 14px;font-weight:750;color:var(--ink-soft);white-space:nowrap}.r13-tabs button[aria-selected=true]{border-bottom-color:var(--accent);color:var(--accent-deep)}.r13-tabs small,.r13-seg small{font-weight:600;color:var(--ink-soft);margin-left:3px;font-size:11px}
+.r13-help{font-size:12px;color:var(--ink-soft);margin:0 0 12px}.r13-help summary,.r13-plan summary{cursor:pointer;font-weight:750}.r13-help ul{margin:6px 0;padding-left:20px;max-width:85ch}.r13-help li+li{margin-top:3px}
+.r13-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:12px;align-items:start;min-width:0}.r13-card{border:1px solid var(--line);border-radius:var(--fad-radius-card);background:var(--surface);min-width:0;box-shadow:var(--fad-shadow)}
+.r13-list{padding:8px;display:grid;gap:7px}.r13-list>.btn{width:100%;border-style:dashed;color:var(--accent-deep);min-height:32px}.r13-list-items{display:grid;gap:4px;min-width:0}.r13-role{padding:8px 10px;text-align:left;background:var(--surface);border:1px solid transparent;border-radius:var(--fad-radius-control);width:100%}.r13-role:hover{background:var(--surface-2)}.r13-role.on{border-color:var(--accent);background:var(--fad-success-soft)}.r13-role strong{font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:5px;overflow-wrap:anywhere}.r13-role small{font-size:11px;color:var(--ink-soft);display:block;margin-top:3px}.r13-dot{display:inline-block;width:7px;height:7px;background:var(--gold);border-radius:50%;flex:none}
+.r13-fields{display:grid;grid-template-columns:minmax(0,1.3fr) 112px minmax(0,1.8fr);gap:10px;padding:12px 14px}.r13-fields label{font-size:11px;font-weight:750;color:var(--ink-soft);display:grid;gap:4px;min-width:0}.r13 :is(input:not([type=checkbox]),select){width:100%;height:34px;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--fad-radius-control);padding:4px 9px;min-width:0}.r13 input:disabled{background:var(--surface-2)}.r13-warning{background:var(--fad-warning-soft);border-radius:var(--fad-radius-control);color:var(--ink);font-size:12px;padding:8px 12px;margin:0 14px 10px}.r13>.r13-warning{margin:0 0 12px}
+.r13-tools,.r13-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 14px;border-bottom:1px solid var(--line);min-width:0}.r13-tools-right{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto;min-width:0}.r13-seg{display:inline-flex;gap:2px;flex-wrap:wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--fad-radius-control);padding:2px;max-width:100%}.r13-seg button{border:0;background:none;color:var(--ink-soft);border-radius:8px;padding:5px 9px;font-weight:700;font-size:12px;white-space:nowrap}.r13-seg button[aria-pressed=true]{background:var(--surface);box-shadow:0 1px 3px #0001;color:var(--accent-deep)}.r13-tools-right input[type=search]{width:170px;max-width:100%;height:30px}.r13-tick{display:inline-flex;align-items:center;gap:6px;color:var(--ink-soft);font-size:12px}.r13-tick input{accent-color:var(--accent);width:15px;height:15px;flex:none;margin:0}
+.r13-hint{padding:7px 14px;background:var(--surface-2);color:var(--ink-soft);border-bottom:1px solid var(--line);min-height:36px;font-size:12px;overflow-wrap:anywhere}.r13-content{padding:2px 14px 12px;min-width:0}.r13-group{display:grid;grid-template-columns:minmax(140px,175px) minmax(0,1fr);align-items:start;gap:8px 12px;padding:10px 0;border-bottom:1px solid var(--line)}.r13-group>div:first-child{min-width:0;font-size:12px}.r13-group-meta{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap;color:var(--ink-soft);font-size:11px;margin-top:3px}.r13-link{border:0;background:none;padding:0;color:var(--accent-deep)!important;text-decoration:underline;text-underline-offset:2px;font-weight:700;font-size:11px!important}
+.r13-chips{display:flex;flex-wrap:wrap;align-items:flex-start;gap:5px;min-width:0}.r13-chip{display:inline-flex;position:relative;max-width:100%;min-width:0;cursor:pointer}.r13-chip input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.r13-chip span{display:inline-flex;align-items:center;gap:6px;min-height:28px;max-width:100%;padding:4px 9px;border-radius:var(--fad-radius-chip);border:1px solid var(--line-strong);background:var(--surface);font-size:12px;font-weight:650;line-height:1.35;overflow-wrap:anywhere}.r13-chip span::before{content:'';width:13px;height:13px;flex:none;border:1px solid var(--line-strong);border-radius:4px}.r13-chip input:checked+span{border-color:var(--accent);background:var(--fad-success-soft);color:var(--ink)}.r13-chip input:checked+span::before{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6l3 3 5-6' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/11px no-repeat;border-color:var(--accent)}.r13-chip input:focus+span{outline:2px solid var(--accent);outline-offset:2px}.r13-chip:hover span{border-color:var(--accent)}.r13-chip input:disabled{cursor:not-allowed}.r13-chip input:disabled+span{opacity:.7}.r13-chip.locked span{border-style:dashed;background:var(--surface-2);color:var(--ink-soft)}.r13-chip.locked span::before{display:none}
+.r13-menu-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding-top:12px}.r13-menu-grid section{min-width:0}.r13-menu-grid h4{display:flex;gap:4px;justify-content:space-between;align-items:baseline;flex-wrap:wrap;margin:0 0 8px;font-size:12px}.r13-menu-grid h4 small{color:var(--ink-soft);font-weight:600}.r13-menu-grid .r13-chips{flex-direction:column;align-items:stretch}.r13-menu-grid .r13-chip span{width:100%;border-radius:var(--fad-radius-control)}
+.r13-plan{margin:10px 0 0;border:1px dashed var(--line-strong);border-radius:var(--fad-radius-control);padding:8px 12px;color:var(--ink-soft);font-size:12px}.r13-plan summary{color:var(--ink)}.r13-plan p{margin:7px 0}.r13-foot{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:7px;padding:10px 14px;background:var(--surface);border-top:1px solid var(--line);border-radius:0 0 var(--fad-radius-card) var(--fad-radius-card);box-shadow:0 -4px 14px #00000006}.r13-status{margin-right:auto;font-size:12px;color:var(--ink-soft);font-weight:650;flex:1 1 155px}.r13-status.dirty{color:var(--gold)}.r13 .btn{min-height:32px;max-width:100%;white-space:normal;font-size:12px}.r13 .btn-primary{color:white}
+.r13-bar input[type=search]{width:220px;max-width:100%}.r13-bar select{width:auto;max-width:100%}.r13-grow{margin-left:auto;color:var(--ink-soft);font-size:12px}.r13-table-wrap{overflow-x:auto;max-width:100%;min-width:0}.r13-table{border-collapse:collapse;min-width:650px;width:100%;font-size:12px;text-align:left}.r13-table th,.r13-table td{padding:8px 14px;border-bottom:1px solid var(--line);vertical-align:middle}.r13-table th{background:var(--surface-2);color:var(--ink-soft);font-weight:750;font-size:11px}.r13-table tr:last-child td{border-bottom:0}.r13-table td:nth-child(3){min-width:190px}.r13-table select{max-width:260px}.r13-changed select{border-color:var(--gold)!important;box-shadow:0 0 0 1px var(--gold)}.r13-payroll-state{display:block;color:var(--ink-soft);font-size:11px;margin-top:3px}.r13-day td{background:var(--surface-2);font-weight:750;color:var(--ink-soft);padding-block:5px}.r13-empty{text-align:center;color:var(--ink-soft);padding:24px!important}
+@media(max-width:1100px){.r13-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.r13-layout{grid-template-columns:minmax(0,1fr)}.r13-list{display:flex;align-items:stretch}.r13-list>.btn{width:auto;flex:0 0 auto}.r13-list-items{display:flex;overflow-x:auto;flex:1 1 auto;padding:2px;gap:6px}.r13-role{width:155px;flex:0 0 155px}}
+@media(max-width:760px){.r13-fields{grid-template-columns:minmax(0,1fr) 100px}.r13-fields label:last-child{grid-column:1/-1}.r13-group{grid-template-columns:minmax(0,1fr);gap:6px}.r13-tools-right{margin-left:0}.r13-foot{bottom:var(--r13-nav-height,calc(64px + env(safe-area-inset-bottom,0px)))}.r13-status{flex-basis:100%}.r13-grow{margin-left:0}.r13 input:not([type=checkbox]),.r13 select{font-size:16px}}
+@media(max-width:560px){.r13-menu-grid{grid-template-columns:minmax(0,1fr)}.r13-list{flex-direction:column}.r13-list>.btn{align-self:start}.r13-tabs button{padding:8px 9px;font-size:12px}.r13-tools,.r13-bar,.r13-fields,.r13-content,.r13-foot{padding-inline:10px}.r13-tools-right{width:100%}.r13-tools-right input[type=search]{width:100%}.r13-hint{padding-inline:10px}.r13-seg button{padding-inline:6px}.r13-foot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding-block:7px}.r13-foot .r13-status{grid-column:1/-1}.r13-foot .btn{min-width:0;padding:5px 4px;line-height:1.2;font-size:11px;min-height:36px}.r13-foot [data-role-delete]{grid-column:auto}.r13-foot:has([data-role-delete]){grid-template-columns:repeat(2,minmax(0,1fr))}.r13-bar input[type=search],.r13-bar select{width:100%}}
+@media(min-width:761px) and (max-width:767px){.r13-foot{bottom:var(--r13-nav-height,calc(64px + env(safe-area-inset-bottom,0px)))}}
+</style>
 <script>
 /* ================= Studios & currency ================= */
 const STUDIOS = [
@@ -5164,7 +5188,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '03.12.2026-gq-r12';
+const APP_VERSION = '03.12.2026-gq-r13';
 const FAD_GQ6_EXPECTED_PAYROLL_EDGE='fad-payroll-impulse-02.12.2026-gq-r6'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
@@ -7729,6 +7753,7 @@ function renderRoleUI(tabs){
   fadGfOpenTab=key=>{if(!shell.isConnected)return false;const i=tabs.findIndex(t=>t.key===key);return i>=0&&show(i);};
   function show(i){
     if(!tabs[i] || typeof tabs[i].render!=='function')return false;
+    if(currentTab===i&&tabs[i].key==='roles'&&body.querySelector('.r13')&&appHasUnsavedWork()){toast('Сначала сохраните или сбросьте черновики ролей',true);return false;}
     if(currentTab!==-1 && currentTab!==i && appHasUnsavedWork()){
       toast('Есть несохранённые данные — сначала сохраните изменения',true);
       return false;
@@ -14433,166 +14458,95 @@ function fadGfMenuHint(key,p){
  if(key==='messages')return 'Требуется право управления сообщениями';
  return 'Право просмотра включено';
 }
-function fadGfMenuForm(role){
- return `<section class="roles-category gf-role-menu"><h3>Показ вкладок в меню</h3><div class="roles-hint">Настройка отдельно для каждой назначенной роли, включая старшего администратора. Галочка разрешает показ, но не выдаёт права на данные и действия. Для рабочих разделов также должны быть включены соответствующие права ниже. Бизнес без доступных вкладок скрывается. Изменения применяются при следующем входе или перезагрузке страницы сотрудником.</div>${FAD_GF_MENU_GROUPS.map(([group,keys])=>`<div class="gf-role-menu-group"><h4>${escapeHtml(group)}</h4><div class="roles-grid">${keys.map(key=>{const editable=FAD_GF_MENU_EDITABLE.includes(key),locked=role.is_owner||!editable;const checked=role.is_owner?key!=='shift':editable&&fadGfMenuVisible(role.menu_visibility,key);return `<label class="roles-check${locked?' gf-role-menu-locked':''}"><input type="checkbox" ${editable&&!role.is_owner?`data-gf-role-menu="${key}"`:''} ${checked?'checked':''} ${locked?'disabled':''}/><span><b>${escapeHtml(fadGfItem(key)?.label||key)}</b><small data-gf-menu-hint="${key}">${escapeHtml(role.is_owner?'Доступ руководителя':fadGfMenuHint(key,role.permissions))}</small></span></label>`;}).join('')}</div></div>`).join('')}</section>`;
-}
-
 async function renderRoles(body){
   if(session?.role!=='owner'){body.innerHTML='<div class="empty">Раздел «Роли» доступен только руководителю.</div>';return;}
   body.classList.add('roles-screen');
   body.innerHTML='<div class="empty">Загрузка ролей и прав доступа…</div>';
-  let data,chosen='owner',draft=null,dirty=false,inFlight=false;
+  const token=TOKEN;
+  let data;
   async function loadRoleData(){
     const [roles,forecastRights,clientsRights,menuRights]=await Promise.all([
-      rpc('app_roles_list',{p_token:TOKEN}),
-      rpc('app_role_forecast_access_list',{p_token:TOKEN}),
-      rpc('app_client_role_rights_list',{p_token:TOKEN}),
-      rpc('app_gf_role_menu_list',{p_token:TOKEN})
+      rpc('app_roles_list',{p_token:token}),rpc('app_role_forecast_access_list',{p_token:token}),rpc('app_client_role_rights_list',{p_token:token}),rpc('app_gf_role_menu_list',{p_token:token})
     ]);
-    if(!roles||!Array.isArray(roles.roles)||!forecastRights||typeof forecastRights!=='object'||!clientsRights||typeof clientsRights!=='object')
-      throw Error('Не получены подтверждённые права ролей. Установите SQL-миграцию клиентов.');
+    if(!roles||!Array.isArray(roles.roles)||!forecastRights||typeof forecastRights!=='object'||!clientsRights||typeof clientsRights!=='object')throw Error('Не получены подтверждённые права ролей.');
     if(!menuRights||typeof menuRights!=='object'||Array.isArray(menuRights))throw Error('Не получены настройки меню ролей GF-R2');
-    roles.roles=roles.roles.map(r=>({...r,menu_visibility:menuRights[r.code]||{},permissions:{...(r.permissions||{}),'plan.forecast':forecastRights[r.code]===true,
-      'clients.own':clientsRights[r.code]?.['clients.own']!==false,
-      'clients.team':clientsRights[r.code]?.['clients.team']===true,
-      'clients.edit_all':clientsRights[r.code]?.['clients.edit_all']===true,
-      'clients.manage':clientsRights[r.code]?.['clients.manage']===true}}));
+    roles.roles=roles.roles.map(r=>({...r,menu_visibility:menuRights[r.code]||{},permissions:{...(r.permissions||{}),'plan.forecast':forecastRights[r.code]===true,'clients.own':clientsRights[r.code]?.['clients.own']!==false,'clients.team':clientsRights[r.code]?.['clients.team']===true,'clients.edit_all':clientsRights[r.code]?.['clients.edit_all']===true,'clients.manage':clientsRights[r.code]?.['clients.manage']===true}}));
     return roles;
   }
-  try{data=await loadRoleData();}
-  catch(err){body.innerHTML='<div class="empty">Не удалось загрузить права и видимость ролей. Проверьте установку SQL GF-R2 и существующие RPC. Права не изменены.</div>';handleErr(err);return;}
-  if(!body.isConnected)return;
-  const roleMap=()=>new Map((data.roles||[]).map(r=>[r.code,r]));
-  const busy=next=>{inFlight=next;body.querySelectorAll('button[data-role-save],button[data-role-delete],button[data-role-assign],button[data-gf-menu-save]').forEach(b=>b.disabled=next);};
-  async function refresh(code){
-    data=await loadRoleData();
-    chosen=code??chosen;
-    if(chosen!=='__new'&&!roleMap().has(chosen))chosen=data.roles?.[0]?.code||'owner';
-    draft=chosen==='__new'?roleClone({name:'Новая роль'}):roleClone(roleMap().get(chosen));
-    dirty=false;clearAppDirty('roles');draw();
-  }
-  const confirmDiscard=()=>!dirty||confirm('Несохранённые изменения роли будут потеряны. Продолжить?');
-  function collect(){
-    if(!draft||draft.is_owner)return;
-    draft.name=body.querySelector('[data-role-name]')?.value.trim()||'';
-    draft.description=body.querySelector('[data-role-description]')?.value.trim()||'';
-    draft.permissions={};
-    body.querySelectorAll('[data-role-permission]').forEach(el=>{draft.permissions[el.dataset.rolePermission]=!!el.checked;});
-    const days=Number(body.querySelector('[data-role-days]')?.value||0);
-    draft.permissions['reports.days']=Number.isFinite(days)?Math.min(3650,Math.max(0,Math.trunc(days))):0;
-    draft.menu_visibility={};body.querySelectorAll('[data-gf-role-menu]').forEach(el=>{draft.menu_visibility[el.dataset.gfRoleMenu]=!!el.checked;});
-    body.querySelectorAll('[data-gf-menu-hint]').forEach(el=>{el.textContent=fadGfMenuHint(el.dataset.gfMenuHint,draft.permissions);});
-  }
-  function mark(){if(draft?.is_owner)return;collect();dirty=true;markAppDirty('roles');body.querySelector('[data-roles-saved]')?.replaceChildren(document.createTextNode('Не сохранено'));}
-  function roleRow(r){
-    return `<button class="roles-item${chosen===r.code?' active':''}" type="button" data-role-select="${escapeHtml(r.code)}" aria-pressed="${chosen===r.code}"><strong>${escapeHtml(r.name)}</strong><small>${r.is_owner?'Неизменяемая · полный доступ':`${Number(r.users||0)} сотрудников · ${roleAccessCount(r.permissions)} прав`}</small></button>`;
-  }
-  function form(){
-    const r=draft||roleClone(roleMap().get(chosen));
-    const locked=!!r.is_owner;
-    const disabled=locked?'disabled':'';
-    const check=(d)=>`<label class="roles-check"><input type="checkbox" data-role-permission="${escapeHtml(d.key)}" ${locked||r.permissions?.[d.key]===true?'checked':''} ${disabled}/><span><b>${escapeHtml(d.label)}</b><small>${escapeHtml(d.desc)}</small></span></label>`;
-    return `<div class="roles-main-head"><div><div class="roles-layout-name">${locked?'Руководитель':chosen==='__new'?'Новая роль':escapeHtml(r.name)}</div><div class="roles-hint">${locked?'Полный доступ закреплён за владельцем. Изменение и назначение запрещены.':'Настраивай и сохраняй роль: новые права применяются ко всем назначенным пользователям.'}</div></div>
-      <div><span class="roles-badge${locked?' warn':''}">${locked?'Защищена':`${Number(r.users||0)} назначений`}</span></div></div>
-      <div class="roles-grid" style="margin-top:12px"><label class="roles-field">Название роли<input class="roles-input" data-role-name maxlength="80" ${disabled} value="${escapeHtml(r.name||'')}"></label><label class="roles-field">Ограничение отчётов, последних дней<input class="roles-input" data-role-days type="number" min="0" max="3650" ${disabled} value="${r.permissions?.['reports.days']||0}" title="0 — без ограничения"></label></div>
-      <label class="roles-field" style="margin-top:10px">Описание<textarea class="roles-input" data-role-description maxlength="1000" ${disabled}>${escapeHtml(r.description||'')}</textarea></label>
-      <div class="roles-hint"><b>Рабочие разрешения.</b> Отмеченные права применяются серверными RPC или проверками действующего FAD. Для «Базы знаний», «Мероприятий» и «Кофе» просмотр и изменение разделены. Разрешение на управление проверяется в Supabase. Отключение просмотра снимает право управления.</div>
-      ${fadGfMenuForm(r)}${!locked&&r.code?'<div class="roles-buttons"><button type="button" class="btn" data-gf-menu-save>Сохранить только показ вкладок</button></div>':''}
-      ${roleActiveGroups().map(g=>`<section class="roles-category"><h3>${escapeHtml(g)}</h3><div class="roles-grid">${ROLE_ACTIVE_DEFS.filter(d=>d.group===g).map(check).join('')}</div>${g==='Зарплата администраторов'&&!locked?'<p class="roles-hint">Для редактирования достаточно сохранить право в назначенной роли. Если нужен доступ только одному сотруднику, скопируйте его роль, измените права и назначьте копию только ему. Для открытия раздела также включите показ вкладки «Зарплаты».</p>':''}</section>`).join('')}
-      <details class="roles-soon"><summary>Предложения по дальнейшей детализации — ${Object.values(ROLE_FUTURE_DEFS).reduce((n,a)=>n+a.length,0)} прав</summary>
-        <div class="roles-hint">Это проект каталога. Эти разрешения пока нельзя включить: сначала необходимы серверные проверки для соответствующих действий. Они не создают ложного ощущения защиты.</div>
-        ${Object.entries(ROLE_FUTURE_DEFS).map(([g,arr])=>`<h3 style="font-size:12px;margin:12px 0 4px">${escapeHtml(g)}</h3><ul class="roles-soon-list">${arr.map(x=>`<li>${escapeHtml(x)}</li>`).join('')}</ul>`).join('')}
-      </details>
-      <div class="roles-buttons"><span class="roles-save-status" data-roles-saved>${dirty?'Не сохранено':'Изменений нет'}</span>
-       ${locked?'':`<button class="btn" type="button" data-role-clone>Копировать роль</button>${r.code&&!r.is_system?'<button class="btn" data-role-delete type="button">Удалить роль</button>':''}<button class="btn btn-primary" type="button" data-role-save>Сохранить роль</button>`}</div>`;
-  }
-  function payrollRoleLabel(u){
-    if(u.is_owner)return 'Полный доступ';
-    if(!u.active)return 'Аккаунт неактивен';
-    if(!u.role_code)return 'Прежние индивидуальные права';
-    const r=roleMap().get(u.role_code);
-    if(!r)return 'Роль не найдена';
-    const p=r.permissions||{};
-    if(p['payroll.admin.view']!==true)return 'Нет доступа';
-    const label=p['payroll.admin.edit']===true?'Просмотр и редактирование':'Только просмотр';
-    return label+((p['nav.salaries']!==true||!fadGfMenuVisible(r.menu_visibility,'salaries'))?' · вкладка скрыта':'');
-  }
-  function assignmentTable(){
-    return `<div class="roles-panel" style="margin-top:16px"><div class="roles-main-head"><div class="roles-layout-name">Назначение ролей</div><span class="roles-badge">${(data.users||[]).filter(x=>x.role_code).length} назначено</span></div>
-      <p class="roles-hint">Сотрудники без назначенной роли продолжают работать с прежними индивидуальными настройками. Назначенная роль определяет доступ к зарплате без дополнительных персональных запретов. Для индивидуального доступа создайте копию роли и назначьте её одному сотруднику. При снятии роли восстанавливаются прежние индивидуальные права.</p>
-      <div class="roles-table-wrap"><table class="roles-table"><thead><tr><th>Сотрудник</th><th>Учётная запись</th><th>Роль</th><th>Зарплата администраторов · по сохранённой роли</th><th>Действие</th></tr></thead><tbody>
-      ${(data.users||[]).map(u=>`<tr><td><b>${escapeHtml(fadPersonName(u.login,u.name))}</b>${!u.active?' <span class="roles-badge warn">Архив</span>':''}</td><td>${escapeHtml(u.login)}</td><td>${u.is_owner?'<b>Руководитель</b>':`<select data-role-user="${escapeHtml(u.login)}" aria-label="Назначить роль ${escapeHtml(fadPersonName(u.login,u.name))}"><option value="">Индивидуальные права</option>${(data.roles||[]).filter(r=>!r.is_owner).map(r=>`<option value="${escapeHtml(r.code)}"${u.role_code===r.code?' selected':''}>${escapeHtml(r.name)}</option>`).join('')}</select>`}</td><td>${escapeHtml(payrollRoleLabel(u))}</td><td>${u.is_owner?'<span class="roles-badge">Защищено</span>':`<button type="button" class="btn btn-sm" data-role-assign="${escapeHtml(u.login)}">Применить</button>`}</td></tr>`).join('')}</tbody></table></div></div>`;
-  }
-  function draw(){
-    if(!body.isConnected)return;
-    const roles=data.roles||[];
-    if(!draft)draft=chosen==='__new'?roleClone({name:'Новая роль'}):roleClone(roleMap().get(chosen)||roles[0]);
-    body.innerHTML=`<div class="roles-toolbar"><div><h1 class="section-title" style="margin:0">Роли и права доступа</h1><p class="roles-hint">Создавай роли и назначай их сотрудникам. Управление доступно только руководителю. GF-R2: настройка меню отдельно от прав просмотра и действий. Для старшего администратора выберите его роль из списка и назначьте её сотруднику. Финансовые разделы, защищённые режимом владельца, остаются закрыты; доступ к оборудованию зависит от назначений и серверных прав.</p></div><button type="button" class="btn btn-primary" data-role-new>+ Создать роль</button></div>
-      <div class="roles-shell"><aside class="roles-panel"><div class="roles-subtitle" style="margin-top:0">Список ролей</div><div class="roles-list">${roles.map(roleRow).join('')}${chosen==='__new'?'<button class="roles-item active" type="button"><strong>Новая роль</strong><small>Несохранённая</small></button>':''}</div></aside>
-      <section class="roles-panel">${form()}</section></div>${assignmentTable()}
-      <details class="roles-panel" style="margin-top:16px"><summary style="font-weight:700;cursor:pointer">История изменения ролей</summary><div class="roles-table-wrap"><table class="roles-table"><thead><tr><th>Когда</th><th>Кто</th><th>Действие</th><th>Роль / аккаунт</th></tr></thead><tbody>${(data.audit||[]).map(x=>`<tr><td>${escapeHtml(auditFmtDateTime(x.changed_at))}</td><td title="${escapeHtml(x.actor_login||'')}">${escapeHtml(fadPersonName(x.actor_login))}</td><td>${escapeHtml(({create:'Создана',update:'Изменена',delete:'Удалена',assign:'Назначена',unassign:'Снята'})[x.operation]||x.operation)}</td><td>${escapeHtml(x.role_code||'')}${x.user_login?' · '+escapeHtml(x.user_login):''}</td></tr>`).join('')}</tbody></table></div></details>`;
-    body.querySelectorAll('[data-role-name],[data-role-description],[data-role-days],[data-role-permission],[data-gf-role-menu]').forEach(el=>el.addEventListener('change',ev=>{
-      const key=ev.target?.dataset?.rolePermission;
-      const pairs={'knowledge.edit':'nav.knowledge','events.manage':'nav.events','equipment.manage':'equipment.view_all','clients.edit_all':'clients.team','payroll.admin.edit':'payroll.admin.view'};
-      if(key&&pairs[key]&&ev.target.checked){
-        const view=body.querySelector(`[data-role-permission="${pairs[key]}"]`);
-        if(view)view.checked=true;
-      }
-      if(key&&Object.values(pairs).includes(key)&&!ev.target.checked){
-        const edit=Object.keys(pairs).find(k=>pairs[k]===key);
-        const checkbox=body.querySelector(`[data-role-permission="${edit}"]`);
-        if(checkbox)checkbox.checked=false;
-      }
-      mark();
-    }));
-    body.querySelectorAll('[data-role-name],[data-role-description]').forEach(el=>el.addEventListener('input',mark));
-    body.querySelectorAll('[data-role-select]').forEach(btn=>btn.onclick=()=>{if(!confirmDiscard())return;clearAppDirty('roles');chosen=btn.dataset.roleSelect;draft=roleClone(roleMap().get(chosen));dirty=false;draw();});
-    body.querySelector('[data-role-new]').onclick=()=>{if(!confirmDiscard())return;clearAppDirty('roles');chosen='__new';draft=roleClone({name:'Новая роль',permissions:{},description:''});dirty=false;draw();};
-    body.querySelector('[data-role-clone]')?.addEventListener('click',()=>{if(!confirmDiscard())return;clearAppDirty('roles');const copy=roleClone(draft);copy.code='';copy.name='Копия: '+copy.name;copy.is_system=false;copy.is_owner=false;copy.users=0;chosen='__new';draft=copy;dirty=true;markAppDirty('roles');draw();});
-    body.querySelector('[data-gf-menu-save]')?.addEventListener('click',async()=>{
-      if(inFlight||!draft?.code||draft.is_owner)return;
-      if(!confirm('Сохранить только видимость вкладок? Другие несохранённые изменения роли не будут применены.'))return;
-      collect();const code=draft.code;busy(true);
-      try{await rpc('app_gf_role_menu_set',{p_token:TOKEN,p_code:code,p_visibility:draft.menu_visibility});toast('Показ вкладок сохранён');await refresh(code);}catch(err){handleErr(err);}finally{busy(false);}
-    });
-    body.querySelector('[data-role-save]')?.addEventListener('click',async()=>{
-      if(inFlight)return;collect();
-      if(draft.name.length<2){toast('Название должно содержать не менее двух символов',true);return;}
-      busy(true);
-      try{
-        // Транзакционная RPC: старые права валидирует существующий app_roles_upsert,
-        // plan.forecast сохраняется отдельно. На частичном сбое роль не изменяется.
-        const res=await rpc('app_gf_roles_upsert_with_menu',{p_token:TOKEN,p_code:draft.code||null,p_name:draft.name,p_description:draft.description||'',p_permissions:draft.permissions,p_visibility:draft.menu_visibility});
-        clearAppDirty('roles');toast('Роль сохранена');await refresh(res.code);
-      }catch(err){handleErr(err);}finally{busy(false);}
-    });
-    body.querySelector('[data-role-delete]')?.addEventListener('click',async()=>{
-      if(inFlight)return;
-      const role=roleMap().get(chosen);
-      if(!role||role.is_system)return;
-      if(Number(role.users)>0){toast('Сначала переназначьте сотрудников на другую роль',true);return;}
-      if(!confirm('Удалить роль «'+role.name+'»? Это действие нельзя отменить.'))return;
-      busy(true);try{await rpc('app_roles_delete_with_forecast_and_clients',{p_token:TOKEN,p_code:role.code});toast('Роль удалена');clearAppDirty('roles');await refresh('owner');}catch(err){handleErr(err);}finally{busy(false);}
-    });
-    body.querySelectorAll('[data-role-assign]').forEach(btn=>btn.onclick=async()=>{
-      if(inFlight)return;
-      const login=btn.dataset.roleAssign;
-      const select=[...body.querySelectorAll('[data-role-user]')].find(s=>s.dataset.roleUser===login);
-      const assigned=(data.users||[]).find(x=>x.login===login);
-      if(!select||!assigned)return;
-      const code=select.value;
-      if((assigned.role_code||'')===code){toast('Эта роль уже назначена');return;}
-      const label=code?roleMap().get(code)?.name||code:'Индивидуальные права';
-      if(!confirm('Назначить «'+label+'» сотруднику '+assigned.name+'? Его действующие разрешения изменятся.'))return;
-      busy(true);
-      try{
-        if(code)await rpc('app_roles_assign',{p_token:TOKEN,p_login:login,p_role_code:code});
-        else await rpc('app_roles_unassign',{p_token:TOKEN,p_login:login});
-        toast('Назначение сохранено');await refresh(chosen==='__new'?'owner':chosen);
-      }catch(err){handleErr(err);}finally{busy(false);}
-    });
-  }
-  draft=roleClone(roleMap().get(chosen));draw();
+  try{data=await loadRoleData();}catch(err){if(body.isConnected&&TOKEN===token){body.innerHTML='<div class="empty">Не удалось загрузить роли. Права не изменены.</div>';handleErr(err);}return;}
+  if(!body.isConnected||TOKEN!==token||session?.role!=='owner'||(body.dataset.activeTab&&body.dataset.activeTab!=='roles'))return;
+  const root=document.createElement('div');root.className='r13';body.replaceChildren(root);
+  const live=()=>root.isConnected&&TOKEN===token&&session?.role==='owner';
+  const esc=escapeHtml, $=s=>root.querySelector(s), $$=s=>[...root.querySelectorAll(s)];
+  const tabs=['roles','assign','history'];
+  const route=()=>tabs.includes(location.hash.slice(1))?location.hash.slice(1):'roles';
+  let tab=route(),sub='perms',chosen=data.roles.find(r=>r.code==='senior-administrator')?.code||data.roles[0]?.code||'',q='',mode='all',showLocked=false,aq='',arole='',showArch=false,hrole='',more=false,help=false,planned=false,inFlight=false,stale=false,newSeq=0;
+  const drafts=new Map(),pending=new Map();
+  const roleMap=()=>new Map(data.roles.map(r=>[r.code,r]));
+  const saved=id=>roleMap().get(id);
+  const current=()=>drafts.get(chosen)?.role||saved(chosen);
+  const menuKeys=FAD_GF_MENU_EDITABLE;
+  const pairs={'knowledge.edit':'nav.knowledge','events.manage':'nav.events','equipment.manage':'equipment.view_all','clients.edit_all':'clients.team','payroll.admin.edit':'payroll.admin.view'};
+  const groups=['Разделы · просмотр','Отчёты','Расписание','Сотрудники','Календарь','Настройки','Зарплата администраторов','Направления тренеров','План и клиенты','База знаний и мероприятия','Кофе'].map(name=>({name,defs:[]}));
+  const merged={'Студия и общие разделы · права просмотра':'Разделы · просмотр','Сотрудники · доступ':'Сотрудники','План и продажи':'План и клиенты','Клиенты и задачи':'План и клиенты','База знаний':'База знаний и мероприятия','Команда и мероприятия':'База знаний и мероприятия'};
+  for(const d of ROLE_ACTIVE_DEFS){const name=merged[d.group]||d.group;let g=groups.find(g=>g.name===name);if(!g){g={name,defs:[]};groups.push(g);}g.defs.push(d);}
+  const menus=[['Студия',FAD_GF_STUDIO],['Торговый аппарат',FAD_GF_VENDING],['Кофепоинт',FAD_GF_COFFEE],['Общее и личное',['overview',...FAD_GF_COMMON,'personal']]];
+  const short={'reports.view_all':'Журнал','reports.period_totals':'Итоги периода','reports.export':'Скачивание Excel','reports.edit_morning':'Наличные утром','reports.edit_closed':'Редактировать','reports.delete':'Удалять','schedule.edit':'Редактировать','schedule.approve':'Утверждать','calendar.view':'Видеть','calendar.manage':'Управлять','payroll.admin.view':'Просмотр всех','trainers.directions.edit':'Изменять','directions.create':'Добавлять новые','directions.delete':'Удалять','clients.own':'Свои задачи','clients.team':'Задачи команды · просмотр','clients.edit_all':'Работать с задачами команды','clients.manage':'Планы и импорт','events.manage':'Управлять мероприятиями'};
+  const days=p=>{const n=Number(p?.['reports.days']||0);return Number.isFinite(n)?Math.min(3650,Math.max(0,Math.trunc(n))):0;};
+  // Match R12's existing payload semantics. Hidden/filtered controls never become false.
+  const payload=r=>({name:String(r?.name||'').trim(),description:String(r?.description||'').trim(),permissions:{...Object.fromEntries(ROLE_ACTIVE_DEFS.map(d=>[d.key,r?.permissions?.[d.key]===true])),'reports.days':days(r?.permissions)},menu_visibility:Object.fromEntries(menuKeys.map(k=>[k,fadGfMenuVisible(r?.menu_visibility,k)]))});
+  const signature=r=>JSON.stringify(payload(r));
+  const diff=id=>{const entry=drafts.get(id);if(!entry)return 0;const old=saved(id);if(!old)return 1;const a=payload(old),b=payload(entry.role);return Number(a.name!==b.name)+Number(a.description!==b.description)+Object.keys(a.permissions).filter(k=>a.permissions[k]!==b.permissions[k]).length+menuKeys.filter(k=>a.menu_visibility[k]!==b.menu_visibility[k]).length;};
+  const dirty=id=>diff(id)>0;
+  const updateDirty=()=>{if(inFlight||stale||[...drafts.keys()].some(dirty)||pending.size)markAppDirty('roles');else clearAppDirty('roles');};
+  const editable=()=>live()&&!inFlight&&!stale&&current()&&!current().is_owner;
+  function edit(){if(!editable())return null;if(!drafts.has(chosen))drafts.set(chosen,{role:roleClone(current()),base:signature(current())});return drafts.get(chosen).role;}
+  function setPerm(r,key,on){r.permissions[key]=on;if(on&&pairs[key])r.permissions[pairs[key]]=true;if(!on)for(const [k,v] of Object.entries(pairs))if(v===key)r.permissions[k]=false;}
+  function newRole(copy){if(!live()||inFlight||stale||copy?.is_owner)return;const r=roleClone(copy||{name:'Новая роль',description:'',permissions:{}});r.code='';r.is_owner=false;r.is_system=false;r.users=0;if(copy)r.name='Копия: '+r.name;chosen='__new_'+(++newSeq);drafts.set(chosen,{role:r,base:null});sub='perms';draw();$('.r13 [data-role-name]')?.focus();updateDirty();}
+  const checked=(r,d)=>r.is_owner||r.permissions?.[d.key]===true;
+  const permCount=r=>r.is_owner?ROLE_ACTIVE_DEFS.length:roleAccessCount(r.permissions);
+  const menuCount=r=>r.is_owner?menus.flatMap(x=>x[1]).filter(k=>k!=='shift').length:menuKeys.filter(k=>fadGfMenuVisible(r.menu_visibility,k)).length;
+  const listRows=()=>[...data.roles.map(r=>[r.code,drafts.get(r.code)?.role||r]),...[...drafts].filter(([id])=>!saved(id)).map(([id,e])=>[id,e.role])];
+  function listHTML(){return listRows().map(([id,r])=>`<button type="button" class="r13-role${chosen===id?' on':''}" data-role-select="${esc(id)}" aria-current="${chosen===id}" ${inFlight||stale?'disabled':''}><strong>${esc(r.name||'Новая роль')}${dirty(id)?'<i class="r13-dot" title="Есть несохранённые изменения"></i>':''}</strong><small>${r.is_owner?'Неизменяемая · полный доступ':`${Number(saved(id)?.users||0)} сотр. · ${permCount(r)} прав${!saved(id)?' · черновик':''}`}</small></button>`).join('');}
+  function chip(key,label,note,on,disabled,kind,lock=false){return `<label class="r13-chip${lock?' locked':''}" title="${esc(note)}" data-r13-note="${esc(note)}" data-r13-label="${esc(label)}"><input type="checkbox" ${kind==='perm'?`data-role-permission="${esc(key)}"`:`data-gf-role-menu="${esc(key)}"`} ${on?'checked':''} ${disabled?'disabled':''} aria-label="${esc(label)}"><span>${lock?'<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg>':''}${esc(label)}</span></label>`;}
+  function permissions(r){return groups.map((g,i)=>`<section class="r13-group" data-r13-group="${i}"><div><b>${esc(g.name)}</b><div class="r13-group-meta"><span data-r13-count="${i}"></span>${r.is_owner?'':`<button type="button" class="r13-link" data-r13-all="${i}" title="Изменяет всю группу, включая скрытые фильтром права"></button>`}</div></div><div class="r13-chips">${g.defs.map(d=>chip(d.key,short[d.key]||d.label,d.desc,checked(r,d),r.is_owner,'perm')).join('')}</div></section>`).join('')+`<details class="r13-plan" ${planned?'open':''}><summary>Планируется · ${Object.keys(ROLE_FUTURE_DEFS).length} групп, ${Object.values(ROLE_FUTURE_DEFS).reduce((n,a)=>n+a.length,0)} прав</summary><p>Эти разрешения пока нельзя включить: необходимы серверные проверки соответствующих действий.</p>${Object.entries(ROLE_FUTURE_DEFS).map(([g,arr])=>`<p><b>${esc(g)}.</b> ${arr.map(esc).join('; ')}.</p>`).join('')}</details>`;}
+  function menu(r){return `<div class="r13-menu-grid">${menus.map(([name,keys])=>{const avail=keys.filter(k=>menuKeys.includes(k));const n=avail.filter(k=>r.is_owner?k!=='shift':fadGfMenuVisible(r.menu_visibility,k)).length;return `<section><h4>${esc(name)} <small>${r.is_owner?`${keys.filter(k=>k!=='shift').length} из ${keys.length}`:`${n} из ${avail.length}`}</small></h4><div class="r13-chips">${keys.filter(k=>showLocked||r.is_owner||menuKeys.includes(k)).map(k=>{const lock=!menuKeys.includes(k);return chip(k,fadGfItem(k)?.label||k,r.is_owner?'Доступ руководителя':fadGfMenuHint(k,r.permissions),r.is_owner?k!=='shift':!lock&&fadGfMenuVisible(r.menu_visibility,k),r.is_owner||lock,'menu',lock&&!r.is_owner);}).join('')}</div></section>`;}).join('')}</div>`;}
+  function editor(){const r=current();if(!r)return '<div class="r13-card">Нет ролей.</div>';const locked=r.is_owner,dis=locked?'disabled':'';return `<section class="r13-card r13-editor"><div class="r13-fields"><label>Название роли<input data-role-name maxlength="80" value="${esc(r.name)}" ${dis}></label><label title="0 — без ограничения; не более 3650 дней">Отчёты, дней<input type="number" data-role-days min="0" max="3650" step="1" value="${days(r.permissions)}" ${dis}></label><label>Описание<input data-role-description maxlength="1000" value="${esc(r.description)}" ${dis}></label></div>${locked?'<p class="r13-warning">Роль руководителя неизменяема: полный доступ. Изменение и назначение запрещены.</p>':''}<div class="r13-tools"><div class="r13-seg" aria-label="Настройки роли"><button type="button" data-r13-sub="perms" aria-pressed="${sub==='perms'}">Права <small data-r13-perm-total>${permCount(r)}</small></button><button type="button" data-r13-sub="menu" aria-pressed="${sub==='menu'}">Меню <small data-r13-menu-total>${menuCount(r)}</small></button></div><div class="r13-tools-right">${sub==='perms'?`<input type="search" data-r13-q aria-label="Найти право" placeholder="Найти право" value="${esc(q)}"><div class="r13-seg" aria-label="Фильтр прав">${[['all','Все'],['on','Включённые'],['off','Выключенные']].map(([k,l])=>`<button type="button" data-r13-mode="${k}" aria-pressed="${mode===k}">${l}</button>`).join('')}</div>`:`<label class="r13-tick"><input type="checkbox" data-r13-locked ${showLocked?'checked':''}> Показать закрытые (только руководитель)</label>`}</div></div><div class="r13-hint" data-r13-hint aria-live="polite">${sub==='perms'?'Наведите на право или выберите его клавишей Tab, чтобы прочитать описание.':'Меню определяет показ вкладки, но не выдаёт права на данные и действия.'}</div><div class="r13-content">${sub==='perms'?permissions(r):menu(r)}</div><div class="r13-foot"><span data-roles-saved class="r13-status" role="status"></span>${locked?'':`<button type="button" class="btn" data-role-clone>Копировать роль</button>${r.code&&!r.is_system?'<button type="button" class="btn" data-role-delete>Удалить роль</button>':''}`}<button type="button" class="btn" data-r13-reset disabled>Сбросить</button><button type="button" class="btn btn-primary" data-role-save disabled>Сохранить роль</button></div></section>`;}
+  function payrollRoleLabel(u){if(u.is_owner)return 'Полный доступ';if(!u.active)return 'Аккаунт неактивен';if(!u.role_code)return 'Прежние индивидуальные права';const r=saved(u.role_code);if(!r)return 'Роль не найдена';const p=r.permissions||{};if(p['payroll.admin.view']!==true)return 'Нет доступа';return (p['payroll.admin.edit']===true?'Просмотр и редактирование':'Только просмотр')+((p['nav.salaries']!==true||!fadGfMenuVisible(r.menu_visibility,'salaries'))?' · вкладка скрыта':'');}
+  const lower=x=>String(x??'').toLocaleLowerCase('ru');
+  function assignRows(){const users=(data.users||[]).filter(u=>(showArch||u.active)&&(!arole||(arole==='__individual'?!u.role_code:u.role_code===arole))&&(!aq||lower(fadPersonName(u.login,u.name)+' '+u.login).includes(lower(aq.trim()))));return users.length?users.map(u=>{const code=pending.get(u.login)??u.role_code??'',changed=pending.has(u.login)&&code!==(u.role_code||'');return `<tr${changed?' class="r13-changed"':''}><td><b>${esc(fadPersonName(u.login,u.name))}</b>${!u.active?' <span class="roles-badge warn">Архив</span>':''}</td><td>${esc(u.login)}</td><td>${u.is_owner?'<b>Руководитель</b>':`<select data-role-user="${esc(u.login)}" aria-label="Роль: ${esc(fadPersonName(u.login,u.name))}"><option value="" ${!code?'selected':''}>Индивидуальные права</option>${data.roles.filter(r=>!r.is_owner).map(r=>`<option value="${esc(r.code)}" ${code===r.code?'selected':''}>${esc(r.name)}</option>`).join('')}</select>`}<small class="r13-payroll-state" title="Зарплата администраторов · по сохранённой роли">Зарплаты: ${esc(payrollRoleLabel(u))}</small></td><td>${u.is_owner?'<span class="roles-badge">Защищено</span>':`<button type="button" class="btn btn-sm${changed?' btn-primary':''}" data-role-assign="${esc(u.login)}" ${!changed||stale||inFlight?'disabled':''}>Применить</button>`}</td></tr>`;}).join(''):'<tr><td colspan="4" class="r13-empty">Никого не найдено</td></tr>';}
+  function assignment(){return `<section class="r13-card"><div class="r13-bar"><input type="search" data-r13-aq aria-label="Поиск сотрудника" placeholder="Сотрудник или аккаунт" value="${esc(aq)}"><select data-r13-arole aria-label="Фильтр по роли"><option value="">Все роли</option>${[...data.roles,{code:'__individual',name:'Индивидуальные права'}].map(r=>`<option value="${esc(r.code)}" ${arole===r.code?'selected':''}>${esc(r.name)}</option>`).join('')}</select><label class="r13-tick r13-grow"><input type="checkbox" data-r13-arch ${showArch?'checked':''}> Показать архив (${(data.users||[]).filter(u=>!u.active).length})</label>${pending.size?`<button class="btn" type="button" data-r13-reset-assign>Сбросить назначения (${pending.size})</button>`:''}</div><div class="r13-table-wrap"><table class="r13-table"><thead><tr><th>Сотрудник</th><th>Аккаунт</th><th>Роль</th><th>Действие</th></tr></thead><tbody data-r13-assign-rows>${assignRows()}</tbody></table></div></section>`;}
+  function history(){const a=data.audit||[],slugs=[...new Set(a.map(x=>x.role_code||''))].sort(),rows=a.filter(x=>!hrole||x.role_code===hrole),shown=more?rows:rows.slice(0,6);let day=null;return `<section class="r13-card"><div class="r13-bar"><select data-r13-hrole aria-label="Фильтр истории по роли"><option value="">Все роли</option>${slugs.filter(Boolean).map(s=>`<option value="${esc(s)}" ${hrole===s?'selected':''}>${esc(s)}</option>`).join('')}</select><span class="r13-grow">${rows.length} записей</span></div><div class="r13-table-wrap"><table class="r13-table"><thead><tr><th>Когда</th><th>Кто</th><th>Действие</th><th>Роль / аккаунт</th></tr></thead><tbody>${shown.map(x=>{const dt=auditFmtDateTime(x.changed_at),d=dt.slice(0,10),sep=d!==day?`<tr class="r13-day"><td colspan="4">${esc(d||'Дата неизвестна')}</td></tr>`:'';day=d;return sep+`<tr><td title="${esc(dt)}">${esc(dt.slice(10).replace(/^[,\s]+/,'')||dt)}</td><td title="${esc(x.actor_login||'')}">${esc(fadPersonName(x.actor_login))}</td><td>${esc(({create:'Создана',update:'Изменена',delete:'Удалена',assign:'Назначена',unassign:'Снята'})[x.operation]||x.operation)}</td><td><span class="roles-badge">${esc(x.role_code||'Индивидуальные права')}</span>${x.user_login?' <span class="r13-payroll-state">'+esc(x.user_login)+'</span>':''}</td></tr>`;}).join('')||'<tr><td colspan="4" class="r13-empty">Записей нет</td></tr>'}</tbody></table></div>${rows.length>6?`<div class="r13-bar"><button type="button" class="btn" data-r13-more>${more?'Свернуть':`Показать все ${rows.length}`}</button></div>`:''}</section>`;}
+  function draw(){if(!live())return;const count=(data.users||[]).filter(u=>u.active).length;root.innerHTML=`<div class="r13-top"><strong>Настройка доступа</strong><span>${data.roles.length} ролей · ${count} активных сотрудников</span></div><div class="r13-tabs" role="tablist" aria-label="Роли и доступы">${[['roles','Роли',data.roles.length],['assign','Назначение',count],['history','История',(data.audit||[]).length]].map(([k,l,n])=>`<button type="button" role="tab" aria-selected="${tab===k}" data-r13-tab="${k}">${l} <small>${n}</small></button>`).join('')}</div><details class="r13-help" ${help?'open':''}><summary>Как это работает</summary><ul><li>Меню определяет показ вкладок, права — разрешённые действия. Для зарплат нужны соответствующие права и показ вкладки.</li><li>Финансовые разделы владельца закрыты для остальных ролей; доступ к оборудованию зависит от назначений и серверных прав.</li><li>Изменения применяются при следующем входе или перезагрузке. Назначенная роль заменяет индивидуальные права, снятие роли их восстанавливает. Для отдельного сотрудника можно создать копию роли.</li></ul></details>${stale?'<div class="r13-warning" role="alert">Состояние сервера требует повторной загрузки. Не повторяйте операцию до сверки. <button class="btn" type="button" data-r13-reload>Загрузить данные</button></div>':''}<div role="tabpanel">${tab==='roles'?`<div class="r13-layout"><aside class="r13-card r13-list"><button type="button" class="btn" data-role-new>+ Создать роль</button><div class="r13-list-items" data-r13-list>${listHTML()}</div></aside>${editor()}</div>`:tab==='assign'?assignment():history()}</div>`;sync();}
+  function filter(){if(tab!=='roles'||sub!=='perms')return;const r=current();for(const [i,g] of groups.entries()){const row=$(`[data-r13-group="${i}"]`);if(!row)continue;let vis=0;for(const label of row.querySelectorAll('.r13-chip')){const key=label.querySelector('input').dataset.rolePermission,d=g.defs.find(x=>x.key===key),on=checked(r,d);const yes=(!q.trim()||lower([g.name,d.label,short[key],d.desc,key].join(' ')).includes(lower(q.trim())))&&(mode==='all'||(mode==='on'?on:!on));label.hidden=!yes;if(yes)vis++;}row.hidden=vis===0;}}
+  function sync(){if(!live())return;updateDirty();if(tab==='roles'&&current()){const r=current(),locked=r.is_owner;for(const el of $$('[data-role-permission]'))el.checked=locked||r.permissions[el.dataset.rolePermission]===true;for(const [i,g] of groups.entries()){const n=g.defs.filter(d=>checked(r,d)).length,c=$(`[data-r13-count="${i}"]`),b=$(`[data-r13-all="${i}"]`);if(c)c.textContent=`${n} из ${g.defs.length}`;if(b)b.textContent=n===g.defs.length?'снять все':'включить все';}if($('[data-r13-perm-total]'))$('[data-r13-perm-total]').textContent=permCount(r);if($('[data-r13-menu-total]'))$('[data-r13-menu-total]').textContent=menuCount(r);const s=$('[data-roles-saved]');if(s){s.textContent=locked?'Защищена от изменений':dirty(chosen)?`Не сохранено · изменений: ${diff(chosen)}`:'Все изменения сохранены';s.classList.toggle('dirty',dirty(chosen));}for(const el of $$('[data-role-save],[data-r13-reset]'))el.disabled=locked||!dirty(chosen)||inFlight||stale;const list=$('[data-r13-list]');if(list){const scroll=list.scrollLeft;list.innerHTML=listHTML();list.scrollLeft=scroll;const active=list.querySelector('.r13-role.on');if(active&&list.scrollWidth>list.clientWidth){const a=active.getBoundingClientRect(),l=list.getBoundingClientRect();if(a.right>l.right)list.scrollLeft+=a.right-l.right+4;else if(a.left<l.left)list.scrollLeft+=a.left-l.left-4;}}filter();}if(inFlight||stale)for(const el of $$('button,input,select'))if(!el.hasAttribute('data-r13-reload'))el.disabled=true;}
+  // Preserve other drafts and assignments on refresh. Refuse to overwrite a changed baseline.
+  async function refresh(){data=await loadRoleData();for(const [login,code] of pending){const u=data.users?.find(x=>x.login===login);if(!u||u.is_owner||(u.role_code||'')===code)pending.delete(login);}if(!saved(chosen)&&!drafts.has(chosen))chosen=data.roles[0]?.code||'';}
+  async function write(fn,onSuccess){if(inFlight||stale||!live())return;inFlight=true;sync();let committed=false;try{const result=await fn();committed=true;if(!live())return;onSuccess(result);await refresh();}catch(err){if(live()){if(committed)stale=true;handleErr(err);}}finally{inFlight=false;if(live())draw();}}
+  root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled||!live()||inFlight)return;const d=b.dataset;
+    if('r13Reload'in d){inFlight=true;try{await refresh();stale=false;}catch(err){handleErr(err);}finally{inFlight=false;draw();}return;}if(stale)return;
+    if(d.r13Tab){tab=d.r13Tab;location.hash=tab;draw();return;}
+    if(d.roleSelect){chosen=d.roleSelect;draw();return;}
+    if(d.r13Sub){sub=d.r13Sub;draw();return;}
+    if(d.r13Mode){mode=d.r13Mode;for(const x of $$('[data-r13-mode]'))x.setAttribute('aria-pressed',String(x.dataset.r13Mode===mode));filter();return;}
+    if('roleNew'in d){newRole();return;}if('roleClone'in d){newRole(current());return;}
+    if('r13Reset'in d&&editable()){drafts.delete(chosen);if(!saved(chosen))chosen=data.roles[0]?.code||'';draw();return;}
+    if('r13All'in d){const r=edit(),g=groups[Number(d.r13All)];if(!r||!g)return;const on=!g.defs.every(x=>checked(r,x));for(const x of g.defs)setPerm(r,x.key,on);sync();return;}
+    if('r13More'in d){more=!more;draw();return;}
+    if('r13ResetAssign'in d){pending.clear();draw();return;}
+    if('roleSave'in d&&editable()&&dirty(chosen)){const id=chosen,entry=drafts.get(id),r=entry.role,old=saved(id);if(old?.is_owner||(!old&&entry.base!==null)||old&&entry.base!==signature(old)){toast('Роль изменилась на сервере. Сбросьте черновик и проверьте актуальные права.',true);return;}const p=payload(r);if(p.name.length<2){toast('Название должно содержать не менее двух символов',true);return;}await write(()=>rpc('app_gf_roles_upsert_with_menu',{p_token:token,p_code:r.code||null,p_name:p.name,p_description:p.description,p_permissions:p.permissions,p_visibility:p.menu_visibility}),res=>{if(!res?.code){stale=true;throw Error('Нет подтверждённого кода сохранённой роли');}drafts.delete(id);chosen=res.code;toast('Роль сохранена');});return;}
+    if('roleDelete'in d&&editable()){const r=saved(chosen);if(!r||r.is_system||r.is_owner)return;if(Number(r.users)>0){toast('Сначала переназначьте сотрудников на другую роль',true);return;}if(!confirm('Удалить роль «'+r.name+'»? Это действие нельзя отменить.'))return;await write(()=>rpc('app_roles_delete_with_forecast_and_clients',{p_token:token,p_code:r.code}),()=>{drafts.delete(r.code);chosen='owner';toast('Роль удалена');});return;}
+    if('roleAssign'in d){const login=d.roleAssign,u=data.users?.find(x=>x.login===login),code=pending.get(login);if(!u||u.is_owner||code===undefined||code===(u.role_code||'')||(code&&(!saved(code)||saved(code).is_owner)))return;const label=code?saved(code).name:'Индивидуальные права';if(!confirm('Назначить «'+label+'» сотруднику '+u.name+'? Его действующие разрешения изменятся.'))return;await write(()=>code?rpc('app_roles_assign',{p_token:token,p_login:login,p_role_code:code}):rpc('app_roles_unassign',{p_token:token,p_login:login}),()=>{pending.delete(login);toast(fadPersonName(login,u.name)+': '+label);});}
+  });
+  root.addEventListener('input',e=>{if(!live()||inFlight||stale)return;const t=e.target,d=t.dataset;if('r13Q'in d){q=t.value;filter();return;}if('r13Aq'in d){aq=t.value;$('[data-r13-assign-rows]').innerHTML=assignRows();return;}if('roleName'in d||'roleDescription'in d||'roleDays'in d){const r=edit();if(!r)return;if('roleName'in d)r.name=t.value;else if('roleDescription'in d)r.description=t.value;else r.permissions['reports.days']=days({'reports.days':t.value});sync();}});
+  root.addEventListener('change',e=>{if(!live()||inFlight||stale)return;const t=e.target,d=t.dataset;if('rolePermission'in d){const r=edit();if(r&&ROLE_ACTIVE_DEFS.some(x=>x.key===d.rolePermission)){setPerm(r,d.rolePermission,t.checked);sync();}return;}if('gfRoleMenu'in d){const r=edit();if(r&&menuKeys.includes(d.gfRoleMenu)){r.menu_visibility[d.gfRoleMenu]=t.checked;draw();$$('[data-gf-role-menu]').find(x=>x.dataset.gfRoleMenu===d.gfRoleMenu)?.focus();}return;}if('r13Locked'in d){showLocked=t.checked;draw();return;}if('r13Arch'in d){showArch=t.checked;draw();return;}if('r13Arole'in d){arole=t.value;draw();return;}if('r13Hrole'in d){hrole=t.value;more=false;draw();return;}if('roleUser'in d){const u=data.users?.find(x=>x.login===d.roleUser);if(!u||u.is_owner||(t.value&&(!saved(t.value)||saved(t.value).is_owner)))return;if(t.value===(u.role_code||''))pending.delete(u.login);else pending.set(u.login,t.value);draw();$$('[data-role-user]').find(x=>x.dataset.roleUser===u.login)?.focus();}});
+  root.addEventListener('toggle',e=>{if(e.target.matches('.r13-help'))help=e.target.open;if(e.target.matches('.r13-plan'))planned=e.target.open;},true);
+  function hint(e){const c=e.target.closest?.('[data-r13-note]'),h=$('[data-r13-hint]');if(c&&h)h.textContent=c.dataset.r13Label+'. '+c.dataset.r13Note;}
+  root.addEventListener('mouseover',hint);root.addEventListener('focusin',hint);
+  const abort=new AbortController();window.addEventListener('hashchange',()=>{if(!live()||inFlight)return;const next=route();if(next!==tab){tab=next;draw();}},{signal:abort.signal});const mobileNav=document.querySelector('.fad-mobile-nav');const navResize=mobileNav&&typeof ResizeObserver==='function'?new ResizeObserver(()=>root.style.setProperty('--r13-nav-height',mobileNav.getBoundingClientRect().height+'px')):null;navResize?.observe(mobileNav);const obs=new MutationObserver(()=>{if(!root.isConnected){abort.abort();obs.disconnect();navResize?.disconnect();}});obs.observe(body.parentElement||body,{childList:true,subtree:true});
+  if(!tabs.includes(location.hash.slice(1)))historyReplaceRoles();
+  function historyReplaceRoles(){try{window.history.replaceState(window.history.state,'','#roles');}catch(_){location.hash='roles';}}
+  draw();
 }
 
 async function renderUsers(body,options={}){
