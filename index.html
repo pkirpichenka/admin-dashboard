@@ -5188,7 +5188,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '03.12.2026-gq-r16';
+const APP_VERSION = '04.12.2026-gq-r17';
 const FAD_GQ6_EXPECTED_PAYROLL_EDGE='fad-payroll-impulse-02.12.2026-gq-r6'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
@@ -18161,10 +18161,60 @@ function ctManagerAdminCard(ctx,admin){const rows=ctx.data.tasks.filter(t=>t.adm
   <span class="ct-stat"><b>${st.paid}/${admin.target||0}</b><small>оплатили</small></span><span class="ct-stat"><b>${st.promised}</b><small>обещали</small></span><span class="ct-stat"><b ${st.overdue?'class="ct-danger-text"':''}>${st.overdue}</b><small>просрочено</small></span>
   <span class="ct-last ct-hint">${st.last?'Активность '+ctStamp(st.last):'Нет активности'}</span><span class="ct-arrow" aria-hidden="true">⌄</span></button>${opened?ctManagerRows(ctx,admin):''}</section>`;
 }
+/* GQ-R17: reassign unfinished imported tasks without changing client/plan data. */
+function ctTransferAllowed(ctx){return !!(ctx.access?.enabled&&ctx.access?.manage&&ctx.view==='manager'&&ctx.data?.plan?.status==='active');}
+function ctTransferEligible(t){return !t.done&&!t.reserve&&!t.do_not_contact&&!t.meta?.superseded_snapshot;}
+function ctTransferSources(ctx){return [...new Set(ctx.data.tasks.filter(ctTransferEligible).map(t=>String(t.admin_id)))].map(id=>({id,name:ctx.data.staff.find(a=>String(a.id)===id)?.name||ctx.directory.find(a=>String(a.id)===id)?.name||'Сотрудник #'+id,count:ctx.data.tasks.filter(t=>String(t.admin_id)===id&&ctTransferEligible(t)).length})).sort((a,b)=>a.name.localeCompare(b.name,'ru'));}
+function ctTransferRecipients(ctx,from){return ctx.directory.filter(a=>String(a.id)!==String(from)&&a.login).sort((a,b)=>a.name.localeCompare(b.name,'ru'));}
+function ctTransferApplyResult(ctx,res,request){
+ const ids=new Map(request.p_items.map(x=>[String(x.id),x.version]));
+ if(!res||String(res.plan_id)!==String(request.p_plan_id)||String(res.from_admin)!==String(request.p_from_admin)||String(res.to_admin)!==String(request.p_to_admin)||res.moved!==ids.size||!Array.isArray(res.tasks)||res.tasks.length!==ids.size||String(res.staff?.id)!==String(request.p_to_admin)||typeof res.staff?.name!=='string')throw Error('Ответ о переносе не подтверждён. Обновите список задач.');
+ const changes=new Map();for(const t of res.tasks){const id=String(t.id);if(!ids.has(id)||changes.has(id)||String(t.admin_id)!==String(request.p_to_admin)||t.row_version!==ids.get(id)+1)throw Error('Ответ о переносе не подтверждён. Обновите список задач.');changes.set(id,t);}
+ const local=ctx.data.tasks.filter(t=>changes.has(String(t.id)));if(local.length!==ids.size)throw Error('Список изменился. Обновите задачи.');
+ for(const t of local){const u=changes.get(String(t.id));Object.assign(t,{admin_id:u.admin_id,row_version:u.row_version,updated_at:u.updated_at,updated_by:u.updated_by});}
+ const staff=ctx.data.staff,idx=staff.findIndex(a=>String(a.id)===String(res.staff.id));if(idx<0)staff.push(res.staff);else Object.assign(staff[idx],res.staff);staff.sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+}
+function ctTransferRefreshCards(ctx,from,to){
+ const root=ctx.page,list=root.querySelector('[data-ct-manager-list]');if(!list)return;
+ const kpis=root.querySelector('.ct-kpis');if(kpis)kpis.innerHTML=ctManagerStats(ctx);
+ for(const id of [from,to]){const a=ctx.data.staff.find(s=>String(s.id)===String(id)),old=list.querySelector(`[data-ct-admin-card="${Number(id)}"]`);if(!a||!(ctx.managerBranch==='all'||a.branch===ctx.managerBranch))continue;
+ const tmp=document.createElement('div');tmp.innerHTML=ctManagerAdminCard(ctx,a);if(old)old.replaceWith(tmp.firstElementChild);else{list.querySelector('.ct-empty')?.remove();const next=ctx.data.staff.slice(ctx.data.staff.indexOf(a)+1).map(s=>list.querySelector(`[data-ct-admin-card="${Number(s.id)}"]`)).find(Boolean);list.insertBefore(tmp.firstElementChild,next||null);}}
+}
+async function ctOpenTransfer(ctx){
+ if(!ctTransferAllowed(ctx)||ctx.transferOpen||ctx.transferStale||ctx.importing)return;
+ const token=TOKEN,planId=ctx.data.plan.id;ctx.transferOpen=true;
+ const live=()=>ctx.page.isConnected&&CT_ACTIVE===ctx&&TOKEN===token&&String(ctx.data.plan?.id)===String(planId)&&ctTransferAllowed(ctx);
+ const dialog=document.createElement('dialog');dialog.className='ct-transfer-dialog';dialog.setAttribute('aria-labelledby','ct-transfer-title');
+ dialog.innerHTML=`<div class="ct-transfer-head"><div><h3 id="ct-transfer-title">Передать задачи</h3><div class="ct-hint">Текущий план · только незавершённые задачи</div></div><button type="button" class="ct-btn ct-btn-sm" data-tr-close aria-label="Закрыть">Закрыть</button></div><div class="ct-transfer-body"><div class="ct-transfer-fields"><label class="ct-control"><span>От кого</span><select class="ct-select" data-tr-from></select></label><label class="ct-control"><span>Кому</span><select class="ct-select" data-tr-to></select></label></div><div class="ct-transfer-note">Филиал клиента, срок, комментарии и история сохраняются. Выполненные задачи и планы продаж не переносятся.</div><label class="ct-control"><span>Поиск задачи</span><input type="search" class="ct-field" data-tr-search placeholder="Имя клиента или CRM ID"></label><div class="ct-transfer-toolbar"><button type="button" class="ct-btn ct-btn-sm" data-tr-all>Выбрать все найденные</button><button type="button" class="ct-btn ct-btn-sm" data-tr-clear>Снять выбор</button><span class="ct-hint" data-tr-count></span></div><div class="ct-transfer-list" data-tr-list></div><div class="ct-error" data-tr-error role="alert" hidden></div></div><div class="ct-transfer-foot"><button type="button" class="ct-btn" data-tr-close>Отмена</button><button type="button" class="ct-btn ct-btn-primary" data-tr-submit disabled>Передать</button></div>`;
+ ctx.page.append(dialog);let busy=true,uncertain=false;const picked=new Set(),$=s=>dialog.querySelector(s),from=$('[data-tr-from]'),to=$('[data-tr-to]'),search=$('[data-tr-search]'),list=$('[data-tr-list]'),submit=$('[data-tr-submit]'),error=$('[data-tr-error]');
+ function fail(msg){error.textContent=msg;error.hidden=!msg;}
+ function visible(){const q=search.value.trim().toLowerCase();return ctx.data.tasks.filter(t=>String(t.admin_id)===from.value&&ctTransferEligible(t)&&(!q||String(t.client_name||'').toLowerCase().includes(q)||String(t.crm_id||'').toLowerCase().includes(q))).sort(ctTaskSort);}
+ function sync(){const n=picked.size;$('[data-tr-count]').textContent=`Выбрано: ${n} · найдено: ${visible().length}`;submit.textContent=n?'Передать · '+n:'Передать';submit.disabled=busy||uncertain||!from.value||!to.value||n<1||n>1000;for(const b of dialog.querySelectorAll('[data-tr-close]'))b.disabled=busy;for(const el of dialog.querySelectorAll('[data-tr-from],[data-tr-to],[data-tr-search],[data-tr-all],[data-tr-clear],[data-tr-item]'))el.disabled=busy||uncertain;}
+ function renderList(){const rows=visible();list.innerHTML=rows.length?rows.map(t=>`<label class="ct-transfer-item"><input type="checkbox" data-tr-item="${Number(t.id)}" ${picked.has(String(t.id))?'checked':''}><span><b>${ctEsc(t.client_name)}</b><small>CRM ${ctEsc(t.crm_id)} · ${ctEsc(ctBranchName(t.branch))} · ${ctDate(t.due_date)} · ${ctEsc(ctSegment(t))}</small></span></label>`).join(''):'<div class="ct-empty">Нет подходящих задач</div>';sync();}
+ function fillRecipients(){const options=ctTransferRecipients(ctx,from.value);to.innerHTML='<option value="">Выберите администратора</option>'+options.map(a=>`<option value="${Number(a.id)}">${ctEsc(a.name)} · ${ctEsc(ctBranchName(a.branch))}</option>`).join('');}
+ dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});dialog.addEventListener('close',()=>{ctx.transferOpen=false;dialog.remove();},{once:true});
+ dialog.addEventListener('change',e=>{const el=e.target;if(el===from){picked.clear();search.value='';fillRecipients();renderList();}else if(el===to)sync();else if(el.hasAttribute('data-tr-item')){el.checked?picked.add(el.dataset.trItem):picked.delete(el.dataset.trItem);sync();}});
+ search.addEventListener('input',renderList);
+ dialog.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||busy)return;if(b.hasAttribute('data-tr-close')){dialog.close();return;}if(uncertain)return;
+ if(b.hasAttribute('data-tr-all')){for(const t of visible())picked.add(String(t.id));if(picked.size>1000)fail('За один перенос — не более 1000 задач. Уточните поиск или снимите часть отметок.');else fail('');renderList();return;}
+ if(b.hasAttribute('data-tr-clear')){picked.clear();fail('');renderList();return;}
+ if(!b.hasAttribute('data-tr-submit')||submit.disabled)return;
+ if(!live()){fail('Сессия или план изменились. Закройте окно и обновите список.');return;}
+ const rows=ctx.data.tasks.filter(t=>picked.has(String(t.id))&&String(t.admin_id)===from.value&&ctTransferEligible(t));const dest=ctTransferRecipients(ctx,from.value).find(a=>String(a.id)===to.value);
+ if(rows.length!==picked.size||!dest){fail('Состав задач или сотрудников изменился. Обновите список.');return;}
+ if(!confirm(`Передать ${rows.length} задач сотруднику «${dest.name}»? Исходный план продаж и история не изменятся.`))return;
+ const request={p_plan_id:Number(planId),p_from_admin:Number(from.value),p_to_admin:Number(to.value),p_items:rows.map(t=>({id:Number(t.id),version:t.row_version}))};busy=true;fail('');sync();submit.textContent='Перенос…';
+ try{const res=await rpc('app_gq17_client_transfer',{p_token:token,...request});if(!live()){dialog.close();return;}ctTransferApplyResult(ctx,res,request);ctTransferRefreshCards(ctx,request.p_from_admin,request.p_to_admin);toast('Передано задач: '+res.moved);dialog.close();}
+ catch(err){uncertain=true;ctx.transferStale=true;fail('Не удалось подтвердить перенос: '+(err?.message||String(err))+' · Закройте окно и заново откройте раздел «Клиенты · Задачи» для сверки. Не повторяйте перенос вслепую.');}
+ finally{busy=false;if(dialog.isConnected)sync();}
+ });
+ try{dialog.showModal();sync();await Promise.allSettled(Object.values(ctx.queues));if(!live()){dialog.close();return;}const directory=await rpc('app_client_directory',{p_token:token});if(!live()){dialog.close();return;}ctx.directory=directory;const sources=ctTransferSources(ctx);from.innerHTML=sources.length?sources.map(a=>`<option value="${Number(a.id)}">${ctEsc(a.name)} · ${a.count} задач</option>`).join(''):'<option value="">Нет незавершённых задач</option>';fillRecipients();busy=false;renderList();}
+ catch(err){busy=false;uncertain=true;fail('Не удалось загрузить список: '+(err?.message||String(err)));sync();}
+}
 function ctRenderManager(ctx){const p=ctx.data.plan,st=ctx.data.staff||[],archive=ctx.data.archive||[],name=p?.name||'Активный план ещё не создан';
  const filteredStaff=st.filter(a=>ctx.managerBranch==='all'||a.branch===ctx.managerBranch);
  ctx.page.innerHTML=`<div class="ct-planbar"><div><h3>${ctEsc(name)}</h3><div class="ct-meta">${p?`${ctDate(p.date_from)} – ${ctDate(p.date_to)} · цель ${p.target_sales} продаж · ${ctEsc(p.source)} · загружено ${ctDate(p.uploaded_at)}`:'Загрузите файл подготовленных задач ImpulseCRM, затем активируйте план'}${p?` · резерв Allsports/GymFit: ${ctx.data.tasks.filter(t=>t.reserve&&!t.do_not_contact).length}${ctx.access.owner?` · запрещены обращения: ${ctx.data.tasks.filter(t=>t.do_not_contact).length}`:''}`:''}</div></div>
- <div class="ct-planbar-actions">${p&&p.status==='archived'?ctBtn('Вернуться к текущему плану','active','ct-btn-sm'):''}${ctx.access.manage?ctBtn(ctx.showImport?'Закрыть загрузку':'Загрузить новую базу / новый план','newplan','ct-btn-primary ct-btn-sm'):''}</div></div>
+ <div class="ct-planbar-actions">${p&&p.status==='archived'?ctBtn('Вернуться к текущему плану','active','ct-btn-sm'):''}${ctTransferAllowed(ctx)?ctBtn('Передать задачи','transfer','ct-btn-sm'):''}${ctx.access.manage?ctBtn(ctx.showImport?'Закрыть загрузку':'Загрузить новую базу / новый план','newplan','ct-btn-primary ct-btn-sm'):''}</div></div>
  ${ctx.showImport?'<div data-ct-import></div>':''}
  ${p?`<div class="ct-kpis">${ctManagerStats(ctx)}</div><div class="ct-manager-filter"><div class="ct-branch-tabs">${[['all','Все филиалы'],...Object.entries(CT_BRANCHES).map(([key,v])=>[key,v.name])].map(([key,label])=>`<button type="button" class="ct-branch-chip${ctx.managerBranch===key?' on':''}" data-ct-branch-pick="${key}" aria-label="Филиал: ${ctEsc(label)}" aria-pressed="${ctx.managerBranch===key}">${key!=='all'?`<i style="background:${CT_BRANCHES[key].color}"></i>`:''}${label}</button>`).join('')}</div><span class="ct-count">${(ctx.access.owner||ctx.access.edit_all)&&p?.status==='active'?'Список администраторов · общий рабочий доступ':'Список администраторов · просмотр задач только для чтения'}</span></div><div class="ct-list ct-manager-list" data-ct-manager-list>${filteredStaff.map(a=>ctManagerAdminCard(ctx,a)).join('')||'<div class="ct-empty">Нет назначенных администраторов.</div>'}</div>`:''}
  <details class="ct-archive-details"><summary>Архив планов · ${archive.length}</summary><div class="ct-archive">${archive.length?archive.map(x=>`<div class="ct-archive-item"><b>${ctEsc(x.name)}</b><span>${ctDate(x.from)} – ${ctDate(x.to)}</span><span>Выполнено ${ctPct(x.done,x.total)}%</span><span>Отметили оплату ${x.sales} из ${x.target}</span>${ctx.access.team?`<button class="ct-btn ct-btn-sm" type="button" data-ct-archive="${x.id}" aria-label="Открыть архивный план ${ctEsc(x.name)}">Открыть</button>`:''}</div>`).join(''):'<div class="ct-empty">Архивных планов пока нет.</div>'}</div></details>
@@ -18380,6 +18430,7 @@ async function renderClients(body){if(!session||!TOKEN){body.innerHTML='<div cla
     if(admin&&card){const body=card.querySelector('.ct-admin-body');if(body){const temp=document.createElement('div');temp.innerHTML=ctManagerRows(ctx,admin);body.replaceWith(temp.firstElementChild);}}
     return;}
    if(btn.dataset.ctArchive){await ctLoadData(ctx,Number(btn.dataset.ctArchive));ctRenderManager(ctx);return;}
+   if(action==='transfer'){if(ctx.transferStale){toast('Заново откройте раздел для сверки переноса',true);return;}await ctOpenTransfer(ctx);return;}
    if(action==='active'){await ctLoadData(ctx,null);ctRenderManager(ctx);return;}
    if(action==='newplan'){ctx.showImport=!ctx.showImport;ctx.imp.confirm=false;ctRenderManager(ctx);return;}
    
@@ -19468,4 +19519,10 @@ async function renderTeamEvents(body){
 .fad-main #tabbody.page .adpay .adpay-day-adjust .fad-gq15-zero{color:#a34830;border-color:#e4c4b8;background:#fff9f5;white-space:nowrap}
 .fad-main #tabbody.page .adpay .adpay-day-adjust .fad-gq15-zero:hover{background:#fbece3;border-color:#b86b50}
 .fad-main #tabbody.page .adpay .fad-gq15-zero-status{display:inline-flex;align-self:flex-start;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:700;color:#27694b;background:#e6f2e9;margin:3px 0}
+</style>
+
+<style id="fad-gq17-client-transfer">
+.ct-transfer-dialog{width:min(720px,calc(100vw - 24px));max-width:100%;max-height:min(86dvh,780px);margin:auto;padding:0;border:1px solid #dce5df;border-radius:16px;background:#fff;color:#20362a;box-shadow:0 12px 48px #13291e40;font:inherit;overflow:hidden}
+.ct-transfer-dialog[open]{display:flex;flex-direction:column}.ct-transfer-dialog::backdrop{background:#152a2080}.ct-transfer-head,.ct-transfer-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px;flex:none}.ct-transfer-head{border-bottom:1px solid #dce5df}.ct-transfer-head h3{margin:0 0 4px;font-size:16px}.ct-transfer-foot{border-top:1px solid #dce5df;justify-content:flex-end;flex-wrap:wrap}.ct-transfer-body{overflow:auto;min-height:0;padding:14px 16px;display:grid;gap:10px}.ct-transfer-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ct-transfer-fields select,.ct-transfer-body input[type=search]{width:100%;min-width:0}.ct-transfer-note{font-size:12px;color:#516c5d;background:#f2f6f3;padding:10px;border-radius:9px}.ct-transfer-toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.ct-transfer-toolbar span{margin-left:auto}.ct-transfer-list{border:1px solid #dce5df;border-radius:10px;overflow:auto;max-height:34dvh;min-height:72px}.ct-transfer-item{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:start;gap:10px;padding:10px;border-bottom:1px solid #e6ece8;cursor:pointer}.ct-transfer-item:last-child{border-bottom:0}.ct-transfer-dialog .ct-transfer-item input[type=checkbox]{width:16px!important;min-width:16px!important;max-width:16px!important;height:16px!important;min-height:16px!important;max-height:16px!important;padding:0!important;margin:3px 0 0!important;accent-color:#277657;flex:none}.ct-transfer-item span{width:auto;min-width:0;overflow-wrap:anywhere;display:grid;gap:4px}.ct-transfer-item small{font-size:11px;color:#637c6c}.ct-transfer-item:has(input:checked){background:#e8f3ec}.ct-transfer-dialog :focus-visible{outline:2px solid #277657;outline-offset:2px}.ct-transfer-dialog button:disabled{opacity:.55;cursor:not-allowed}.ct-transfer-dialog .ct-error{overflow-wrap:anywhere}.ct-transfer-dialog [hidden]{display:none!important}
+@media(max-width:560px){.ct-transfer-dialog{max-height:90dvh}.ct-transfer-head,.ct-transfer-foot,.ct-transfer-body{padding:10px 12px}.ct-transfer-fields{grid-template-columns:1fr}.ct-transfer-dialog select,.ct-transfer-dialog input[type=search]{font-size:16px}.ct-transfer-toolbar span{margin-left:0;width:100%}.ct-transfer-list{max-height:28dvh}}
 </style>
