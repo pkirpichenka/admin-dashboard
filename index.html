@@ -5188,8 +5188,8 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '04.12.2026-gq-r17';
-const FAD_GQ6_EXPECTED_PAYROLL_EDGE='fad-payroll-impulse-02.12.2026-gq-r6'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
+const APP_VERSION = '04.12.2026-gq-r18';
+const FAD_GQ6_EXPECTED_PAYROLL_EDGE='fad-payroll-impulse-04.12.2026-gq-r18'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
 const APP_UPDATE_INTERVAL_MS = 5*60*1000;
@@ -5317,6 +5317,10 @@ function fadFpUnsafe(){
 function fadFqTrainerWarnings(j){
  const out=[];
  if(j.advanceWarning)out.push(PAYROLL_ADVANCE_WARNINGS[j.advanceWarning]||'Авансы требуют сверки ('+String(j.advanceWarning).slice(0,80)+')');
+ if(j.paymentOnly){
+   if(Array.isArray(j.coverageProblems)&&j.coverageProblems.length)out.push('Начисления требуют сверки: '+j.coverageProblems.join('; '));
+   if(Array.isArray(j.paymentBlockedNames)&&j.paymentBlockedNames.length)out.push('Выплаты не изменены: '+j.paymentBlockedNames.join('; '));
+ }
  if(j.replacementWarning){const labels={impulse_replacement_key_denied:'ImpulseCRM отклонил доступ к журналу замен',impulse_replacement_endpoint_unavailable:'Журнал замен недоступен через API',impulse_replacement_rate_mismatch:'Начисления за замены требуют сверки со ставками'};out.push(labels[j.replacementWarning]||'Детализация замен требует сверки ('+String(j.replacementWarning).slice(0,80)+')');}
  return out;
 }
@@ -5327,7 +5331,7 @@ async function fadFpImport(job,token,month,force){
  for(let attempt=0;attempt<4;attempt++){
    r=await fadFpSyncFetch(url,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+SUPABASE_ANON_KEY},body:JSON.stringify(payload),signal:AbortSignal.timeout(120000)});
    j=await r.json().catch(()=>null);
-   if(!r.ok||!j?.ok){const waiting=fadGdWaiting(job.id,month,String(j?.error||''),String(j?.stage||''));if(waiting)return {waiting};throw Error(String(j?.error||j?.message||'HTTP '+r.status).slice(0,120)+(j?.stage?' · этап: '+String(j.stage).slice(0,60):'')+((job.id==='trainer'||job.id==='admin')?' · Edge: '+(String(j?.service||'').match(/^fad-payroll-impulse-[a-z0-9.\-]{1,70}$/)?j.service:'не указана'):'')+(job.id==='trainer'&&j?.error==='impulse_payroll_archived_ambiguous'&&Array.isArray(j.names)?' · '+j.names.filter(x=>typeof x==='string').slice(0,3).join(', ').slice(0,750):''));}
+   if(!r.ok||!j?.ok){const waiting=fadGdWaiting(job.id,month,String(j?.error||''),String(j?.stage||''));if(waiting)return {waiting};throw Error(String(j?.error||j?.message||'HTTP '+r.status).slice(0,120)+(j?.stage?' · этап: '+String(j.stage).slice(0,60):'')+((job.id==='trainer'||job.id==='admin')?' · Edge: '+(String(j?.service||'').match(/^fad-payroll-impulse-[a-z0-9.\-]{1,70}$/)?j.service:'не указана'):'')+(job.id==='trainer'&&['impulse_payroll_archived_ambiguous','impulse_payroll_partial_scope','impulse_payroll_payment_mapping_conflict','impulse_advance_ledger_incomplete'].includes(j?.error)&&Array.isArray(j.names)?' · '+j.names.filter(x=>typeof x==='string').slice(0,3).join(', ').slice(0,750):''));}
    if(job.id!=='trainer'||j.status!=='running'||attempt===3)break;
    if(TOKEN!==token)throw Error('Сессия завершена');
    await new Promise(resolve=>setTimeout(resolve,5000));
@@ -10616,6 +10620,8 @@ const PAYROLL_COMPATIBLE_SERVICE = /^fad-payroll-impulse-\d{2}\.\d{2}\.\d{4}-[a-
 // Фронтенд AC совместим с опубликованной Edge Function AB: режим просмотра на дату не записывает данные в базу.
 
 const PAYROLL_ADVANCE_WARNINGS = {
+  impulse_payroll_payments_only:"Ноябрь: выплаты сверены отдельно. Начисления и занятия сохранены из последнего полного отчёта; свежий отчёт требует сверки.",
+  impulse_payroll_payments_partial:"Ноябрь: подтверждённые выплаты обновлены; часть выплат и новый отчёт начислений требуют сверки. Прежние непроверенные суммы сохранены.",
   impulse_advance_key_denied:"Суммы авансов загружены. ImpulseCRM отклонил доступ к датам в «Балансе сотрудников».",
   impulse_advance_endpoint_unavailable:"Суммы авансов загружены. Журнал «Баланс сотрудников» недоступен через API.",
   impulse_advance_mismatch:"Суммы авансов загружены. Даты требуют сверки с журналом «Баланс сотрудников».",
@@ -10691,7 +10697,7 @@ function bindPayrollSync(page, refresh){
             return;
           }
           if(current()){
-            feedback("Данные тренеров успешно обновлены из ImpulseCRM.");
+            feedback(result.paymentOnly?"Подтверждённые выплаты сверены. Начисления сохранены; требуется сверка отчёта.":"Данные тренеров успешно обновлены из ImpulseCRM.");
             fadFqTrainerResults.set(month,result);
             page.dispatchEvent(new CustomEvent("paytech-sync-result",{detail:result}));
             const notices=[];
@@ -10702,6 +10708,10 @@ function bindPayrollSync(page, refresh){
             }
             if(result.advanceWarning){
               notices.push(PAYROLL_ADVANCE_WARNINGS[result.advanceWarning]||"Сверьте авансы в ImpulseCRM.");
+            }
+            if(result.paymentOnly){
+              if(Array.isArray(result.coverageProblems)&&result.coverageProblems.length)notices.push("Начисления: "+result.coverageProblems.join("; "));
+              if(Array.isArray(result.paymentBlockedNames)&&result.paymentBlockedNames.length)notices.push("Выплаты без изменения: "+result.paymentBlockedNames.join("; "));
             }
             if(result.replacementWarning==="impulse_replacement_key_denied")notices.push("ImpulseCRM отклонил доступ к журналу замен.");
             else if(result.replacementWarning==="impulse_replacement_endpoint_unavailable")notices.push("Журнал замен недоступен через API ImpulseCRM.");
@@ -11314,6 +11324,12 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
   function trainerTechNotices(){
     const out=[];
     const result=state.paytechResult||{};
+    if(result.paymentOnly){
+      const details=[...(Array.isArray(result.coverageProblems)?result.coverageProblems:[]),...(Array.isArray(result.paymentBlockedNames)?result.paymentBlockedNames:[])];
+      out.push({severity:'warning',kind:'scope',title:'Ноябрь: начисления сохранены, выплаты сверены отдельно',text:(PAYROLL_ADVANCE_WARNINGS[result.advanceWarning]||'Полный отчёт требует сверки.')+(details.length?' '+details.join('; '):'')+(result.lastFullSuccess?' Последний полный импорт: '+payrollAt(result.lastFullSuccess)+'.':''),actionLabel:'Обновить данные',action:'sync'});
+    }else if(result.novemberFullReportNeedsReview||result.novemberStatusUnavailable){
+      out.push({severity:'warning',kind:'scope',title:'Ноябрь: требуется сверка полного отчёта',text:result.novemberStatusUnavailable?'Не удалось проверить статус синхронизации.':'Последняя попытка полной загрузки не подтверждена.',actionLabel:'Обновить данные',action:'sync'});
+    }
     const replacement=result.replacementWarning;
     if(replacement){
       const text=replacement==='impulse_replacement_rate_mismatch'
@@ -11321,7 +11337,7 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
         : 'Детализация замен из ImpulseCRM требует проверки. Проверьте раздел «Замены» в расчёте.';
       out.push({severity:'warning',kind:'replacements',title:'Суммы по ставкам тренеров расходятся с отчётом ImpulseCRM',text,actionLabel:'Открыть замены',action:'replacements'});
     }
-    if(result.advanceWarning){
+    if(result.advanceWarning&&!result.paymentOnly){
       out.push({severity:'warning',kind:'advances',title:'Необходима сверка авансов',text:PAYROLL_ADVANCE_WARNINGS[result.advanceWarning]||'Проверьте авансы ImpulseCRM.',actionLabel:'Открыть расчёт',action:'advances'});
     }
     const differences=state.ready&&state.source==='impulse_api'?state.rows.filter(payrollAdvanceReportDiffers):[];
@@ -11350,7 +11366,7 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
     if(state.paytechOpen==='archive'&&!archiveCount)state.paytechOpen='';
     const sync=get('.payroll-sync-status');
     const syncing=!!(sync&&!sync.hidden&&!sync.classList.contains('payroll-sync-error')&&/Обновляем|Получаем|Ожидаем|выполняется/i.test(sync.textContent));
-    const isError=!!(sync?.classList.contains('payroll-sync-error')||!state.updated||state.paytechResult?.advanceWarning||(state.paytechResult?.replacementWarning&&state.paytechResult.replacementWarning!=='impulse_replacement_rate_mismatch'));
+    const isError=!!(sync?.classList.contains('payroll-sync-error')||!state.updated||state.paytechResult?.advanceWarning||state.paytechResult?.novemberFullReportNeedsReview||state.paytechResult?.novemberStatusUnavailable||(state.paytechResult?.replacementWarning&&state.paytechResult.replacementWarning!=='impulse_replacement_rate_mismatch'));
     const updateLabel=syncing?'обновляется…':state.updated?payrollAt(state.updated):'нет данных';
     holder.innerHTML=paytechRender({id:'trainer',open:state.paytechOpen,updated:updateLabel,period:payrollMonthLabel(state.period),source:state.source==='impulse_api'?'ImpulseCRM API':'ImpulseCRM',syncWarning:isError||syncing,details:[{label:'Тренеров в отчёте',value:state.rows.length},{label:'Период',value:state.range||payrollMonthLabel(state.period)},...(sync&&!sync.hidden&&sync.textContent.trim()?[{label:'Статус',value:sync.textContent.trim()}]:[])],notices:notes,archiveCount});
     get('#paytechTrainerReplacement').innerHTML=notes.some(n=>n.kind==='replacements')?paytechMarker('Расхождение сумм по заменам, открыть панель «Требует внимания»'):'';
@@ -11463,7 +11479,22 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
           row.due=Math.max(0,Math.ceil(row.balance/5)*5);
         }
       }
-      if(fadFqTrainerResults.has(state.period))state.paytechResult=fadFqTrainerResults.get(state.period);
+      state.paytechResult=fadFqTrainerResults.get(state.period)||null;
+      if(state.period==='2026-11'){
+        // Read persistent partial-report status separately from the changed payment snapshot.
+        try{
+          const token=TOKEN;
+          const r=await fadFpSyncFetch(SUPABASE_URL+'/functions/v1/fad-payroll-sync',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+SUPABASE_ANON_KEY},body:JSON.stringify({action:'november_payment_status',token,period:'2026-11'}),signal:AbortSignal.timeout(10000)});
+          const j=await r.json();
+          if(!page.isConnected||id!==state.ticket||TOKEN!==token)return;
+          if(!r.ok||!j?.ok||j.status!=='payment_status')throw Error('Статус ноябрьского отчёта недоступен');
+          if(j.paymentOnly){
+            state.paytechResult={...(state.paytechResult?.paymentOnly?state.paytechResult:{}),...j};
+          }else if(j.fullReportNeedsReview){
+            state.paytechResult={...state.paytechResult,novemberFullReportNeedsReview:true};
+          }else if(state.paytechResult?.paymentOnly){state.paytechResult=null;}
+        }catch(e){if(!page.isConnected||id!==state.ticket)return;state.paytechResult={...state.paytechResult,novemberStatusUnavailable:true};}
+      }
       const sickPeriod=state.period;
       const sick=await rpc('app_fv_sick_read',{p_token:TOKEN,p_period:sickPeriod,p_scope:'trainer'});
       if(!page.isConnected||id!==state.ticket||state.period!==sickPeriod)return;
