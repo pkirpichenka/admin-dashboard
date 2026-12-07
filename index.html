@@ -5194,7 +5194,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '04.12.2026-gq-r20';
+const APP_VERSION = '07.12.2026-gq-r21';
 const FAD_GQ6_EXPECTED_PAYROLL_EDGE='fad-payroll-impulse-04.12.2026-gq-r18'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
@@ -15217,13 +15217,90 @@ function consecutiveMax(login){const n=schDaysIn(SCH.y,SCH.m);let best=0,cur=0;
   for(let d=1;d<=n;d++){const iso=schIso(SCH.y,SCH.m,d);const w=assignedThatDay(login,iso)&&!absOn(login,iso);if(w){cur++;if(cur>best)best=cur;}else cur=0;}
   return best;}
 
-async function loadMonth(y,m){
-  let d=null; try{ d=await apiGetSchedule(monthKey(y,m)); }catch(e){ d=null; }
-  if(!d) d={assignments:{},absences:[],approved:false,seeded:false};
-  if(!d.assignments)d.assignments={}; if(!d.absences)d.absences=[];
-  return d;
+/* GQ-R21 · editor of the administrator matrix, read-only coverage projection. */
+let GQ21_BASE=null,GQ21_CAL=new Map(),GQ21_CAL_OK=false,GQ21_BUSY=false,GQ21_PICK=new Map(),GQ21_PICK_MONTH='';
+const gq21Clone=x=>JSON.parse(JSON.stringify(x));
+function gq21Normalize(d){const out=gq21Clone(d||{assignments:{},absences:[],approved:false,seeded:false});out.assignments=out.assignments||{};out.absences=out.absences||[];return out;}
+function gq21CalendarHeader(y,m,d){
+ const iso=schIso(y,m,d),rows=GQ21_CAL.get(iso)||[],holiday=rows.some(x=>x.kind==='holiday'),off=rows.some(x=>x.kind==='day_off'),work=rows.some(x=>x.kind==='workday'),weekend=[0,6].includes(schDow(y,m,d)),special=holiday||off||(weekend&&!work);
+ const title=rows.map(x=>[workCalendarKindLabel(x.kind),x.title].filter(Boolean).join(' · ')).join('; ')||(weekend?'Суббота / воскресенье':'');
+ return `<div class="abs-dh sch-v2-dayhead${special?' we gq21-off':''}${holiday?' gq21-holiday':''}${work&&!holiday&&!off?' gq21-work':''}${iso===todayStr()?' sch-v2-today':''}" title="${escapeHtml(title)}">${d}<small${special?' class="weekend"':''}>${SCH_DOW[(schDow(y,m,d)+6)%7].toLowerCase()}</small></div>`;
 }
-async function saveMonth(){ await apiSaveSchedule(monthKey(SCH.y,SCH.m), SCHDATA); }
+function gq21CanEdit(){return can('schedule.edit')&&!SCHDATA.approved&&!GQ21_BUSY;}
+function gq21Eligible(a,iso,data){return !!a&&a.active!==false&&(!a.hire||iso>=a.hire)&&!(data.absences||[]).some(x=>x.adminId===a.login&&iso>=x.start&&iso<=x.end);}
+function gq21PlanCells(data,cells,sid,team=TEAM){
+ const out=gq21Clone(data),changes=[],conflicts=[],seen=new Set();
+ if(!cells.length)throw Error('Выберите дни.');
+ if(sid&&!SMAP[sid])throw Error('Выберите филиал.');
+ for(const c of cells){const k=c.iso+'|'+c.login;if(seen.has(k))continue;seen.add(k);const a=team.find(x=>x.login===c.login);
+  if(!a||sid&&!gq21Eligible(a,c.iso,data))throw Error('Сотрудник недоступен: '+c.login+' · '+c.iso);
+  if(sid&&cells.some(x=>x.iso===c.iso&&x.login!==c.login))throw Error('На один филиал в один день выберите одного администратора. Для разделённой смены используйте «Календарь».');
+  const target=sid?out.assignments[c.iso+'_'+sid]:null;
+  if(target?.closed)throw Error('Филиал закрыт: '+c.iso+'. Откройте день в «Календаре».');
+  const own=target?.shifts?.some(x=>x.adminId===c.login);
+  // Existing assignment stays unchanged, including split shifts and exact times.
+  if(own)continue;
+  if(sid&&target?.shifts?.length>1)throw Error('Разделённая смена: '+c.iso+'. Измените её в «Календаре».');
+  const removed=[];
+  for(const st of STUDIOS){const key=c.iso+'_'+st.id,r=out.assignments[key];if(!r||r.closed)continue;const old=r.shifts||[];const rest=old.filter(x=>x.adminId!==c.login);if(rest.length!==old.length){removed.push(st.name);if(rest.length)r.shifts=rest;else delete out.assignments[key];}}
+  if(sid){const key=c.iso+'_'+sid,st=SMAP[sid],prior=target?.shifts?.[0];
+   if(prior)conflicts.push(`${c.iso} · ${st.name}: ${team.find(x=>x.login===prior.adminId)?.name||prior.adminId} → ${a.name||c.login}`);
+   if(removed.length)conflicts.push(`${c.iso} · ${a.name||c.login}: ${removed.join(', ')} → ${st.name}`);
+   out.assignments[key]={...(target||{}),closed:false,shifts:[{id:uid(),adminId:c.login,start:prior?.start||st.start,end:prior?.end||st.end}]};
+  }
+  if(sid||removed.length)changes.push(c);
+ }
+ return {out,changes,conflicts};
+}
+function gq21PlanPrevious(data,prev,y,m,team=TEAM){
+ const out=gq21Clone(data),skipped=[],n=schDaysIn(y,m),first=schIso(y,m,1),base=isoAddDays(first,-28);let count=0;
+ for(let d=1;d<=n;d++){const iso=schIso(y,m,d),src=isoAddDays(base,(d-1)%28);
+  for(const st of STUDIOS){const key=iso+'_'+st.id;if(out.assignments[key])continue;
+   const rec=prev.assignments?.[src+'_'+st.id];if(!rec)continue;
+   if(rec.closed){const allClosed=[0,7,14,21].every(i=>prev.assignments?.[isoAddDays(base,(d-1)%7+i)+'_'+st.id]?.closed===true);if(allClosed){out.assignments[key]={closed:true,shifts:[]};count++;}else skipped.push(iso+' · '+st.name+': разовое закрытие');continue;}
+   const shifts=rec.shifts||[];if(!shifts.length)continue;
+   const ok=shifts.every(sh=>gq21Eligible(team.find(a=>a.login===sh.adminId),iso,out)&&!STUDIOS.some(os=>os.id!==st.id&&(out.assignments[iso+'_'+os.id]?.shifts||[]).some(x=>x.adminId===sh.adminId&&overlaps(sh.start,sh.end,x.start,x.end))));
+   if(!ok){skipped.push(iso+' · '+st.name+': сотрудник недоступен или занят');continue;}
+   out.assignments[key]={closed:false,shifts:shifts.map(sh=>({id:uid(),adminId:sh.adminId,start:sh.start,end:sh.end}))};count++;
+  }
+ }
+ return {out,skipped,count};
+}
+function gq21BindMatrix(el){
+ const wrap=el.querySelector('#admSchedWrap'),bar=el.querySelector('#gq21-tools');if(!wrap||!bar)return;
+ const month=monthKey(SCH.y,SCH.m);if(GQ21_PICK_MONTH!==month){GQ21_PICK.clear();GQ21_PICK_MONTH=month;}
+ if(!gq21CanEdit())GQ21_PICK.clear();
+ const update=()=>{wrap.querySelectorAll('[data-gq21-login]').forEach(x=>{const sel=GQ21_PICK.has(x.dataset.gq21Iso+'|'+x.dataset.gq21Login);x.classList.toggle('gq21-selected',sel);x.setAttribute('aria-pressed',String(sel));});bar.querySelector('[data-gq21-count]').textContent='Выбрано: '+GQ21_PICK.size;bar.querySelectorAll('button').forEach(b=>b.disabled=!gq21CanEdit()||!GQ21_PICK.size);};
+ wrap.onclick=ev=>{const c=ev.target.closest('[data-gq21-login]');if(!c||!gq21CanEdit()||c.disabled)return;const iso=c.dataset.gq21Iso,login=c.dataset.gq21Login,k=iso+'|'+login;if(GQ21_PICK.has(k))GQ21_PICK.delete(k);else GQ21_PICK.set(k,{iso,login});update();};
+ bar.querySelector('[data-gq21-clear]').onclick=()=>{GQ21_PICK.clear();update();};
+ bar.querySelectorAll('[data-gq21-branch]').forEach(b=>b.onclick=async()=>{
+  if(!gq21CanEdit()||!GQ21_PICK.size)return;const sid=b.dataset.gq21Branch;let p;
+  try{p=gq21PlanCells(SCHDATA,[...GQ21_PICK.values()],sid);}catch(e){toast(e.message,true);return;}
+  if(!p.changes.length){GQ21_PICK.clear();update();toast('Нет изменений');return;}
+  const expected=GQ21_BASE, old=SCHDATA;
+  const apply=async()=>{if(!gq21CanEdit()||GQ21_BASE!==expected||SCHDATA!==old)return;const sx=wrap.scrollLeft,cy=el.querySelector('#covWrap')?.scrollLeft||0,sy=window.scrollY;SCHDATA=p.out;try{await saveMonth();GQ21_PICK.clear();reflowSchedule();const target=el.querySelector('#admSchedWrap');if(target)target.scrollLeft=sx;const cv=el.querySelector('#covWrap');if(cv)cv.scrollLeft=cy;window.scrollTo(0,sy);toast('Смены сохранены: '+p.changes.length);}catch(e){handleErr(e);}};
+  if(p.conflicts.length||!sid){const m=modal(`<h3>${sid?'Подтвердить перенос / замену':'Снять смены?'}</h3><p>Дней: ${p.changes.length}. ${sid?'Существующие назначения будут заменены только в указанных строках.':'Будут сняты смены выбранных сотрудников; отсутствие и история выплат не меняются.'}</p>${p.conflicts.length?`<div style="max-height:180px;overflow:auto">${p.conflicts.map(x=>`<div>${escapeHtml(x)}</div>`).join('')}</div>`:''}<div class="actions"><button class="btn" data-x>Отмена</button><button class="btn btn-primary" data-gq21-yes>Подтвердить</button></div>`);m.querySelector('[data-gq21-yes]').onclick=()=>{closeModal(m);void apply();};}else await apply();
+ });update();
+}
+
+async function loadMonth(y,m){
+ const period=monthKey(y,m), raw=await apiGetSchedule(period);
+ const d=gq21Normalize(raw);GQ21_BASE={period,raw:gq21Clone(raw??null)};if(SCH)SCH._gq21Notice=[];GQ21_PICK.clear();GQ21_CAL=new Map();GQ21_CAL_OK=false;
+ try{const rows=await rpc('app_gq21_schedule_calendar',{p_token:TOKEN,p_month:period});for(const r of rows||[]){const a=GQ21_CAL.get(r.day_date)||[];a.push(r);GQ21_CAL.set(r.day_date,a);}GQ21_CAL_OK=true;}catch(e){console.warn('Schedule calendar unavailable',e?.message);}
+ return d;
+}
+async function saveMonth(){
+ const period=monthKey(SCH.y,SCH.m),base=GQ21_BASE;
+ if(GQ21_BUSY)throw Error('Дождитесь сохранения расписания.');
+ if(!base||base.period!==period)throw Error('Обновите расписание перед сохранением.');
+ GQ21_BUSY=true;const root=SCH._body?.querySelector('#schedRoot');if(root)root.inert=true;
+ try{const res=await rpc('app_gq21_save_schedule',{p_token:TOKEN,p_month:period,p_expected:base.raw,p_data:gq21Clone(SCHDATA)});
+  if(res?.ok!==true||!res.data)throw Error('Сохранение не подтверждено сервером.');
+  GQ21_BASE={period,raw:gq21Clone(res.data)};SCHDATA=gq21Normalize(res.data);await coffeeScheduleLoadMarkers(period);
+  SCH._gq21Notice=res.warnings||[];
+ }catch(e){SCHDATA=gq21Normalize(base.raw);GQ21_BUSY=false;reflowSchedule();if(String(e?.message||'').includes('schedule_changed_reload'))throw Error('Расписание изменилось в другом окне. Обновите страницу и повторите.');throw e;}
+ finally{GQ21_BUSY=false;if(root)root.inert=false;}
+}
 
 async function renderSchedule(body){
   const editor = can('schedule.edit');
@@ -15252,7 +15329,7 @@ function drawSchedule(body, editor){
       <div class="grow"></div>
       <button type="button" class="sch-mobile-menu-trigger" data-sch-more aria-expanded="false" aria-controls="sch-mobile-actions" aria-label="Действия месяца">⋮</button>
       <div class="sch-month-actions" id="sch-mobile-actions">
-      ${canEdit?`<button class="btn btn-sm" data-sact="seed" ${SCHDATA.approved?'disabled title="Снимите утверждение, чтобы менять"':''}>Заполнить черновик</button><button class="btn btn-sm" data-sact="clear" ${SCHDATA.approved?'disabled':''}>Очистить</button>`:''}
+      ${canEdit?`<button class="btn btn-sm" data-sact="seed" ${SCHDATA.approved?'disabled title="Снимите утверждение, чтобы менять"':''}>Заполнить</button><button class="btn btn-sm" data-sact="clear" ${SCHDATA.approved?'disabled':''}>Очистить</button>`:''}
       ${canAbsence?'<button class="btn btn-sm" data-sact="absence">Отпуска / больничные</button>':''}
       ${canApprove?`<button class="btn btn-sm ${SCHDATA.approved?'':'btn-primary'}" data-sact="approve">${SCHDATA.approved?'Снять утверждение':'Утвердить месяц'}</button>`:''}
       </div>
@@ -15261,15 +15338,15 @@ function drawSchedule(body, editor){
     <div id="schSub"></div>
   </div>`;
   const root=body.querySelector('#schedRoot');
-  root.querySelectorAll('[data-mv]').forEach(b=>b.onclick=async()=>{
-    let m=SCH.m+(+b.dataset.mv), y=SCH.y; if(m<0){m=11;y--;} if(m>11){m=0;y++;} SCH.y=y; SCH.m=m;
-    try{ SCHDATA=await loadMonth(y,m);await coffeeScheduleLoadMarkers(monthKey(y,m)); }catch(e){ return handleErr(e); } drawSchedule(body,can('schedule.edit'));
-  });
-  root.querySelector('[data-fad-month-picker="schedule"]')?.addEventListener('fad-month-change',async ev=>{
+  const moveMonth=async(y,m)=>{
+    if(GQ21_BUSY||root.inert)return;root.inert=true;
+    try{const result=await loadMonth(y,m);await coffeeScheduleLoadMarkers(monthKey(y,m));if(!root.isConnected)return;SCH.y=y;SCH.m=m;SCHDATA=result;drawSchedule(body,can('schedule.edit'));}
+    catch(e){handleErr(e);}finally{root.inert=false;}
+  };
+  root.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const d=new Date(SCH.y,SCH.m+(+b.dataset.mv),1);void moveMonth(d.getFullYear(),d.getMonth());});
+  root.querySelector('[data-fad-month-picker="schedule"]')?.addEventListener('fad-month-change',ev=>{
     const next=String(ev.detail?.month||'');if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(next))return;
-    const [year,month]=next.split('-').map(Number);if(year===SCH.y&&month===SCH.m+1)return;
-    try{const result=await loadMonth(year,month-1);await coffeeScheduleLoadMarkers(next);
-      SCH.y=year;SCH.m=month-1;SCHDATA=result;drawSchedule(body,can('schedule.edit'));}catch(err){handleErr(err);}
+    const [year,month]=next.split('-').map(Number);if(year===SCH.y&&month===SCH.m+1)return;void moveMonth(year,month-1);
   });
   root.querySelectorAll('[data-sview]').forEach(b=>b.onclick=()=>{ SCH.view=b.dataset.sview; root.querySelectorAll('[data-sview]').forEach(x=>x.classList.toggle('on',x.dataset.sview===SCH.view)); drawSub(root); });
   const more=root.querySelector('[data-sch-more]');if(more)more.onclick=()=>{
@@ -15462,7 +15539,7 @@ function equipDrawManagerMobile(el,host){
  host.querySelector('[data-eq-m-clear]')?.addEventListener('click',()=>equipClearFuture(el));
  host.querySelector('[data-eq-m-add]')?.addEventListener('click',()=>equipAddModal(el,roster));
 }
-function equipActionLabel(action){return ({assign:'назначено',replace:'исполнитель изменён',complete:'выполнено',undo_and_remove:'снято',unassign:'снято'})[action]||'изменено';}
+function equipActionLabel(action){return ({assign:'назначено',replace:'исполнитель изменён',complete:'выполнено',undo_and_remove:'снято',unassign:'снято',schedule_assign:'назначено по расписанию',schedule_replace:'замена по расписанию',schedule_unassign:'снято по расписанию'})[action]||'изменено';}
 async function equipSetMissed(el,date){
  if(EQUIPMENT_BUSY)return;
  const task=equipTask(date);if(!task||task.done)return;
@@ -15699,7 +15776,7 @@ function schStrip(d, iso, sid, editor, showLabel){
   return `<div class="sch-strip${closed?' closed':''}${need?' need':''}${fill?' fill':''}${armed}" data-day="${d}" data-sid="${sid}"${editor?` tabindex="0" role="button" aria-label="Редактировать ${st.name}, ${d} ${MON2[SCH.m]}"`:''} style="border-left:3px solid ${st.color}">${lbl}${coffeeMark}${inner}</div>`;
 }
 function renderSchCalendar(el){
-  const editor=can('schedule.edit');
+  const editor=can('schedule.edit')&&!SCHDATA.approved;
   let sids=(SCH.sids&&SCH.sids.length)?SCH.sids.filter(id=>SMAP[id]):[];
   if(!sids.length) sids=[STUDIOS[0].id];
   sids=STUDIOS.map(s=>s.id).filter(id=>sids.includes(id));
@@ -15937,7 +16014,7 @@ function teamSortedByStudio(list=TEAM){
 function adminScheduleOverviewGrid(){
   const y=SCH.y,m=SCH.m,n=schDaysIn(y,m);
   let html=`<div class="adm-sched-grid" style="grid-template-columns:180px repeat(${n},minmax(24px,1fr)) 68px"><div></div>`;
-  for(let d=1;d<=n;d++){ const we=[0,6].includes(schDow(y,m,d)); html+=`<div class="abs-dh sch-v2-dayhead${we?' we':''}${schIso(y,m,d)===todayStr()?' sch-v2-today':''}">${d}<small${we?' class="weekend"':''}>${'пвсчпсв'[(schDow(y,m,d)+6)%7]}</small></div>`; }
+  for(let d=1;d<=n;d++)html+=gq21CalendarHeader(y,m,d);
   html+='<div class="abs-dh sch-v2-admin-total-head">итого</div>';
   teamSortedByStudio().forEach(a=>{
     const phone=(ADMIN_PHONES&&ADMIN_PHONES[a.login])||'';
@@ -15957,7 +16034,8 @@ function adminScheduleOverviewGrid(){
       }
       const coffee=COFFEE_SCHEDULE_MARKERS.get(iso);
       const coffeeAssigned=coffee?.login===a.login;
-      html+=`<div class="${cls}${coffeeAssigned?' coffee-scheduled':''}"${style?` style="${style}"`:''} title="${escapeHtml(title+(coffeeAssigned?' · Обслуживание кофе':''))}">${coffeeAssigned?`<span class="coffee-scheduled-icon" role="img" aria-label="Обслуживает кофе">${FAD_SCH_COFFEE_ICON}</span>`:''}</div>`;
+      const edit=can('schedule.edit')&&!SCHDATA.approved,tag=edit?'button':'div',label=escapeHtml(shortName(a.name)+' · '+iso+' · '+(title||'нет смены')+(coffeeAssigned?' · Обслуживание оборудования':''));
+      html+=`<${tag} class="${cls}${coffeeAssigned?' coffee-scheduled':''}"${style?` style="${style}"`:''} title="${label}"${edit?` type="button" data-gq21-login="${escapeHtml(a.login)}" data-gq21-iso="${iso}" aria-label="${label}" aria-pressed="false"`:''}>${coffeeAssigned?`<span class="coffee-scheduled-icon" role="img" aria-label="Обслуживает оборудование">${FAD_SCH_COFFEE_ICON}</span>`:''}</${tag}>`;
     }
     html+=`<div class="adm-sched-total">${fmtH(adminHours(a.login))} ч</div>`;
   });
@@ -15991,10 +16069,9 @@ function renderSchOverview(el){
   const n=schDaysIn(SCH.y,SCH.m), y=SCH.y,m=SCH.m, today=todayStr();
   let coveredTotal=0, availableTotal=0, needReplace=0, needFill=0;
   function covGrid(){
-    let html=`<div class="abs-grid" style="grid-template-columns:132px repeat(${n},minmax(23px,1fr)) 52px"><div></div>`;
+    let html=`<div class="abs-grid" style="grid-template-columns:180px repeat(${n},minmax(24px,1fr)) 68px"><div></div>`;
     for(let d=1;d<=n;d++){
-      const we=[0,6].includes(schDow(y,m,d)),iso=schIso(y,m,d);
-      html+=`<div class="abs-dh sch-v2-dayhead${we?' we':''}${iso===today?' sch-v2-today':''}">${d}<small${we?' class="weekend"':''}>${'пвсчпсв'[(schDow(y,m,d)+6)%7]}</small></div>`;
+      html+=gq21CalendarHeader(y,m,d);
     }
     html+='<div class="abs-dh">гот.</div>';
     STUDIOS.forEach(st=>{
@@ -16013,7 +16090,7 @@ function renderSchOverview(el){
           else if(absent.length){bg='#f09595';title='нужна замена';t='!';needReplace++;}
           else if(!past){bg='#fac775';title='нужно заполнить';needFill++;}
         }
-        html+=`<div class="abs-cell covx${editor?' clk':''}${we?' we':''}${split?' split':''}${iso===today?' sch-v2-current-col':''}"${editor?` data-day="${d}" data-sid="${st.id}"`:''} title="${escapeHtml(title)}"${bg?` style="background:${bg};border-color:${bg}"`:''}>${escapeHtml(t)}</div>`;
+        html+=`<div class="abs-cell covx${we?' we':''}${split?' split':''}${iso===today?' sch-v2-current-col':''}" title="${escapeHtml(title)}"${bg?` style="background:${bg};border-color:${bg}"`:''}>${escapeHtml(t)}</div>`;
       }
       html+=`<div class="abs-tot">${covered}</div>`;
     });
@@ -16038,12 +16115,15 @@ function renderSchOverview(el){
       <div><span>Нужна замена</span><b>${needReplace}</b></div><div><span>Нужно заполнить</span><b>${needFill}</b></div></div>
       ${warns.length?`<div class="sch-v2-control-warn"><b>⚠ Более 3 смен подряд · ${warns.length}</b><div>${warns.map(a=>`<span class="sch-v2-warn-chip">${escapeHtml(shortName(a.name))} — ${consecutiveMax(a.login)} подряд</span>`).join('')}</div></div>`:''}
     </div>
+    <div class="section-title">Расписание администраторов</div>
+    ${editor&&!SCHDATA.approved?`<div class="gq21-tools" id="gq21-tools"><b data-gq21-count>Выбрано: 0</b><span>Назначить филиал:</span>${STUDIOS.map(st=>`<button type="button" class="btn btn-sm" data-gq21-branch="${st.id}">${sdot(st.id)}${st.name}</button>`).join('')}<button type="button" class="btn btn-sm" data-gq21-branch="">Снять смену</button><button type="button" class="btn btn-sm" data-gq21-clear>Снять выбор</button></div><div class="hintline">Нажимайте на одну или несколько клеток, затем выберите филиал. Повторный щелчок снимает выделение.</div>`:editor?'<div class="hintline">Месяц утверждён. Снимите утверждение для редактирования.</div>':''}
+    ${!GQ21_CAL_OK?'<div class="hintline">Производственный календарь недоступен: выделены только субботы и воскресенья.</div>':''}
+    ${(SCH._gq21Notice||[]).length?`<details class="gq21-notice"><summary>Обслуживание оборудования · требуется сверка (${SCH._gq21Notice.length})</summary>${SCH._gq21Notice.map(x=>`<div>${escapeHtml(x.date)} · ${escapeHtml(x.reason)}</div>`).join('')}</details>`:''}
+    <div class="sch-scroll" id="admSchedWrap">${adminScheduleOverviewGrid()}</div>
+    <div class="adm-sched-legend">${STUDIOS.map(st=>`<span><i style="background:${st.color}"></i>${st.name}</span>`).join('')}<span><i style="background:#d6dad4"></i>выходной / отсутствие</span><span><i class="sch-v2-today-outline"></i>сегодня</span><span><span class="sch-v2-coffee-legend" role="img" aria-label="Обслуживает оборудование">${FAD_SCH_COFFEE_ICON}</span>обслуживает оборудование</span></div>
     <div class="section-title">Статус смен по дням</div>
     <div class="abs-legend"><span><i style="background:#98cb64"></i>готово</span><span><i style="background:#98cb64;position:relative;overflow:hidden"><b style="position:absolute;top:0;right:0;border:4px solid transparent;border-top-color:#27500A;border-right-color:#27500A"></b></i>2 админа (утро/вечер)</span><span><i style="background:#F09595"></i>нужна замена</span><span><i style="background:#FAC775"></i>нужно заполнить</span><span><i style="background:#d6dad4"></i>закрыто</span></div>
-    <div class="sch-scroll" id="covWrap">${coverHtml}</div>${editor?'<div class="hintline" style="margin:4px 2px 0">Нажмите на клетку, чтобы назначить или заменить администратора.</div>':''}
-    <div class="section-title">Расписание администраторов</div>
-    <div class="sch-scroll" id="admSchedWrap">${adminScheduleOverviewGrid()}</div>
-    <div class="adm-sched-legend">${STUDIOS.map(st=>`<span><i style="background:${st.color}"></i>${st.name}</span>`).join('')}<span><i style="background:#d6dad4"></i>выходной / отсутствие</span><span><i class="sch-v2-today-outline"></i>сегодня</span><span><span class="sch-v2-coffee-legend" role="img" aria-label="Обслуживает кофе">${FAD_SCH_COFFEE_ICON}</span>обслуживает кофе</span></div>
+    <div class="sch-scroll" id="covWrap">${coverHtml}</div><div class="hintline">Сводка автоматически обновляется по расписанию администраторов. Разделённые смены редактируются в «Календаре».</div>
     <div class="section-title">Часы за месяц</div>
     <div class="sch-scroll"><table class="sch-hrs sch-v2-hours"><thead><tr><th>Администратор</th><th>Филиалы</th><th>Смен</th><th>Часы</th><th>Макс. подряд</th></tr></thead><tbody>${hrows||'<tr><td colspan="5">Нет администраторов.</td></tr>'}
       <tr class="sch-v2-hours-total"><td colspan="2">Всего</td><td>${totalShifts}</td><td>${fmtH(totalHours)} ч</td><td>—</td></tr></tbody></table></div>
@@ -16057,7 +16137,9 @@ function renderSchOverview(el){
     <div id="yearAbs" class="sch-scroll"><div class="hintline" style="padding:10px">Загрузка…</div></div>`;
   el.querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>{ ABS_MODE=b.dataset.am; el.querySelectorAll('[data-am]').forEach(x=>x.classList.toggle('on',x.dataset.am===ABS_MODE)); fillYearAbsences(el.querySelector('#yearAbs')); });
   fillYearAbsences(el.querySelector('#yearAbs'));
-  if(editor){ const cw=el.querySelector('#covWrap'); if(cw) cw.onclick=(ev)=>{ const c=ev.target.closest('[data-day][data-sid]'); if(c) openDayModal(+c.dataset.day, c.dataset.sid); }; }
+  const aw=el.querySelector('#admSchedWrap'),cw=el.querySelector('#covWrap');
+  if(aw&&cw){aw.addEventListener('scroll',()=>{if(Math.abs(cw.scrollLeft-aw.scrollLeft)>1)cw.scrollLeft=aw.scrollLeft;},{passive:true});cw.addEventListener('scroll',()=>{if(Math.abs(aw.scrollLeft-cw.scrollLeft)>1)aw.scrollLeft=cw.scrollLeft;},{passive:true});}
+  gq21BindMatrix(el);
 
 }
 function dISO(dt){ return dt.getFullYear()+'-'+schPad(dt.getMonth()+1)+'-'+schPad(dt.getDate()); }
@@ -16178,7 +16260,7 @@ function openSeedModal(){
   const cur=currentBlock();
   const strows=STUDIOS.map(s=>{ const homes=TEAM.filter(a=>a.home===s.id); if(homes.length<2) return '';
     return `<div class="seed-strow"><span>${sdot(s.id)}${s.name}</span><select data-seedstart="${s.id}">${homes.map(a=>`<option value="${a.login}">${escapeHtml(shortName(a.name))}</option>`).join('')}</select></div>`; }).join('');
-  const el=modal(`<h3>Заполнить черновик</h3><p>Смены расставляются ротацией между администраторами филиала (у кого указан «домашний филиал»). Уже назначенные дни не меняются.</p>
+  const el=modal(`<h3>Заполнить расписание</h3><p>Выберите способ. Уже назначенные или закрытые дни не меняются.</p><div class="field"><div class="lbl">Источник</div><select id="gq21SeedMode"><option value="previous">На основании прошлого месяца</option><option value="rotation">По ротации администраторов</option></select></div><div id="gq21SeedRotation" hidden>
     <div class="field"><div class="lbl">Принцип чередования</div>
       <select id="seedPat">
         <option value="1" ${cur===1?'selected':''}>Через день (1/1)</option>
@@ -16187,11 +16269,23 @@ function openSeedModal(){
         <option value="custom">Своё…</option>
       </select></div>
     <div class="field" id="seedCustomWrap" style="display:none"><div class="lbl">По сколько дней подряд на одного</div><input id="seedCustom" type="number" min="1" max="14" value="${cur}"/></div>
-    ${strows?`<div class="field"><div class="lbl">С кого начинать (по филиалам)</div>${strows}</div>`:''}
+    ${strows?`<div class="field"><div class="lbl">С кого начинать (по филиалам)</div>${strows}</div>`:''}</div><p id="gq21SeedHint">Последние четыре недели прошлого месяца повторяются по дням недели. Разовые закрытия, отсутствующие и уволенные сотрудники не копируются.</p><div id="gq21SeedResult" role="status"></div>
     <div class="actions"><button class="btn" data-x>Отмена</button><button class="btn btn-primary" id="seedGo">Заполнить</button></div>`);
   const sel=el.querySelector('#seedPat'), cw=el.querySelector('#seedCustomWrap');
   sel.onchange=()=>{ cw.style.display = sel.value==='custom' ? 'block' : 'none'; };
-  el.querySelector('#seedGo').onclick=async()=>{
+  const mode=el.querySelector('#gq21SeedMode'),go=el.querySelector('#seedGo');mode.onchange=()=>{el.querySelector('#gq21SeedRotation').hidden=mode.value!=='rotation';el.querySelector('#gq21SeedHint').hidden=mode.value!=='previous';};
+  go.onclick=async()=>{
+    if(GQ21_BUSY||SCHDATA.approved||!can('schedule.edit'))return;
+    if(mode.value==='previous'){
+      const p=new Date(SCH.y,SCH.m-1,1),base=GQ21_BASE;go.disabled=true;
+      try{const prev=await apiGetSchedule(monthKey(p.getFullYear(),p.getMonth()));if(!prev)throw Error('Расписание прошлого месяца отсутствует.');if(base!==GQ21_BASE||!el.isConnected)return;
+       const plan=gq21PlanPrevious(SCHDATA,prev,SCH.y,SCH.m);const info=el.querySelector('#gq21SeedResult');
+       info.textContent=`Будет заполнено: ${plan.count}. Пропущено: ${plan.skipped.length}.`;
+       if(!plan.count){toast('Нет новых назначений для заполнения');return;}
+       if(!window.confirm(`Заполнить ${plan.count} дней филиалов? Пропущено: ${plan.skipped.length}. Существующие смены сохранятся.`))return;
+       SCHDATA=plan.out;await saveMonth();closeModal(el);reflowSchedule();toast(`Заполнено: ${plan.count}; пропущено: ${plan.skipped.length}`);
+      }catch(e){el.querySelector('#gq21SeedResult').textContent=e.message;handleErr(e);}finally{go.disabled=false;}return;
+    }
     let block = sel.value==='custom' ? Math.max(1,Math.min(14,parseInt(el.querySelector('#seedCustom').value)||1)) : parseInt(sel.value);
     const starts={}; el.querySelectorAll('[data-seedstart]').forEach(sl=>{ starts[sl.dataset.seedstart]=sl.value; });
     closeModal(el); await seedMonth(block, starts);
@@ -16206,7 +16300,7 @@ async function seedMonth(block, starts){
     for(let d=1;d<=n;d++){const iso=schIso(SCH.y,SCH.m,d),k=iso+'_'+s.id;
       if(SCHDATA.assignments[k])continue;
       const idx=Math.floor((d-1)/block)%homes.length, who=homes[idx];
-      if(adminTimeConflicts(iso, s.id, who.login, s.start, s.end).length) continue; // не двоим админа
+      if(!gq21Eligible(who,iso,SCHDATA)||adminTimeConflicts(iso, s.id, who.login, s.start, s.end).length) continue; // не двоим админа
       SCHDATA.assignments[k]={closed:false,shifts:[{id:uid(),adminId:who.login,start:s.start,end:s.end}]};}});
   SCHDATA.seeded=true; SCHDATA.pattern={block};
   try{ await saveMonth(); toast('Черновик заполнен ('+(block===1?'через день':block+' через '+block)+')'); reflowSchedule(); }catch(e){ handleErr(e); }
@@ -16219,6 +16313,7 @@ function clearDraft(){
   });
 }
 async function toggleApprove(){
+  GQ21_PICK.clear();
   SCHDATA.approved=!SCHDATA.approved;
   try{ await saveMonth(); toast(SCHDATA.approved?'Месяц утверждён':'Утверждение снято'); reflowSchedule(); }catch(e){ handleErr(e); }
 }
@@ -19776,4 +19871,16 @@ async function renderTeamEvents(body){
 .ct-transfer-dialog{width:min(720px,calc(100vw - 24px));max-width:100%;max-height:min(86dvh,780px);margin:auto;padding:0;border:1px solid #dce5df;border-radius:16px;background:#fff;color:#20362a;box-shadow:0 12px 48px #13291e40;font:inherit;overflow:hidden}
 .ct-transfer-dialog[open]{display:flex;flex-direction:column}.ct-transfer-dialog::backdrop{background:#152a2080}.ct-transfer-head,.ct-transfer-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px;flex:none}.ct-transfer-head{border-bottom:1px solid #dce5df}.ct-transfer-head h3{margin:0 0 4px;font-size:16px}.ct-transfer-foot{border-top:1px solid #dce5df;justify-content:flex-end;flex-wrap:wrap}.ct-transfer-body{overflow:auto;min-height:0;padding:14px 16px;display:grid;gap:10px}.ct-transfer-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ct-transfer-fields select,.ct-transfer-body input[type=search]{width:100%;min-width:0}.ct-transfer-note{font-size:12px;color:#516c5d;background:#f2f6f3;padding:10px;border-radius:9px}.ct-transfer-toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.ct-transfer-toolbar span{margin-left:auto}.ct-transfer-list{border:1px solid #dce5df;border-radius:10px;overflow:auto;max-height:34dvh;min-height:72px}.ct-transfer-item{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:start;gap:10px;padding:10px;border-bottom:1px solid #e6ece8;cursor:pointer}.ct-transfer-item:last-child{border-bottom:0}.ct-transfer-dialog .ct-transfer-item input[type=checkbox]{width:16px!important;min-width:16px!important;max-width:16px!important;height:16px!important;min-height:16px!important;max-height:16px!important;padding:0!important;margin:3px 0 0!important;accent-color:#277657;flex:none}.ct-transfer-item span{width:auto;min-width:0;overflow-wrap:anywhere;display:grid;gap:4px}.ct-transfer-item small{font-size:11px;color:#637c6c}.ct-transfer-item:has(input:checked){background:#e8f3ec}.ct-transfer-dialog :focus-visible{outline:2px solid #277657;outline-offset:2px}.ct-transfer-dialog button:disabled{opacity:.55;cursor:not-allowed}.ct-transfer-dialog .ct-error{overflow-wrap:anywhere}.ct-transfer-dialog [hidden]{display:none!important}
 @media(max-width:560px){.ct-transfer-dialog{max-height:90dvh}.ct-transfer-head,.ct-transfer-foot,.ct-transfer-body{padding:10px 12px}.ct-transfer-fields{grid-template-columns:1fr}.ct-transfer-dialog select,.ct-transfer-dialog input[type=search]{font-size:16px}.ct-transfer-toolbar span{margin-left:0;width:100%}.ct-transfer-list{max-height:28dvh}}
+</style>
+
+<style id="fad-gq21-schedule">
+#schedRoot #covWrap .abs-grid{min-width:1060px;}
+#schedRoot .gq21-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 7px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:12px}
+#schedRoot .gq21-tools b{margin-right:4px} #schedRoot .gq21-tools button{min-height:30px}
+#schedRoot button.adm-sched-cell{width:100%;padding:0;cursor:pointer;appearance:none} #schedRoot button.adm-sched-cell:hover{outline:2px solid #287457;outline-offset:0}
+#schedRoot button.adm-sched-cell.gq21-selected{outline:2px solid #172e24!important;outline-offset:1px!important;box-shadow:inset 0 0 0 2px white!important;z-index:1}
+#schedRoot button.adm-sched-cell:focus-visible{outline:2px solid #b98a2c;outline-offset:1px}
+#schedRoot .sch-v2-dayhead.gq21-off:not(.sch-v2-today){background:#fbeee3;color:#99402b;border-radius:5px} #schedRoot .sch-v2-dayhead.gq21-holiday:not(.sch-v2-today){background:#f8dfdb;color:#993427;font-weight:800} #schedRoot .sch-v2-dayhead.gq21-work:not(.sch-v2-today){background:#e5f1e7;color:#267355;border-radius:5px}
+#schedRoot .gq21-notice{margin:8px 0;padding:8px 10px;border:1px solid #e8c994;border-radius:8px;background:#fcf5e5;font-size:12px;color:#80531a}
+@media(max-width:600px){#schedRoot .gq21-tools{gap:5px}#schedRoot .gq21-tools button{min-height:36px}}
 </style>
