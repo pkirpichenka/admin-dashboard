@@ -5194,7 +5194,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '07.12.2026-gq-r21';
+const APP_VERSION = '07.12.2026-gq-r22';
 const FAD_GQ6_EXPECTED_PAYROLL_EDGE='fad-payroll-impulse-04.12.2026-gq-r18'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
@@ -15221,8 +15221,8 @@ function consecutiveMax(login){const n=schDaysIn(SCH.y,SCH.m);let best=0,cur=0;
 let GQ21_BASE=null,GQ21_CAL=new Map(),GQ21_CAL_OK=false,GQ21_BUSY=false,GQ21_PICK=new Map(),GQ21_PICK_MONTH='';
 const gq21Clone=x=>JSON.parse(JSON.stringify(x));
 function gq21Normalize(d){const out=gq21Clone(d||{assignments:{},absences:[],approved:false,seeded:false});out.assignments=out.assignments||{};out.absences=out.absences||[];return out;}
-function gq21CalendarHeader(y,m,d){
- const iso=schIso(y,m,d),rows=GQ21_CAL.get(iso)||[],holiday=rows.some(x=>x.kind==='holiday'),off=rows.some(x=>x.kind==='day_off'),work=rows.some(x=>x.kind==='workday'),weekend=[0,6].includes(schDow(y,m,d)),special=holiday||off||(weekend&&!work);
+function gq21CalendarHeader(y,m,d,calendar=GQ21_CAL){
+ const iso=schIso(y,m,d),rows=calendar.get(iso)||[],holiday=rows.some(x=>x.kind==='holiday'),off=rows.some(x=>x.kind==='day_off'),work=rows.some(x=>x.kind==='workday'),weekend=[0,6].includes(schDow(y,m,d)),special=holiday||off||(weekend&&!work);
  const title=rows.map(x=>[workCalendarKindLabel(x.kind),x.title].filter(Boolean).join(' · ')).join('; ')||(weekend?'Суббота / воскресенье':'');
  return `<div class="abs-dh sch-v2-dayhead${special?' we gq21-off':''}${holiday?' gq21-holiday':''}${work&&!holiday&&!off?' gq21-work':''}${iso===todayStr()?' sch-v2-today':''}" title="${escapeHtml(title)}">${d}<small${special?' class="weekend"':''}>${SCH_DOW[(schDow(y,m,d)+6)%7].toLowerCase()}</small></div>`;
 }
@@ -15285,6 +15285,7 @@ function gq21BindMatrix(el){
 
 async function loadMonth(y,m){
  const period=monthKey(y,m), raw=await apiGetSchedule(period);
+ if(SCH)SCH._gq22Previous=null;
  const d=gq21Normalize(raw);GQ21_BASE={period,raw:gq21Clone(raw??null)};if(SCH)SCH._gq21Notice=[];GQ21_PICK.clear();GQ21_CAL=new Map();GQ21_CAL_OK=false;
  try{const rows=await rpc('app_gq21_schedule_calendar',{p_token:TOKEN,p_month:period});for(const r of rows||[]){const a=GQ21_CAL.get(r.day_date)||[];a.push(r);GQ21_CAL.set(r.day_date,a);}GQ21_CAL_OK=true;}catch(e){console.warn('Schedule calendar unavailable',e?.message);}
  return d;
@@ -16011,18 +16012,23 @@ function teamSortedByStudio(list=TEAM){
     return String(a.name||a.login||'').localeCompare(String(b.name||b.login||''),'ru');
   });
 }
-function adminScheduleOverviewGrid(){
-  const y=SCH.y,m=SCH.m,n=schDaysIn(y,m);
+function adminScheduleOverviewGrid(snapshot=null){
+  const y=snapshot?.y??SCH.y,m=snapshot?.m??SCH.m,n=schDaysIn(y,m);
+  const data=snapshot?.data??SCHDATA, calendar=snapshot?.calendar??GQ21_CAL, markers=snapshot?.markers??COFFEE_SCHEDULE_MARKERS;
+  const readOnly=!!snapshot, roster=snapshot?.roster??teamSortedByStudio();
+  const rec=(iso,sid)=>data.assignments[iso+'_'+sid]||null;
+  const absence=(login,iso)=>(data.absences||[]).find(a=>a.adminId===login&&iso>=a.start&&iso<=a.end);
+  const hours=login=>readOnly?gq22PreviousHours(data,y,m,login):adminHours(login);
   let html=`<div class="adm-sched-grid" style="grid-template-columns:180px repeat(${n},minmax(24px,1fr)) 68px"><div></div>`;
-  for(let d=1;d<=n;d++)html+=gq21CalendarHeader(y,m,d);
+  for(let d=1;d<=n;d++)html+=gq21CalendarHeader(y,m,d,calendar);
   html+='<div class="abs-dh sch-v2-admin-total-head">итого</div>';
-  teamSortedByStudio().forEach(a=>{
+  roster.forEach(a=>{
     const phone=(ADMIN_PHONES&&ADMIN_PHONES[a.login])||'';
-    html+=`<div class="abs-name adm-sched-person"><span class="adm-sched-name">${escapeHtml(shortName(a.name))}</span>${phone?`<span class="adm-sched-phone">${escapeHtml(phone)}</span>`:''}</div>`;
+    html+=`<div class="abs-name adm-sched-person"><span class="adm-sched-name">${escapeHtml(shortName(a.name))}</span>${a.gq22Historical?'<span class="adm-sched-phone">Только в прошлом графике</span>':phone?`<span class="adm-sched-phone">${escapeHtml(phone)}</span>`:''}</div>`;
     for(let d=1;d<=n;d++){
-      const iso=schIso(y,m,d), we=[0,6].includes(schDow(y,m,d)), ab=absOn(a.login,iso);
+      const iso=schIso(y,m,d), we=[0,6].includes(schDow(y,m,d)), ab=absence(a.login,iso);
       const sids=[];
-      STUDIOS.forEach(st=>{ const r=dayRec(iso,st.id); if(r&&!r.closed&&(r.shifts||[]).some(sh=>sh.adminId===a.login)) sids.push(st.id); });
+      STUDIOS.forEach(st=>{ const r=rec(iso,st.id); if(r&&!r.closed&&(r.shifts||[]).some(sh=>sh.adminId===a.login)) sids.push(st.id); });
       let cls='adm-sched-cell'+(we?' we':'')+(iso===todayStr()?' sch-v2-current-col':''); let style='', title='';
       if(ab){ cls+=' absent'; title=absName(ab.type); }
       else if(sids.length){
@@ -16032,12 +16038,12 @@ function adminScheduleOverviewGrid(){
         else { const stops=[]; cols.forEach((c,i)=>{ const a=Math.round(i*100/cols.length), b=Math.round((i+1)*100/cols.length); stops.push(`${c} ${a}%`,`${c} ${b}%`); }); style=`background:linear-gradient(90deg,${stops.join(',')});border-color:transparent`; }
         title=sids.map(id=>studioName(id)).join(' / ');
       }
-      const coffee=COFFEE_SCHEDULE_MARKERS.get(iso);
+      const coffee=markers.get(iso);
       const coffeeAssigned=coffee?.login===a.login;
-      const edit=can('schedule.edit')&&!SCHDATA.approved,tag=edit?'button':'div',label=escapeHtml(shortName(a.name)+' · '+iso+' · '+(title||'нет смены')+(coffeeAssigned?' · Обслуживание оборудования':''));
+      const edit=!readOnly&&can('schedule.edit')&&!SCHDATA.approved,tag=edit?'button':'div',label=escapeHtml(shortName(a.name)+' · '+iso+' · '+(title||'нет смены')+(coffeeAssigned?' · Обслуживание оборудования':''));
       html+=`<${tag} class="${cls}${coffeeAssigned?' coffee-scheduled':''}"${style?` style="${style}"`:''} title="${label}"${edit?` type="button" data-gq21-login="${escapeHtml(a.login)}" data-gq21-iso="${iso}" aria-label="${label}" aria-pressed="false"`:''}>${coffeeAssigned?`<span class="coffee-scheduled-icon" role="img" aria-label="Обслуживает оборудование">${FAD_SCH_COFFEE_ICON}</span>`:''}</${tag}>`;
     }
-    html+=`<div class="adm-sched-total">${fmtH(adminHours(a.login))} ч</div>`;
+    html+=`<div class="adm-sched-total">${fmtH(hours(a.login))} ч</div>`;
   });
   html+='</div>';
   return html;
@@ -16064,6 +16070,70 @@ function exportAdminScheduleOverview(){
   toast('Расписание выгружено');
 }
 
+/* GQ-R22 · previous-month reference; read only, separate from the editable snapshot. */
+function gq22PreviousPeriod(y,m){const d=new Date(y,m-1,1);return {y:d.getFullYear(),m:d.getMonth(),period:monthKey(d.getFullYear(),d.getMonth())};}
+function gq22PreviousState(){
+ const key=monthKey(SCH.y,SCH.m),approved=!!SCHDATA.approved;
+ if(!SCH._gq22Visibility||SCH._gq22Visibility.token!==TOKEN)SCH._gq22Visibility={token:TOKEN,months:new Map()};
+ const months=SCH._gq22Visibility.months;let state=months.get(key);
+ if(!state||state.approved!==approved){state={approved,visible:!approved};months.set(key,state);}
+ return state;
+}
+function gq22PreviousHours(data,y,m,login){
+ let hours=0;for(let d=1;d<=schDaysIn(y,m);d++){const iso=schIso(y,m,d);for(const st of STUDIOS){const r=data.assignments[iso+'_'+st.id];if(r&&!r.closed)for(const sh of r.shifts||[])if(sh.adminId===login)hours+=shiftHours(sh.start,sh.end);}}return hours;
+}
+function gq22PreviousRoster(data,y,m){
+ const roster=teamSortedByStudio(),known=new Set(roster.map(a=>a.login)),extra=[];
+ const prefix=monthKey(y,m)+'-';
+ for(const [key,r] of Object.entries(data.assignments||{})){if(!key.startsWith(prefix)||r?.closed||!STUDIOS.some(st=>key.endsWith('_'+st.id)))continue;
+  for(const sh of r.shifts||[]){const login=sh.adminId;if(login&&!known.has(login)){known.add(login);extra.push({login,name:fadPersonName(login,null),gq22Historical:true});}}
+ }
+ return roster.concat(extra.sort((a,b)=>String(a.name).localeCompare(String(b.name),'ru')));
+}
+function gq22PreviousLoad(info){
+ const token=TOKEN,owner=SCH;let cache=owner._gq22Previous;
+ if(cache?.period===info.period&&cache.token===token)return cache.promise;
+ cache={period:info.period,token,promise:null};owner._gq22Previous=cache;
+ cache.promise=(async()=>{
+  const raw=await apiGetSchedule(info.period);
+  if(raw==null)return {missing:true};
+  if(typeof raw!=='object'||Array.isArray(raw)||!raw.assignments||typeof raw.assignments!=='object'||Array.isArray(raw.assignments))throw Error('Некорректный ответ расписания');
+  const data=gq21Normalize(raw),calendar=new Map(),markers=new Map();let calendarOK=false,markersOK=false;
+  await Promise.all([
+   (async()=>{try{const rows=await rpc('app_gq21_schedule_calendar',{p_token:token,p_month:info.period});if(!Array.isArray(rows))return;for(const r of rows){const a=calendar.get(r.day_date)||[];a.push(r);calendar.set(r.day_date,a);}calendarOK=true;}catch(_){}})(),
+   (async()=>{try{const rows=await rpc('app_coffee_ey_schedule_marks',{p_token:token,p_period:info.period});if(!Array.isArray(rows))return;for(const r of rows)markers.set(r.date,r);markersOK=true;}catch(_){}})()
+  ]);
+  return {data,calendar,markers,calendarOK,markersOK};
+ })().catch(e=>{if(owner._gq22Previous===cache)owner._gq22Previous=null;throw e;});
+ return cache.promise;
+}
+function gq22PreviousHTML(){return `<section class="gq22-reference" aria-label="Предыдущий месяц"><button type="button" class="btn btn-sm gq22-toggle" data-gq22-toggle aria-expanded="false" aria-controls="gq22-history">Показать прошлый месяц</button><div id="gq22-history" hidden></div></section>`;}
+function gq22BindPrevious(el){
+ const button=el.querySelector('[data-gq22-toggle]'),host=el.querySelector('#gq22-history'),overview=el.querySelector('.sch-v2-overview');if(!button||!host||!overview)return;
+ const state=gq22PreviousState(),owner=SCH,token=TOKEN,current=monthKey(SCH.y,SCH.m),info=gq22PreviousPeriod(SCH.y,SCH.m);let revision=0;
+ const alive=()=>host.isConnected&&SCH===owner&&TOKEN===token&&monthKey(SCH.y,SCH.m)===current;
+ const aw=el.querySelector('#admSchedWrap'),cw=el.querySelector('#covWrap');
+ const sync=(from,to)=>{if(to&&Math.abs(to.scrollLeft-from.scrollLeft)>1)to.scrollLeft=from.scrollLeft;};
+ const syncHistory=()=>{if(!host.hidden)sync(aw,host.querySelector('#gq22-previous-wrap'));};
+ aw?.addEventListener('scroll',syncHistory,{passive:true});
+ async function draw(){
+  const r=++revision;button.textContent=state.visible?'Скрыть прошлый месяц':'Показать прошлый месяц';button.setAttribute('aria-expanded',String(state.visible));host.hidden=!state.visible;
+  if(!state.visible){overview.classList.remove('gq22-align');host.innerHTML='';return;}
+  overview.classList.add('gq22-align');overview.style.setProperty('--gq22-days',Math.max(schDaysIn(SCH.y,SCH.m),schDaysIn(info.y,info.m)));
+  const header=`<div class="gq22-heading"><b>${MON2[info.m]} ${info.y}</b><span>Только просмотр</span></div>`;
+  host.innerHTML=header+'<div class="hintline" role="status">Загрузка расписания…</div>';
+  try{
+   const result=await gq22PreviousLoad(info);if(!alive()||r!==revision||!state.visible)return;
+   if(result.missing){host.innerHTML=header+'<div class="hintline">Расписание прошлого месяца не сохранено.</div>';return;}
+   const roster=gq22PreviousRoster(result.data,info.y,info.m);
+   const snapshot={...result,...info,roster};
+   host.innerHTML=header+`<div class="gq22-meta">${result.data.approved?'✓ Утверждён':'Черновик'} · сохранённый график${!result.calendarOK?' · праздники недоступны':''}${!result.markersOK?' · отметки оборудования недоступны':''}</div><div class="sch-scroll" id="gq22-previous-wrap" aria-label="Расписание предыдущего месяца">${adminScheduleOverviewGrid(snapshot)}</div>`;
+   const prev=host.querySelector('#gq22-previous-wrap');if(aw){sync(aw,prev);prev.addEventListener('scroll',()=>{if(!host.hidden){sync(prev,aw);sync(prev,cw);}},{passive:true});}
+  }catch(_){if(!alive()||r!==revision||!state.visible)return;host.innerHTML=header+'<div class="hintline" role="status">Не удалось загрузить прошлый месяц. <button type="button" class="btn btn-sm" data-gq22-retry>Повторить</button></div>';host.querySelector('[data-gq22-retry]').onclick=()=>void draw();}
+ }
+ button.onclick=()=>{if(!alive())return;state.visible=!state.visible;void draw();};void draw();
+}
+
 function renderSchOverview(el){
   const editor=can('schedule.edit');
   const n=schDaysIn(SCH.y,SCH.m), y=SCH.y,m=SCH.m, today=todayStr();
@@ -16073,7 +16143,7 @@ function renderSchOverview(el){
     for(let d=1;d<=n;d++){
       html+=gq21CalendarHeader(y,m,d);
     }
-    html+='<div class="abs-dh">гот.</div>';
+    html+='<div class="abs-dh gq22-total-head">гот.</div>';
     STUDIOS.forEach(st=>{
       html+=`<div class="abs-name">${sdot(st.id)}${st.name}</div>`;
       let covered=0;
@@ -16115,7 +16185,8 @@ function renderSchOverview(el){
       <div><span>Нужна замена</span><b>${needReplace}</b></div><div><span>Нужно заполнить</span><b>${needFill}</b></div></div>
       ${warns.length?`<div class="sch-v2-control-warn"><b>⚠ Более 3 смен подряд · ${warns.length}</b><div>${warns.map(a=>`<span class="sch-v2-warn-chip">${escapeHtml(shortName(a.name))} — ${consecutiveMax(a.login)} подряд</span>`).join('')}</div></div>`:''}
     </div>
-    <div class="section-title">Расписание администраторов</div>
+    ${editor?gq22PreviousHTML():''}
+    <div class="section-title">Расписание администраторов · ${MON2[SCH.m]} ${SCH.y}</div>
     ${editor&&!SCHDATA.approved?`<div class="gq21-tools" id="gq21-tools"><b data-gq21-count>Выбрано: 0</b><span>Назначить филиал:</span>${STUDIOS.map(st=>`<button type="button" class="btn btn-sm" data-gq21-branch="${st.id}">${sdot(st.id)}${st.name}</button>`).join('')}<button type="button" class="btn btn-sm" data-gq21-branch="">Снять смену</button><button type="button" class="btn btn-sm" data-gq21-clear>Снять выбор</button></div><div class="hintline">Нажимайте на одну или несколько клеток, затем выберите филиал. Повторный щелчок снимает выделение.</div>`:editor?'<div class="hintline">Месяц утверждён. Снимите утверждение для редактирования.</div>':''}
     ${!GQ21_CAL_OK?'<div class="hintline">Производственный календарь недоступен: выделены только субботы и воскресенья.</div>':''}
     ${(SCH._gq21Notice||[]).length?`<details class="gq21-notice"><summary>Обслуживание оборудования · требуется сверка (${SCH._gq21Notice.length})</summary>${SCH._gq21Notice.map(x=>`<div>${escapeHtml(x.date)} · ${escapeHtml(x.reason)}</div>`).join('')}</details>`:''}
@@ -16140,6 +16211,7 @@ function renderSchOverview(el){
   const aw=el.querySelector('#admSchedWrap'),cw=el.querySelector('#covWrap');
   if(aw&&cw){aw.addEventListener('scroll',()=>{if(Math.abs(cw.scrollLeft-aw.scrollLeft)>1)cw.scrollLeft=aw.scrollLeft;},{passive:true});cw.addEventListener('scroll',()=>{if(Math.abs(aw.scrollLeft-cw.scrollLeft)>1)aw.scrollLeft=cw.scrollLeft;},{passive:true});}
   gq21BindMatrix(el);
+  gq22BindPrevious(el);
 
 }
 function dISO(dt){ return dt.getFullYear()+'-'+schPad(dt.getMonth()+1)+'-'+schPad(dt.getDate()); }
@@ -19883,4 +19955,19 @@ async function renderTeamEvents(body){
 #schedRoot .sch-v2-dayhead.gq21-off:not(.sch-v2-today){background:#fbeee3;color:#99402b;border-radius:5px} #schedRoot .sch-v2-dayhead.gq21-holiday:not(.sch-v2-today){background:#f8dfdb;color:#993427;font-weight:800} #schedRoot .sch-v2-dayhead.gq21-work:not(.sch-v2-today){background:#e5f1e7;color:#267355;border-radius:5px}
 #schedRoot .gq21-notice{margin:8px 0;padding:8px 10px;border:1px solid #e8c994;border-radius:8px;background:#fcf5e5;font-size:12px;color:#80531a}
 @media(max-width:600px){#schedRoot .gq21-tools{gap:5px}#schedRoot .gq21-tools button{min-height:36px}}
+</style>
+
+<style id="fad-gq22-schedule-reference">
+#schedRoot .gq22-reference{min-width:0;margin:12px 0 14px}
+#schedRoot .gq22-toggle{color:var(--ink);font-weight:650}
+#schedRoot #gq22-history{margin-top:8px;padding:10px 0 0;border:1px solid var(--line);border-radius:14px;background:var(--surface-2);min-width:0}
+#schedRoot #gq22-history[hidden]{display:none!important}
+#schedRoot .gq22-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:0 12px;color:var(--ink)}
+#schedRoot .gq22-heading span,#schedRoot .gq22-meta{color:var(--fad-sch-muted);font-size:11px}
+#schedRoot .gq22-meta{padding:3px 12px 8px}
+#schedRoot #gq22-history>.hintline{padding:10px 12px}
+#schedRoot #gq22-previous-wrap{margin:0;border:0;border-top:1px solid var(--line);border-radius:0 0 13px 13px;background:var(--surface)}
+#schedRoot #gq22-previous-wrap .adm-sched-cell.has{opacity:.83}
+#schedRoot .gq22-align :is(.adm-sched-grid,#covWrap .abs-grid){grid-template-columns:180px repeat(var(--gq22-days),minmax(24px,1fr)) 68px!important;min-width:calc(180px + var(--gq22-days) * 27px + 98px)}
+#schedRoot .gq22-align :is(.sch-v2-admin-total-head,.adm-sched-total,.gq22-total-head,#covWrap .abs-tot){grid-column:-2}
 </style>
