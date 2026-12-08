@@ -5194,7 +5194,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '07.12.2026-gq-r22';
+const APP_VERSION = '08.12.2026-gq-r23';
 const FAD_GQ6_EXPECTED_PAYROLL_EDGE='fad-payroll-impulse-04.12.2026-gq-r18'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
@@ -10050,6 +10050,15 @@ async function renderAllReports(body){
   if(!body.isConnected||body._foReportToken!==reportToken||session?.login!==reportLogin||(body.dataset.activeTab&&body.dataset.activeTab!=='reports'))return;
   const rememberedDay=fadFoDayByLogin.get(reportLogin);
   const selectedDay=rememberedDay&&rememberedDay<=maxReportDay&&(!minReportDate||rememberedDay>=minReportDate)?rememberedDay:maxReportDate;
+  // GQ-R23: preserve the filters when a report is edited/deleted and the same view is rebuilt.
+  const savedFilters=body._gqR23ReportLogin===reportLogin?{...body._gqR23ReportFilters}:{};
+  if(body._gqR23ReportLogin===reportLogin){
+    for(const id of ['pick','stf','stfP','pfrom','pto']){const el=body.querySelector('#'+id);if(el)savedFilters[id]=el.value;}
+  }
+  Object.assign(savedFilters,body._fpReportFilters||{});
+  delete body._fpReportFilters;
+  body._gqR23ReportLogin=reportLogin;
+  body._gqR23ReportFilters={};
   body.innerHTML=`
     <div id="banner"></div>
     ${reportDays>0?`<div class="hintline" style="margin-bottom:10px">Доступны отчёты за последние <b>${reportDays}</b> дн., включая сегодня · с ${fmtLong(minReportDate)} по ${fmtLong(maxReportDate)}.</div>`:''}
@@ -10066,14 +10075,20 @@ async function renderAllReports(body){
       ${allowExport?`<button class="btn icon-only" id="export" title="Выгрузить в Excel" aria-label="Выгрузить в Excel"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" fill="#217346"/><path d="M8.7 8l2.6 4-2.6 4M15.3 8l-2.6 4 2.6 4" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:''}
     </div>
     <div id="periodsum"></div>`:''}
-    <div class="section-title">Отчёты (<span id="cnt">0</span>)</div>
+    <div class="section-title">${allowPeriod?'Отчёты за период':'Отчёты'} (<span id="cnt">0</span>)</div>
     <div id="alllist"></div>`;
-  fillBanner(body.querySelector('#banner'), (s,d)=>openShiftEditor(body,s,d,()=>renderAllReports(body)));
+  function openReportEditor(studio,date,entry){
+    // The full shift editor replaces this body's contents, so save before entering it.
+    body._gqR23ReportFilters={};
+    for(const id of ['pick','stf','stfP','pfrom','pto']){const el=body.querySelector('#'+id);if(el)body._gqR23ReportFilters[id]=el.value;}
+    return openShiftEditor(body,studio,date,()=>renderAllReports(body),entry);
+  }
+  fillBanner(body.querySelector('#banner'), (s,d)=>openReportEditor(s,d));
   const pick=body.querySelector('#pick'),stf=body.querySelector('#stf'),stfP=body.querySelector('#stfP'),
         picked=body.querySelector('#picked'),alllist=body.querySelector('#alllist'),cnt=body.querySelector('#cnt');
   function wireEdit(el){
-    el.querySelectorAll('[data-editreport]').forEach(btn=>{ btn.onclick=(ev)=>{ ev.stopPropagation(); const p=btn.dataset.editreport.split('|'); const entry=all.find(x=>x.studioId===p[0]&&x.date===p[1])||null; openShiftEditor(body,p[0],p[1],()=>renderAllReports(body),entry); }; });
-    el.querySelectorAll('[data-create]').forEach(btn=>{ btn.onclick=()=>{ const p=btn.dataset.create.split('|'); openShiftEditor(body,p[0],p[1],()=>renderAllReports(body)); }; });
+    el.querySelectorAll('[data-editreport]').forEach(btn=>{ btn.onclick=(ev)=>{ ev.stopPropagation(); const p=btn.dataset.editreport.split('|'); const entry=all.find(x=>x.studioId===p[0]&&x.date===p[1])||null; openReportEditor(p[0],p[1],entry); }; });
+    el.querySelectorAll('[data-create]').forEach(btn=>{ btn.onclick=()=>{ const p=btn.dataset.create.split('|'); openReportEditor(p[0],p[1]); }; });
   }
   function dayScheduleHtml(dateIso){
     const sc=schedCache[dateIso.slice(0,7)];
@@ -10101,22 +10116,33 @@ async function renderAllReports(body){
     }
     picked.innerHTML=(can('reports.view_totals')?daySummary(pe):'')+(pe.length?pe.map(e=>dayCard(e,true,all)).join(''):`<div class="empty">За ${fmtLong(d)} нет отчётов${f==='all'?'':' по выбранной студии'}.</div>`)+extra;
     wireDayCards(picked,()=>renderAllReports(body),all); wireEdit(picked);
-    const list=all.filter(e=>f==='all'||e.studioId===f);
-    cnt.textContent=list.length;
-    alllist.innerHTML=list.length?list.map(e=>dayCard(e,false,all)).join(''):`<div class="empty">Отчётов пока нет.</div>`;
-    wireDayCards(alllist,()=>renderAllReports(body),all); wireEdit(alllist);
+    // The day selector remains independent from the period journal.
+    if(!allowPeriod)renderJournal(all.filter(e=>f==='all'||e.studioId===f),'Отчётов пока нет.');
   }
   const pfrom=body.querySelector('#pfrom'), pto=body.querySelector('#pto'), periodsum=body.querySelector('#periodsum');
-  if(body._fpReportFilters){for(const [id,value] of Object.entries(body._fpReportFilters)){const el=body.querySelector('#'+id);if(!el)continue;if(el.type==='date'&&((el.min&&value<el.min)||(el.max&&value>el.max)))continue;if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===value))continue;el.value=value;}delete body._fpReportFilters;}
+  for(const [id,value] of Object.entries(savedFilters)){const el=body.querySelector('#'+id);if(!el)continue;if(el.type==='date'&&(!value||(el.min&&value<el.min)||(el.max&&value>el.max)))continue;if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===value))continue;el.value=value;}
   const reportDates=mountFadReportDateSelectors(body,pick,pfrom,pto);
+  function renderJournal(list,emptyMessage){
+    cnt.textContent=list.length;
+    // Keep the full permitted history as the calculation source for cash movements.
+    alllist.innerHTML=list.length?list.map(e=>dayCard(e,false,all)).join(''):`<div class="empty">${emptyMessage}</div>`;
+    wireDayCards(alllist,()=>renderAllReports(body),all); wireEdit(alllist);
+  }
+  function periodSelection(){
+    if(!allowPeriod||!stfP||!pfrom||!pto)return null;
+    const f=stfP.value,a=pfrom.value,b=pto.value;
+    if(!a||!b||[a,b].some(d=>(minReportDate&&d<minReportDate)||d>maxReportDate))return null;
+    const lo=a<=b?a:b,hi=a<=b?b:a;
+    return {lo,hi,entries:all.filter(e=>e.date>=lo&&e.date<=hi&&(f==='all'||e.studioId===f))};
+  }
   function showPeriod(){
     reportDates.sync();
-    if(!allowPeriod||!stfP||!pfrom||!pto||!periodsum) return;
-    const f=stfP.value, a=pfrom.value, b=pto.value;
-    if(!a||!b){ periodsum.innerHTML=''; return; }
-    const lo=a<=b?a:b, hi=a<=b?b:a;
-    const ent=all.filter(e=>e.date>=lo&&e.date<=hi&&(f==='all'||e.studioId===f));
-    periodsum.innerHTML=allowPeriodTotals?periodSummary(ent,lo,hi):'';
+    if(!allowPeriod||!periodsum)return;
+    const selected=periodSelection();
+    if(!selected){periodsum.innerHTML='';renderJournal([],'Выберите корректный период отчётов.');return;}
+    const {entries,lo,hi}=selected;
+    periodsum.innerHTML=allowPeriodTotals?periodSummary(entries,lo,hi):'';
+    renderJournal(entries,'За выбранный период нет отчётов'+(stfP.value==='all'?'':' по выбранной студии')+'.');
   }
   const schedCache={}; if(sched) schedCache[todayStr().slice(0,7)]=sched;
   async function updateShiftTile(dateIso){
@@ -10154,7 +10180,7 @@ async function renderAllReports(body){
   if(pto)pto.onchange=showPeriod;
   showPeriod(); await updateShiftTile(pick.value); if(!pick.isConnected)return; refresh();
   const exportBtn=body.querySelector('#export');
-  if(exportBtn) exportBtn.onclick=()=>{ const f=stfP.value, a=pfrom.value, b=pto.value, lo=a<=b?a:b, hi=a<=b?b:a; exportExcel(all.filter(e=>(f==='all'||e.studioId===f) && e.date>=lo && e.date<=hi)); };
+  if(exportBtn) exportBtn.onclick=()=>{const selected=periodSelection();if(!selected){toast('Выберите корректный период отчётов',true);return;}exportExcel(selected.entries);};
 }
 
 /* ================= Наличные в кассе сейчас ================= */
