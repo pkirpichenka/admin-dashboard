@@ -5194,7 +5194,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '08.12.2026-gq-r23';
+const APP_VERSION = '12.12.2026-gq-r24';
 const FAD_GQ6_EXPECTED_PAYROLL_EDGE='fad-payroll-impulse-04.12.2026-gq-r18'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
@@ -9371,8 +9371,8 @@ function textField(id,label,val,ph){return `<label class="field"><div class="lbl
 
 /* ================= Shift view (admin fills) ================= */
 async function renderShift(body){
-  const today=todayStr();
-  let sched=null; try{ const _d=new Date(); sched=await apiGetSchedule(monthKey(_d.getFullYear(),_d.getMonth())); }catch(e){}
+  const today=fadGgToday();
+  let sched=null; try{ sched=await apiGetSchedule(today.slice(0,7)); }catch(e){}
   let myToday=null;
   if(sched&&sched.assignments){ for(const s of STUDIOS){ const r=sched.assignments[today+'_'+s.id]; if(r&&!r.closed&&(r.shifts||[]).some(x=>x.adminId===session.login)){ myToday=s.id; break; } } }
   if(!shiftStudio && myToday) shiftStudio=myToday;
@@ -9712,7 +9712,10 @@ function renderForm(container,studio,date,data,onSaved,opts){
       setTimeout(maybeApplyAppUpdate,0);
     }catch(e){
       data.status=oldStatus; data.closedBy=oldClosedBy; data.closedByLogin=oldClosedByLogin; data.closedAt=oldClosedAt;
-      handleErr(e);
+      const message=String(e?.message||e);
+      const shiftErrors={close_only_current_shift:'Сервер пока не разрешает закрывать прошлую смену. Сообщите руководителю.',shift_close_existing_open_required:'Отчёт уже закрыт или отсутствует. Обновите данные и проверьте дату.',shift_close_historical_coffee_pending:'За прошлую дату кофе ещё не отмечено. Обратитесь к руководителю или сотруднику с правом управления оборудованием.',shift_close_coffee_state_changed:'Состояние обслуживания изменилось. Нажмите «Закрыть смену» ещё раз для повторной проверки.',shift_close_future_date:'Нельзя закрыть смену за будущую дату.',coffee_only_today_or_manager_backdate:'Изменять обслуживание за прошлую дату может только сотрудник с правом управления оборудованием.'};
+      const known=Object.keys(shiftErrors).find(k=>message.includes(k));
+      if(known)toast(shiftErrors[known],true);else handleErr(e);
     }finally{
       shiftTransition=false;
     }
@@ -9747,6 +9750,10 @@ function renderForm(container,studio,date,data,onSaved,opts){
       }
     }
     if(!coffeeTask){proceedClose(null);return;}
+    // Historical report closure preserves the recorded equipment outcome.
+    if(date<fadGgToday() && (coffeeTask.done||coffeeTask.missed)){
+      proceedClose(coffeeTask.done?'done':'missed');return;
+    }
     if(coffeeTask.responsible!==true){
       if(coffeeTask.done){proceedClose('done');return;}
       if(coffeeTask.missed){proceedClose('missed');return;}
@@ -9830,7 +9837,7 @@ function renderForm(container,studio,date,data,onSaved,opts){
 function isReportOpen(e){ return e && e.status!=='closed'; }
 async function fillBanner(el, gotoEditor){
   let all; try{ all=await loadReports(); }catch(e){ el.innerHTML=''; return; }
-  const t=todayStr();
+  const t=fadGgToday();
   const open=all.filter(e=> e.date<t && e.status!=='closed');
   if(!open.length){ el.innerHTML=''; return; }
   el.innerHTML=`<div class="banner fade-in">
