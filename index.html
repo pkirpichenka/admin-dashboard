@@ -5194,8 +5194,8 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '16.12.2026-gq-r26';
-const FAD_GQ6_EXPECTED_PAYROLL_EDGE='fad-payroll-impulse-16.12.2026-gq-r26'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
+const APP_VERSION = '16.12.2026-gq-r27';
+const FAD_GQ6_EXPECTED_PAYROLL_EDGE='fad-payroll-impulse-16.12.2026-gq-r27'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
 const APP_UPDATE_INTERVAL_MS = 5*60*1000;
@@ -8216,7 +8216,7 @@ async function renderBalance(body){
   }
   function toolbar(){return `<div class="fb-em-toolbar"><div class="fb-em-caption">Студии Flexico <span>Толбухина, 2 · Машерова, 11 · Куйбышева, 22</span></div>
     <div class="fb-em-tools">${dateButton()}
-    ${isOwner?`<button type="button" class="fb-action" id="fi-open" title="Ручное утверждение операций ImpulseCRM">На проверке${state.review?.count_pending?' · '+n(state.review.count_pending):''}</button><button type="button" class="fb-action" data-fk-dictionary>Справочники</button>`:''}</div></div>`;}
+    ${isOwner?`<button type="button" class="fb-action" id="fi-open" title="Ручное утверждение расходов и возвратов. Зарплатные выплаты ImpulseCRM с декабря учитываются автоматически.">На проверке${state.review?.count_pending?' · '+n(state.review.count_pending):''}</button><button type="button" class="fb-action" data-fk-dictionary>Справочники</button>`:''}</div></div>`;}
   function status(){const list=data().source_status||[];const imp=list.find(x=>x.source==='impulse')||{};
     const when=imp.last_success_at?new Date(imp.last_success_at).toLocaleString('ru-RU',{timeZone:'Europe/Minsk',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'нет загрузки';
     const coverage=data().stale===false?'полнота подтверждена':'данные неполные';
@@ -10438,14 +10438,14 @@ const payrollPaymentMoney = amount => payrollPaymentFormat.format(amount).replac
 const payrollAdvanceReportDiffers = row => {
   if (row.impulse_advance_reference == null) return false;
   const declared = Number(row.impulse_advance_reference);
-  const ledger = Number(row.imported_advance || 0);
+  const ledger = Number(row.gq27_impulse_advance ?? row.imported_advance ?? 0);
   return Number.isInteger(declared)
     ? declared !== Math.sign(ledger)*Math.round(Math.abs(ledger))
     : Math.round(declared*100) !== Math.round(ledger*100);
 };
 const payrollMonthLabel = (period        ) => PAYROLL_MONTHS[Number(period.slice(5, 7)) - 1] + " " + period.slice(0, 4);
 const payrollDateLabel = (date        ) => date.slice(8, 10) + "." + date.slice(5, 7);
-const payrollAdvanceDate = date => payrollDateLabel(date) + "." + date.slice(0,4);
+const payrollAdvanceDate = date => typeof date==="string" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? payrollDateLabel(date) + "." + date.slice(0,4) : "Дата не установлена";
 const payrollDay = (date        ) => PAYROLL_DAYS[new Date(date + "T00:00:00Z").getUTCDay()];
 const payrollSum =    (rows     , get                    ) => rows.reduce((sum, row) => sum + get(row), 0);
 const payrollLine = (text        ) => text.trim().replace(/\s+/gu, " ");
@@ -10640,7 +10640,7 @@ function payrollMessage(row                   , period        , view            
   const importedDetails = payrollImportedAdvanceDetails(row);
   const impulsePayments = importedDetails ?? row.advances.filter(advance=>advance.in_impulse);
   const payments = [...impulsePayments,...row.advances.filter(advance=>!advance.in_impulse)]
-    .sort((a,b)=>a.date.localeCompare(b.date));
+    .sort((a,b)=>String(a.date||"").localeCompare(String(b.date||"")));
   const single = payments.length === 1 && payments[0].amount === row.advance ? payments[0] : null;
   const paidOn = advance => " — " + payrollAdvanceDate(advance.date) + (advance.note ? " (" + payrollLine(advance.note) + ")" : "");
   opening.push(row.advance ? "Авансы: −" + payrollMoney(row.advance) + " BYN" + (single ? paidOn(single) : "") : "Авансы: нет");
@@ -11712,9 +11712,8 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
       const snapshot = await rpc("app_trainer_payroll_snapshot", {p_token:TOKEN, p_period:state.period + "-01"});
       if (!page.isConnected || id !== state.ticket) return;
       if (!Array.isArray(snapshot?.rows)) throw new Error("payroll_unavailable");
-      // FI: The original payroll snapshot may contain unapproved Impulse payouts.
-      // Keep its lesson and accrual calculations, but project ONLY owner-verified
-      // payments into the employee's balance. November 2026 is untouched.
+      // GQ-R27: use the effective server payout projection (Impulse and separate manual
+      // payments from December 2026). Prior FI periods and legacy November are unchanged.
       if(state.period>='2026-01'&&state.period!=='2026-11'){
         const paid=await rpc('app_financial_fi_trainer_paid',{p_token:TOKEN,p_period:state.period});
         if (!page.isConnected || id !== state.ticket) return;
@@ -11725,9 +11724,9 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
           const approved=Number(r?.amount||0);const payments=Array.isArray(r?.payments)?r.payments:[];
           row.advance=approved;row.imported_advance=approved;
           row.imported_advance_count=payments.length;
-          row.impulse_advances=payments.map(x=>({date:x.date,amount:Number(x.amount)}));
+          row.impulse_advances=payments.map(x=>({date:x.date,amount:Number(x.amount),origin:x.origin}));
           row.advances=[];row.confirmed_advance_date=null;
-          row.impulse_advance_reference=approved;
+          if(state.period>='2026-12'){row.gq27_impulse_advance=Number(r?.impulse_amount??0);}else row.impulse_advance_reference=approved;
           row.balance=Math.round((Number(row.own||0)+Number(row.replacements||0)-Number(row.skips||0)-approved)*100)/100;
           row.due=Math.max(0,Math.ceil(row.balance/5)*5);
         }
@@ -11768,7 +11767,7 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
         ? state.rows.filter(payrollAdvanceReportDiffers) : [];
       showNotice(differences.length ? "Расхождение между отчётом зарплаты и журналом авансов: " +
         differences.map(row=>row.name+" (отчёт "+payrollPaymentMoney(row.impulse_advance_reference)+
-          ", баланс "+payrollPaymentMoney(row.imported_advance)+" BYN)").join("; ")+". Для зарплаты использован журнал «Баланс сотрудников»." :
+          ", баланс "+payrollPaymentMoney(row.gq27_impulse_advance??row.imported_advance)+" BYN)").join("; ")+". Для зарплаты использован журнал «Баланс сотрудников»." :
         (state.updated ? "" : "Авансы загружаются из ImpulseCRM вместе с начислениями."));
       render();
       if(autoSync&&state.period===fadFpMonth()&&!fadFpCycle)void syncControl.run();
@@ -11881,8 +11880,8 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
         : "Авансы и удержания полностью покрыли начисления. К выдаче 0 BYN.") + '</p>' : ""}`;
     const importedDetails = payrollImportedAdvanceDetails(row);
     const dated = importedDetails?.length ? `<ul class="payroll-advance-list">${importedDetails.map(advance=>
-      `<li><span>${payrollAdvanceDate(advance.date)}</span><span>${row.impulse_advances?"ImpulseCRM":"Дата указана в FAD"}</span><strong>${payrollPaymentMoney(advance.amount)} BYN</strong></li>`).join("")}</ul>` : "";
-    const imported = payrollFinite(row.imported_advance) && row.imported_advance ? `<p class="payroll-import-source">${(state.period<'2026-01'||state.period==='2026-11')?'Из Impulse':'Подтверждено в FAD'} · <strong>${payrollPaymentMoney(row.imported_advance)} BYN</strong>${row.imported_advance_count ? " · записей " + row.imported_advance_count : ""}</p>${dated}` : "";
+      `<li><span>${payrollAdvanceDate(advance.date)}</span><span>${advance.origin==="manual"?"Внесено в FAD":row.impulse_advances?"ImpulseCRM":"Дата указана в FAD"}</span><strong>${payrollPaymentMoney(advance.amount)} BYN</strong></li>`).join("")}</ul>` : "";
+    const imported = payrollFinite(row.imported_advance) && row.imported_advance ? `<p class="payroll-import-source">${state.period>='2026-12'?'Выплаты (ImpulseCRM и отдельно внесённые в FAD)':(state.period<'2026-01'||state.period==='2026-11')?'Из Impulse':'Подтверждено в FAD'} · <strong>${payrollPaymentMoney(row.imported_advance)} BYN</strong>${row.imported_advance_count ? " · записей " + row.imported_advance_count : ""}</p>${dated}` : "";
     // Старые ручные записи отображаем только для месяцев, которые ещё не обновлялись через API.
     const legacy = state.source !== "impulse_api" && row.advances.length ?
       `<p class="payroll-hint">Исторические записи FAD (до сверки с ImpulseCRM):</p><ul class="payroll-advance-list">${row.advances.map(advance=>
@@ -11891,7 +11890,7 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
       ? '<p class="payroll-hint">Не все авансы имеют подтверждённую дату.</p>'
       : '<p class="payroll-hint">Авансов за выбранный период нет.</p>');
     const reference = !state.cutoff && state.source === "impulse_api" && payrollAdvanceReportDiffers(row)
-      ? `<p class="payroll-hint">Сверка: в отчёте зарплаты ${payrollPaymentMoney(row.impulse_advance_reference)} BYN, в «Балансе сотрудников» ${payrollPaymentMoney(row.imported_advance)} BYN. Учтён журнал.</p>` : "";
+      ? `<p class="payroll-hint">Сверка: в отчёте зарплаты ${payrollPaymentMoney(row.impulse_advance_reference)} BYN, в «Балансе сотрудников» ${payrollPaymentMoney(row.gq27_impulse_advance??row.imported_advance)} BYN. Учтён журнал.</p>` : "";
     get("#payrollAdvances").innerHTML = advances + reference;
     renderMessageFormat();
     const lessons = row.lessons.length
@@ -13814,7 +13813,7 @@ async function renderFvSick(host){
   }
   function action(act,x){if(!x)return;if(act==='delete'||act==='undo'){dialog(act==='delete'?'Удалить больничный?':'Снять подтверждение?',`<p>${esc(x.employee_name)} · ${fvMoney(x.gross)}.</p><p>${act==='delete'?'Начисление будет исключено из расчёта.':'Связанная выплата останется в финансовом журнале. Изменится только отметка больничного.'}</p>`,()=>call('app_fv_sick_write',{p_action:act,p_id:x.id,p_item:{}}),act==='delete'?'Удалить':'Подтвердить');return;}
     const legacy=month==='2026-11',payments=(options.payments||[]).filter(p=>String(p.employee_id)===String(x.employee_id)&&Number(p.available)>=net(x));
-    if(!legacy&&!payments.length){dialog('Нет подтверждённой выплаты','<p>Сначала утвердите фактическую выплату сотруднику в разделе «Баланс → На проверке», затем привяжите её к больничному.</p>',async()=>{},'Понятно');return;}
+    if(!legacy&&!payments.length){dialog('Нет подтверждённой выплаты','<p>Для привязки больничного нужна отдельная запись о выплате с идентификатором в FAD. Автоматический импорт авансов не требует утверждения; не дублируйте уже выплаченные суммы вручную.</p>',async()=>{},'Понятно');return;}
     dialog('Подтвердить выплату',`<p>${esc(x.employee_name)} · ${fvMoney(x.net)} к выдаче.</p>${legacy?`<label class="fv-full">Учёт выплаты<select name="mode"><option value="separate">Отдельно, ещё не учтена в зарплате</option><option value="included">Уже учтена в авансах</option></select></label><label>Фактическая дата<input type="date" name="paid_date" value="${payrollToday()}" max="${payrollToday()}" required></label>`:`<label>Подтверждённая выплата<select name="payout_id" required>${payments.map(p=>`<option value="${esc(p.id)}">${date(p.date)} · доступно ${fvMoney(p.available)}</option>`).join('')}</select></label>`}<p class="fv-sick-sub">Подтверждайте только фактически выданные деньги. Повторная расходная операция не создаётся.</p>`,async f=>{const v=Object.fromEntries(new FormData(f));if(!legacy){v.mode='linked';v.paid_date=payments.find(p=>p.id===v.payout_id)?.date;}await call('app_fv_sick_write',{p_action:'pay',p_id:x.id,p_item:v});},'Подтвердить');
   }
   host._fpRefresh=async()=>{if(busy)return false;await load();return true;};host._fpBusy=()=>busy;await load();
@@ -17996,7 +17995,7 @@ function renderAdminPayroll(host){
     const diagnosticById=new Map((state.advanceDiagnostics||[]).map(x=>[String(x.admin_id),x]));
     const mismatch=[];
     for(const s of rows()){
-      const expected=advanceFromImpulse(s);
+      const expected=state.month>='2026-12'?(source(s)?.gq27_impulse_amount??null):advanceFromImpulse(s);
       const diag=diagnosticById.get(String(s.id));
       if(diag){
         if(diag.status!=='matched'&&diag.status!=='rounded_match'&&(expected>0||num(diag.ledger_amount)>0))mismatch.push({employee:s,diag,expected});
@@ -18137,10 +18136,13 @@ function renderAdminPayroll(host){
         for(const person of model.staff){
           const id=String(person.id),existing=totalsById.get(id)||{admin_id:person.id};
           existing.advance_source=confirmed.get(id)||0;
+          if(pageMonth>='2026-12')existing.gq27_impulse_amount=Number(paid.find(x=>String(x.employee_id)===id)?.impulse_amount??0);
           totalsById.set(id,existing);
         }
-        // Imported source events remain in Impulse but are not verified payout events.
-        state.advanceDetails=[];state.advanceDiagnostics=[];
+        // GQ-R27: show dated source/manual payments from the common payout projection.
+        if(pageMonth>='2026-12'){
+          state.advanceDetails=paid.flatMap(x=>(Array.isArray(x.payments)?x.payments:[]).filter(p=>typeof p.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)).map(p=>({admin_id:x.employee_id,payment_date:p.date,amount:Number(p.amount),origin:p.origin})));
+        }else {state.advanceDetails=[];state.advanceDiagnostics=[];}
       }
       model.sourceById=totalsById;model.sourceWarnings=[];
       for(const t of totalsById.values())if(t.accrued_source!=null&&t.day_amount_sum!=null&&Math.abs(num(t.accrued_source)-num(t.day_amount_sum))>2){
