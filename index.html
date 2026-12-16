@@ -5194,7 +5194,7 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '12.12.2026-gq-r24';
+const APP_VERSION = '16.12.2026-gq-r25';
 const FAD_GQ6_EXPECTED_PAYROLL_EDGE='fad-payroll-impulse-04.12.2026-gq-r18'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
@@ -11601,7 +11601,7 @@ function renderTrainerPayroll(host, employees, openTrainerCard){
     if(failedNotice){out.push({severity:'warning',kind:'load',title:'Не удалось загрузить расчёт тренеров',text:notice.textContent.trim(),actionLabel:'Повторить',action:'load'});}
     const status=get('.payroll-sync-status');
     if(status&&!status.hidden&&status.textContent.trim()&&status.classList.contains('payroll-sync-error')){
-      out.push({severity:'warning',kind:'sync',title:'Не удалось обновить данные ImpulseCRM',text:status.textContent.trim(),actionLabel:isPayrollOwner?'Обновить из Impulse':'Обновить данные',action:'sync'});
+      out.push({severity:'warning',kind:'sync',title:'Не удалось обновить данные ImpulseCRM',text:status.textContent.trim(),actionLabel:session?.role==='owner'?'Обновить из Impulse':'Обновить данные',action:'sync'});
     }
     const archiveRows=state.rows.filter(row=>trainers.get(String(row.id))?.is_active===false);
     const names=Array.isArray(result.archivedCarriedNames)&&result.archivedCarriedNames.length?result.archivedCarriedNames:archiveRows.map(r=>r.name);
