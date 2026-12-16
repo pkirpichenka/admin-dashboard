@@ -5194,8 +5194,8 @@ const studioEntity = id => (SMAP[id]&&SMAP[id].entity)||'';
 const studioTag = id => `${sdot(id)}${studioName(id)}`;
 const studioAddr = id => SMAP[id]?SMAP[id].address:(id||'—');
 const CUR = 'BYN'; // белорусский рубль
-const APP_VERSION = '16.12.2026-gq-r28';
-const FAD_GQ6_EXPECTED_PAYROLL_EDGE='fad-payroll-impulse-16.12.2026-gq-r27'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
+const APP_VERSION = '16.12.2026-gq-r29';
+const FAD_GQ6_EXPECTED_PAYROLL_EDGE='fad-payroll-impulse-16.12.2026-gq-r29'; try{ console.log('FAD version', APP_VERSION); }catch(e){}  // метка версии — видна в шапке, помогает проверить деплой
 
 
 const APP_UPDATE_INTERVAL_MS = 5*60*1000;
@@ -5331,7 +5331,7 @@ function fadFqTrainerWarnings(j){
  return out;
 }
 async function fadFpImport(job,token,month,force){
- const payload=job.id==='plan'?{mode:'sync',token,month}:job.id==='balance'?{token,source:'impulse',month,mode:'sync'}:job.id==='admin'?{action:'admin_payroll_sync',token,period:month,mode:'sync',force:true}:{token,period:month,force};
+ const payload=job.id==='plan'?{mode:'sync',token,month}:job.id==='balance'?{token,source:'impulse',month,mode:'sync'}:job.id==='admin'||job.id==='smm'?{action:job.id==='smm'?'smm_payroll_sync':'admin_payroll_sync',token,period:month,mode:'sync',force:true}:{token,period:month,force};
  const url=SUPABASE_URL+'/functions/v1/'+job.endpoint;
  let j,r;
  for(let attempt=0;attempt<4;attempt++){
@@ -5375,6 +5375,7 @@ function fadFpJobs(s){
  if(owner)out.push({id:'plan',endpoint:'fad-bonus-sync',label:'План'});
  if(owner||s?.payrollAccess===true)out.push({id:'trainer',endpoint:'fad-payroll-sync',label:'Зарплата тренеров'});
  if(owner||s?.adminPayrollAccess===true)out.push({id:'admin',endpoint:'fad-payroll-sync',label:'Зарплата администраторов'});
+ if(owner)out.push({id:'smm',endpoint:'fad-payroll-sync',label:'Выплаты СММ'});
  if(owner)out.push({id:'balance',endpoint:'fad-balance-sync',label:'Баланс'});
  return out;
 }
@@ -6700,7 +6701,8 @@ function fadGiProjection(p,snap,bill,ledger,today,equipmentData){
  const smmMissing=Number(snap?.admin_salary?.smm_missing??0)>0;
  const missingSmm=smmMissing?[{name:'СММ · сумма не внесена',kind:'variable',amount:null,paid_amount:null,source:'fad'}]:[];
  const studioExpense=[...manual,...auto,...missingSmm];
- const studioPayment=manual.filter(x=>!(x.fr_kind==='oneoff'&&x.fr_share)).map(x=>({name:x.name||x.category||'Расход',unit:x.unit,amount:fadGiCents(x.fr_kind==='oneoff'?x.fr_amount:x.amount),paid:fadGiCents(x.paid_amount)})).concat([...auto,...missingSmm].map(x=>({name:x.name||x.category||'Расход',unit:x.unit,amount:fadGiCents(x.fv_payment_target??x.amount),paid:fadGiCents(x.paid_amount)})));
+ const smmPaymentMissing=Number(snap?.admin_salary?.smm_payment_missing??0)>0;
+ const studioPayment=manual.filter(x=>!(x.fr_kind==='oneoff'&&x.fr_share)).map(x=>({name:x.name||x.category||'Расход',unit:x.unit,amount:fadGiCents(x.fr_kind==='oneoff'?x.fr_amount:x.amount),paid:fadGiCents(x.paid_amount)})).concat([...auto,...missingSmm].map(x=>({name:x.name||x.category||'Расход',unit:x.unit,amount:fadGiCents(x.fv_payment_target??x.amount),paid:smmPaymentMissing&&x.payment_key==='fad:admin'?null:fadGiCents(x.paid_amount)})));
  const ledgerPayment=(b)=>sourceRows.filter(x=>x.business===b&&x.entry_day?.slice(0,7)===p).map(x=>({name:x.expense_name||x.category||'Расход',unit:x.business,amount:fadGiCents(x.amount),paid:x.paid_day?fadGiCents(x.amount):0}));
  const result={};
  for(const [idx,b] of FAD_GI_BUSINESSES.entries()){
@@ -8161,7 +8163,7 @@ async function renderBalance(body){
     const base=data().scenarios?.base||{};
     const forecast=hasIncome&&state.period===monthToday()&&elapsed>0&&base.forecast_revenue!=null?n(base.forecast_revenue):null;
     const forecastCosts=forecast!=null&&!Number(data()?.admin_salary?.smm_missing??0)?fixed+oneoffAccrued+(revenue>0?(vr-oneoffAccrued)/revenue*forecast:vr-oneoffAccrued):null;
-    return {manual,auto,income,revenue,hasIncome,paid,fixed,vr,total,paymentTotal,unknown,remaining:Math.max(0,paymentTotal-paid),
+    return {manual,auto,income,revenue,hasIncome,paid,fixed,vr,total,paymentTotal,unknown,paymentPartial:Number(data()?.admin_salary?.smm_payment_missing??0)>0,remaining:Math.max(0,paymentTotal-paid),
       elapsed,days,profit,margin,be,safety:hasIncome&&be!=null&&revenue>0?(revenue-be)/revenue:null,
       forecast,forecastCosts,forecastProfit:forecastCosts!=null?forecast-forecastCosts:null,base};
   }
@@ -8248,7 +8250,7 @@ async function renderBalance(body){
           ${isOwner?`<button class="fb-action${action==='pay'?' primary':''}" type="button" data-em="${action}" data-id="${esc(x.id)}" data-month="${esc(x.period)}">${action==='pay'?'Подтвердить оплату':'Внести сумму'}</button>`:''}</div>`;
       }).join(''):state.bill?'<div class="fb-em-allgood">✓ Ближайших платежей нет.</div>':'<div class="fb-em-muted">'+(state.busy?'Загрузка…':'Нет данных')+'</div>'}${notice}</div></details>`;}
   function kpis(c){
-    const costSub=`Оплачено ${money(c.paid)} · осталось ${money(c.remaining)}${c.unknown?' · сумм ожидается: '+c.unknown:''}`;
+    const costSub=`${c.paymentPartial?'Известные оплаты':'Оплачено'} ${money(c.paid)} · ${c.paymentPartial?'остаток не подтверждён: выплаты СММ не загружены':'осталось '+money(c.remaining)}${c.unknown?' · сумм ожидается: '+c.unknown:''}`;
     const records=[
       ['Выручка',c.hasIncome?money(c.revenue):'—',c.hasIncome?'Факт за 1–'+c.elapsed+' '+esc(monthTitle(state.period)):'За выбранный месяц нет данных Impulse'],
       ['Расходы месяца',money(c.total),costSub],
@@ -8398,7 +8400,7 @@ async function renderBalance(body){
       paid:manual.filter(r=>r.paid).length,auto:all.filter(r=>r.auto).length,all:all.length};
     const selectedSum=all.filter(r=>v.selected.has(r.id)).reduce((s,r)=>s+(r.amount||0),0);
     const paidManual=manual.filter(r=>r.paid),manualPaid=fwSum(paidManual,r=>r.paidMoney);
-    const summary=`<div class="fw-kpis">${[['all','Начислено',c.total,all.length+' статей'],['paidall','Оплачено',c.paid,'Все источники'],['pendingall','Осталось оплатить',c.remaining,'По суммам к оплате'],['paid','Ручные расходы · оплачено',manualPaid,paidManual.length+' статей']].map(([key,label,val,sub])=>`<button type="button" data-en-chip="${key}" aria-pressed="${v.chip===key}"><small>${label}</small><strong>${money(val)}</strong><small>${sub}</small></button>`).join('')}</div><div class="fb-en-summary"><div><strong>Оплачено ${money(c.paid)}</strong> <span class="fb-em-muted">из ${money(c.paymentTotal)} · осталось <b>${money(c.remaining)}</b></span></div>
+    const summary=`<div class="fw-kpis">${[['all','Начислено',c.total,all.length+' статей'],['paidall',c.paymentPartial?'Известные оплаты':'Оплачено',c.paid,c.paymentPartial?'Выплаты СММ не загружены':'Все источники'],['pendingall','Осталось оплатить',c.paymentPartial?null:c.remaining,c.paymentPartial?'Остаток не подтверждён':'По суммам к оплате'],['paid','Ручные расходы · оплачено',manualPaid,paidManual.length+' статей']].map(([key,label,val,sub])=>`<button type="button" data-en-chip="${key}" aria-pressed="${v.chip===key}"><small>${label}</small><strong>${money(val)}</strong><small>${sub}</small></button>`).join('')}</div><div class="fb-en-summary"><div><strong>${c.paymentPartial?'Известные оплаты':'Оплачено'} ${money(c.paid)}</strong> <span class="fb-em-muted">${c.paymentPartial?'Выплаты СММ ещё не загружены':'из '+money(c.paymentTotal)+' · осталось '+money(c.remaining)}</span></div>
       <div class="fb-progress fb-en-progress"><span style="width:${c.paymentTotal?Math.max(0,Math.min(100,100*c.paid/c.paymentTotal)):0}%"></span></div>
       <div class="fb-en-pills">${pill('Просрочено '+overdue,overdue?'bad':'neutral')}${pill('Ближайшие 7 дней '+upcoming,upcoming?'warn':'neutral')}
       ${pill('Внести сумму '+enter,enter?'warn':'neutral')}${pill('Сумм ожидается '+c.unknown,'neutral')}</div></div>`;
@@ -13841,12 +13843,14 @@ async function renderGq28Smm(host){
  const token=TOKEN,login=session.login,esc=escapeHtml,today=fadGgToday().slice(0,7);let month=FAD_GQ28_MONTH||today,seq=0,busy=false;
  const live=()=>host.isConnected&&TOKEN===token&&session?.role==='owner'&&session.login===login;
  const money=v=>v==null?'Не внесено':fadGgMoney(Number(v));
- host.innerHTML=`<section class="card" style="padding:18px"><div class="adpay-head"><div><h2>Зарплата СММ</h2><p class="adpay-muted">Ручное начисление за месяц · без часов, ставки и бонусов администратора.</p></div><label class="field"><span class="lbl">Месяц</span><input type="month" data-smm-month min="2026-11" max="${today}" value="${esc(month)}"></label></div><div data-smm-body></div><p class="gf-note">Фактические выплаты с декабря: в «Расходы → На проверке → + Внести вручную → Выплата сотруднику» выберите Шаревич (историческая карточка администратора), если она ещё не учтена. Не дублируйте выплату. Ноябрьская выплата не создаётся повторно.</p></section>`;
+ const paidText=r=>r.paid==null?'Не загружено':money(r.paid);
+ const restText=r=>r.amount==null||r.paid==null?'Неизвестен':money(Math.round((Number(r.amount)-Number(r.paid))*100)/100);
+ host.innerHTML=`<section class="card" style="padding:18px"><div class="adpay-head"><div><h2>Зарплата СММ</h2><p class="adpay-muted">Ручное начисление за месяц · выплаты из ImpulseCRM · без часов и процента старшего.</p></div><label class="field"><span class="lbl">Месяц</span><input type="month" data-smm-month min="2026-11" max="${today}" value="${esc(month)}"></label></div><div data-smm-body></div><p class="gf-note">С декабря вносите авансы и окончательные выплаты только в ImpulseCRM за нужный расчётный месяц. В FAD вводится лишь начисление. Ноябрьские выплаты сохранены в историческом расчёте администратора.</p></section>`;
  const pick=host.querySelector('[data-smm-month]'),body=host.querySelector('[data-smm-body]');
- const refresh=async()=>{if(!live()||busy)return false;const i=++seq,p=month;body.innerHTML='<div class="empty">Загрузка начислений СММ…</div>';try{const rows=await fadGq28Read(p,token);if(!live()||i!==seq)return false;body.innerHTML=rows.length?rows.map(r=>`<article class="card" style="padding:16px;margin:10px 0"><h3>${esc(r.name)} <span class="emp-role emp-role--admin">СММ</span></h3><div class="adpay-detail-cols"><div><small>Начислено</small><h2 data-smm-amount="${r.employee_id}">${money(r.amount)}</h2></div><div><small>Фактические выплаты</small><h2>${r.overlap?'В расчёте администратора':money(r.paid)}</h2></div><div><small>Остаток без округления</small><h2 data-smm-rest="${r.employee_id}">${r.overlap?'В расчёте администратора':r.amount==null?'Неизвестен':money(Math.round((Number(r.amount)-Number(r.paid))*100)/100)}</h2></div></div>${r.overlap?'<p class="gf-note">Историческое начисление 500 BYN включено в ноябрьский расчёт администратора без увеличения бонуса старшего. Изменение закрытой истории через эту форму недоступно.</p>':`<button class="btn btn-primary" type="button" data-smm-edit="${r.employee_id}">${r.amount==null?'Внести сумму':'Изменить сумму'}</button>`}</article>`).join(''):'<div class="empty">Нет сотрудников СММ за выбранный месяц.</div>';
- for(const r of rows){const btn=body.querySelector(`[data-smm-edit="${r.employee_id}"]`);if(!btn)continue;btn.onclick=()=>fadGq9Form('Начисление за СММ',`<p><b>${esc(r.name)}</b> · ${esc(fadGiMonthLabel(p))}</p><label class="field"><span class="lbl">Сумма начисления, BYN</span><input name="amount" inputmode="decimal" required value="${esc(r.amount??'')}" placeholder="Введите сумму"></label><p class="gf-note">Это начисление, не новая фактическая выплата. Сумма заменяет прежнюю за этот месяц, а не прибавляется к ней.</p>`,'Сохранить',async(f,t)=>{if(!live()||month!==p)throw Error('Период изменился');busy=true;try{const v=fadGq28Amount(f.elements.amount.value);const saved=await rpc('app_gq28_smm_save',{p_token:t,p_employee_id:Number(r.employee_id),p_period:p,p_amount:v,p_expected_revision:Number(r.revision)});if(Number(saved?.employee_id)!==Number(r.employee_id)||saved.period!==p+'-01'||fadGq28Amount(saved.amount)!==v)throw Error('Сохранение не подтверждено');r.amount=saved.amount;r.revision=saved.revision;const a=body.querySelector(`[data-smm-amount="${r.employee_id}"]`),rest=body.querySelector(`[data-smm-rest="${r.employee_id}"]`);if(a)a.textContent=money(r.amount);if(rest)rest.textContent=money(Math.round((Number(r.amount)-Number(r.paid))*100)/100);btn.textContent='Изменить сумму';}finally{busy=false;}});}
+ const refresh=async()=>{if(!live()||busy)return false;const i=++seq,p=month;body.innerHTML='<div class="empty">Загрузка начислений СММ…</div>';try{const rows=await fadGq28Read(p,token);if(!live()||i!==seq)return false;body.innerHTML=rows.length?rows.map(r=>`<article class="card" style="padding:16px;margin:10px 0"><h3>${esc(r.name)} <span class="emp-role emp-role--admin">СММ</span></h3><div class="adpay-detail-cols"><div><small>Начислено</small><h2 data-smm-amount="${r.employee_id}">${money(r.amount)}</h2></div><div><small>Фактические выплаты</small><h2>${r.overlap?'В расчёте администратора':paidText(r)}</h2>${!r.overlap?`<small>${r.payment_checked_at?'Impulse · '+esc(new Date(r.payment_checked_at).toLocaleString('ru-RU',{timeZone:'Europe/Minsk'})):'Выполните обновление ImpulseCRM'}</small>`:''}</div><div><small>Остаток без округления</small><h2 data-smm-rest="${r.employee_id}">${r.overlap?'В расчёте администратора':restText(r)}</h2></div></div>${r.overlap?'<p class="gf-note">Историческое начисление 500 BYN включено в ноябрьский расчёт администратора без увеличения бонуса старшего. Изменение закрытой истории через эту форму недоступно.</p>':`<button class="btn btn-primary" type="button" data-smm-edit="${r.employee_id}">${r.amount==null?'Внести сумму':'Изменить сумму'}</button>`}</article>`).join(''):'<div class="empty">Нет сотрудников СММ за выбранный месяц.</div>';
+ for(const r of rows){const btn=body.querySelector(`[data-smm-edit="${r.employee_id}"]`);if(!btn)continue;btn.onclick=()=>fadGq9Form('Начисление за СММ',`<p><b>${esc(r.name)}</b> · ${esc(fadGiMonthLabel(p))}</p><label class="field"><span class="lbl">Сумма начисления, BYN</span><input name="amount" inputmode="decimal" required value="${esc(r.amount??'')}" placeholder="Введите сумму"></label><p class="gf-note">Это начисление, не новая фактическая выплата. Сумма заменяет прежнюю за этот месяц, а не прибавляется к ней.</p>`,'Сохранить',async(f,t)=>{if(!live()||month!==p)throw Error('Период изменился');busy=true;try{const v=fadGq28Amount(f.elements.amount.value);const saved=await rpc('app_gq28_smm_save',{p_token:t,p_employee_id:Number(r.employee_id),p_period:p,p_amount:v,p_expected_revision:Number(r.revision)});if(Number(saved?.employee_id)!==Number(r.employee_id)||saved.period!==p+'-01'||fadGq28Amount(saved.amount)!==v)throw Error('Сохранение не подтверждено');r.amount=saved.amount;r.revision=saved.revision;const a=body.querySelector(`[data-smm-amount="${r.employee_id}"]`),rest=body.querySelector(`[data-smm-rest="${r.employee_id}"]`);if(a)a.textContent=money(r.amount);if(rest)rest.textContent=restText(r);btn.textContent='Изменить сумму';}finally{busy=false;}});}
  return true;}catch(err){if(live()&&i===seq)body.innerHTML=`<div class="adpay-note error">${esc(err.message||err)}</div><button class="btn" data-smm-retry>Повторить</button>`;body.querySelector('[data-smm-retry]')?.addEventListener('click',refresh);return false;}};
- pick.onchange=()=>{if(document.activeElement===pick)pick.blur();if(busy||appHasUnsavedWork()||!pick.value){pick.value=month;return;}month=pick.value;FAD_GQ28_MONTH=month;void refresh();};host._fpRefresh=refresh;host._fpBusy=()=>busy||appHasUnsavedWork();await refresh();
+ pick.onchange=()=>{if(document.activeElement===pick)pick.blur();if(busy||appHasUnsavedWork()||!pick.value){pick.value=month;return;}month=pick.value;FAD_GQ28_MONTH=month;void refresh();};host._fpRefresh=refresh;host._fpBusy=()=>busy||appHasUnsavedWork();host._fpTarget=()=>month>='2026-12'?{id:'smm',month}:null;await refresh();
 }
 
 let SALARIES_VIEW='trainer';
